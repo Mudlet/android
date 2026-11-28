@@ -113,7 +113,7 @@ class ProfilesTest {
             Settings.setAwaitsDefaults(it, false)
             Settings.setAwaitsInputClear(it, false)
         }
-        enginePrefs().edit(commit = true) { STICKMUD_KEYS.forEach { remove(it) } }
+        enginePrefs().edit(commit = true) { (STICKMUD_KEYS + ALPHA_SHOWN_ANYWAY).forEach { remove(it) } }
         suggestFiles().forEach { it.delete() }
         compose.runOnIdle { DeletedProfile.name = null }
     }
@@ -880,6 +880,8 @@ class ProfilesTest {
             putBoolean("lastTls:$STICKMUD", true)
             putString("consoleZoom:stickmud:chat", "20,0")
             putBoolean("mapAutoDownload:stickmud", true)
+            putStringSet("packageUiShown:stickmud", setOf("Big GUI"))
+            putStringSet(ALPHA_SHOWN_ANYWAY, setOf("Big GUI"))
         }
         compose.runOnIdle { EngineClient.lastProfile = STICKMUD }
         deleteStickMud()
@@ -887,6 +889,7 @@ class ProfilesTest {
             val left = enginePrefs().all.keys.filter { it in STICKMUD_KEYS }
             assertEquals("the app keeps nothing more by the deleted profile's name", emptyList<String>(), left)
             assertNull("Reconnect has no deleted profile to open again", EngineClient.lastProfile)
+            assertEquals("another profile's choices stay", setOf("Big GUI"), enginePrefs().getStringSet(ALPHA_SHOWN_ANYWAY, null))
         }
     }
 
@@ -1215,7 +1218,10 @@ class ProfilesTest {
         const val STICKMUD = "StickMUD"
 
         // What the app keeps by StickMUD's name in the engine's preferences
-        val STICKMUD_KEYS = listOf("lastProfile", "lastHost:$STICKMUD", "lastPort:$STICKMUD", "lastTls:$STICKMUD", "consoleZoom:stickmud:chat", "mapAutoDownload:stickmud")
+        val STICKMUD_KEYS = listOf("lastProfile", "lastHost:$STICKMUD", "lastPort:$STICKMUD", "lastTls:$STICKMUD", "consoleZoom:stickmud:chat", "mapAutoDownload:stickmud", "packageUiShown:stickmud")
+
+        // What the app keeps by Alpha's name, which deleting StickMUD leaves
+        const val ALPHA_SHOWN_ANYWAY = "packageUiShown:alpha"
 
         // A profile folder the fake engine knows nothing of, made and removed by the export test
         const val EXPORTED = "Export Test"

@@ -1,0 +1,3 @@
+lua Tests UI functions Test the starter UI standing aside for a game's own interface in a phone layout should stay for an interface that does not say it fits a phone
+lua Tests UI functions Test the starter UI standing aside for a game's own interface in a phone layout should stay for an interface that declares something else
+lua Tests UI functions Test the starter UI standing aside for a game's own interface in a phone layout should stay on a decline naming no interface, as none can say it fits

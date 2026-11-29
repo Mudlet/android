@@ -1,0 +1,13 @@
+diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
+index 120339b00..f3b296815 100644
+--- a/src/TLuaInterpreter.cpp
++++ b/src/TLuaInterpreter.cpp
+@@ -7510,7 +7510,7 @@ void TLuaInterpreter::preloadModule(const QByteArray& name, lua_CFunction open)
+ 
+ void TLuaInterpreter::setMobileLayout(const bool mobile)
+ {
+-    appDrawsMobileLayout = mobile;
++    Q_UNUSED(mobile)
+ }
+ 
+ bool TLuaInterpreter::mobileLayout()

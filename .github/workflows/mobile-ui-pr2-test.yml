@@ -1,0 +1,224 @@
+name: mobile-ui upstream PR 2 tests (throwaway)
+
+# Throwaway, never for main: builds Mudlet development 9ed1aeef2 with and without
+# .github/mobile-ui-pr2-test/change.patch (the upstream PR's commit), runs HeadlessSessionTest and the UI and Other
+# specs in mudlet-headless on both and compares them, then applies each bite-*.patch on the change and expects what
+# its .expect names red.
+on:
+  push:
+    branches: [ccr-14671218-tf96z6-mobile-ui-pr2-test-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MUDLET_REF: 9ed1aeef272647bea6fefaf798f07e12ae2c2a93
+  CTESTS: HeadlessSessionTest
+  NEW_CTEST: HeadlessSessionTest::test_scriptsReadWhetherTheAppDrawsAPhoneLayout
+  LUA_VERSION: '5.1.5'
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [branch, base]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CC: gcc-12
+      CXX: g++-12
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: ${{ env.MUDLET_REF }}
+          path: mudlet
+          fetch-depth: 0
+
+      - name: Submodules the GUI build needs
+        run: git -C mudlet submodule update --init --depth 1 3rdparty/edbee-lib 3rdparty/lcf 3rdparty/qt-tags-widget 3rdparty/qtkeychain
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.11.3'
+          dir: ${{ runner.temp }}
+          cache: false
+          modules: qt5compat qtmultimedia qtspeech qtwebsockets qthttpserver
+
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: ${{ env.LUA_VERSION }}
+          buildCache: false
+
+      - uses: leafo/gh-actions-luarocks@v6
+
+      - name: Dependencies (Mudlet's Linux CI list)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache ninja-build g++-12 libassimp-dev libboost-dev libcurl4-openssl-dev \
+            libglu1-mesa-dev libhunspell-dev liblua5.1-0-dev libonig-dev libpcre2-dev libpulse-dev libpugixml-dev \
+            libsecret-1-dev libspeechd-dev libsqlite3-dev libssl-dev libxkbcommon-x11-0 libxcb-render-util0-dev \
+            libxcb-image0-dev libyajl-dev libzip-dev qtkeychain-qt6-dev pcre2-utils pkg-config zip
+          mudlet/CI/install-lua-rocks.sh lua-yajl
+          eval "$(luarocks path --local --lua-version 5.1)"
+          echo "LUA_PATH=$LUA_PATH" >> "$GITHUB_ENV"
+          echo "LUA_CPATH=$LUA_CPATH" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-mobile-ui-pr2-${{ matrix.tree }}-${{ github.run_id }}
+          restore-keys: ccache-mobile-ui-pr2-${{ matrix.tree }}-
+
+      - name: Apply the change
+        if: matrix.tree == 'branch'
+        run: git -C mudlet apply --index "$PWD/.github/mobile-ui-pr2-test/change.patch" && git -C mudlet status --short
+
+      - name: Configure
+        run: |
+          cmake -S mudlet -B b -G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER= -DBUILD_TESTING=ON \
+            -DUSE_UPDATER=OFF -DUSE_3DMAPPER=OFF -DWITH_SENTRY=OFF -DUSE_MCPSERVER=OFF -DUSE_FONTS=OFF \
+            -DUSE_BUNDLED_LUA_MODULES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build the teardown test group and mudlet-headless
+        run: cmake --build b --target functional_teardown_tests mudlet_headless_executable -j 3
+
+      - name: Save ccache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-mobile-ui-pr2-${{ matrix.tree }}-${{ github.run_id }}
+
+      - name: The Lua rocks the specs use, and a folder holding only the two specs
+        run: |
+          mudlet/CI/install-lua-rocks.sh
+          mkdir specs
+          for f in UI_spec.lua Other_spec.lua fixtures; do ln -s "$PWD/mudlet/src/mudlet-lua/tests/$f" specs/; done
+          ls -l specs
+          cat > run-checks.sh <<'EOF'
+          #!/bin/bash
+          # run-checks.sh <label>: HeadlessSessionTest and the two specs; logs ctest-<label>.log and lua-<label>.log
+          label=$1
+          status=0
+          (cd b && QT_QPA_PLATFORM=offscreen ctest -R "^($CTESTS)\$" -V --timeout 900) > "ctest-$label.log" 2>&1 || status=1
+          cp b/src/mudlet-headless mudlet/src/mudlet-headless
+          rm -rf "lua-work-$label"
+          mkdir -p "lua-work-$label"
+          QT_QPA_PLATFORM=offscreen DBUS_SESSION_BUS_ADDRESS='disabled:' MUDLET_MATCH_THREADS=2 MUDLET_MATCH_SAMPLE_EVERY=0 \
+            HOME="$PWD/lua-work-$label/home" python3 -I mudlet/CI/run-lua-specs.py --jobs 2 --tests-dir specs \
+            --work-dir "$PWD/lua-work-$label" --logs all -- "$PWD/mudlet/src/mudlet-headless" -p "Mudlet self-test" \
+            --host mudlet.org --port 23 --offline --no-stdin > "lua-$label.log" 2>&1 || status=1
+          exit $status
+          EOF
+          chmod +x run-checks.sh
+
+      - name: Run the tests
+        run: |
+          set +e
+          ./run-checks.sh ${{ matrix.tree }}
+          status=$?
+          set -e
+          cat ctest-${{ matrix.tree }}.log | grep -E 'PASS|FAIL|SKIP|Totals|tests passed' || true
+          cat lua-${{ matrix.tree }}.log
+          # "ctest Class::function(row) RESULT" lines, then "lua <kind> <full test name>" and the totals
+          {
+            grep -oE '(PASS|FAIL!|SKIP|XFAIL|XPASS) +: [A-Za-z]+::[A-Za-z_0-9]+\([^)]*\)' ctest-${{ matrix.tree }}.log \
+              | sed -E 's/^(\S+) +: (.*)$/ctest \2 \1/' | sort -u
+            awk '/^(Failure|Error|Pending) -> /{k=$1; getline n; sub(/[ \t]+$/, "", n); print "lua " k " " n}' \
+              lua-${{ matrix.tree }}.log | sort
+            grep -E 'success(es)? / [0-9]+ failures? / ' lua-${{ matrix.tree }}.log | tail -1 | sed 's/^/lua totals /'
+          } > results-${{ matrix.tree }}.txt
+          cat results-${{ matrix.tree }}.txt
+          if grep -F 'BaseUI.standAside is unavailable' lua-${{ matrix.tree }}.log; then
+            echo "::error::the starter UI was not installed, so its stand-aside specs pended"
+            status=1
+          fi
+          echo "exit status: $status"
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-${{ matrix.tree }}
+          path: |
+            results-${{ matrix.tree }}.txt
+            ctest-${{ matrix.tree }}.log
+            lua-${{ matrix.tree }}.log
+
+      - name: Bites, each must build and then be red where its .expect says
+        if: ${{ matrix.tree == 'branch' && !cancelled() }}
+        run: |
+          status=0
+          archive=src/packages/mudlet-base-ui/mudlet-base-ui.mpackage
+          red_lua() { awk '/^(Failure|Error) -> /{getline n; sub(/[ \t]+$/, "", n); print n}' "$1"; }
+          for bite in .github/mobile-ui-pr2-test/bite-*.patch; do
+            name=$(basename "$bite" .patch)
+            git -C mudlet apply "$PWD/$bite"
+            # The starter UI is built into Mudlet from its archive, so a bite on its source has to reach the archive
+            (cd mudlet/src/packages/mudlet-base-ui && rm -f mudlet-base-ui.mpackage && zip -q mudlet-base-ui.mpackage config.lua mudlet-base-ui.xml)
+            echo "::group::$name"
+            if ! cmake --build b --target functional_teardown_tests mudlet_headless_executable -j 3; then
+              echo "::error::$name did not build, so it proves nothing"
+              status=1
+            else
+              ./run-checks.sh "$name" && echo "::error::$name: every test passed with the bite (vacuous)" && status=1
+              while IFS= read -r expected; do
+                kind=${expected%% *}
+                test=${expected#* }
+                if [ "$kind" = ctest ] && grep -F -- "FAIL!  : $test" "ctest-$name.log" > /dev/null; then
+                  echo "BITE $name: red as meant: $expected"
+                elif [ "$kind" = lua ] && red_lua "lua-$name.log" | grep -xF -- "$test" > /dev/null; then
+                  echo "BITE $name: red as meant: $expected"
+                else
+                  echo "::error::$name: $expected did not fail"
+                  status=1
+                fi
+              done < "${bite%.patch}.expect"
+            fi
+            echo "::endgroup::"
+            grep -oE 'FAIL!  : [A-Za-z]+::[A-Za-z_0-9]+\([^)]*\)' "ctest-$name.log" | sed "s/^/BITE FAILED $name ctest /" || true
+            red_lua "lua-$name.log" | sed "s/^/BITE FAILED $name lua /" || true
+            grep -E 'success(es)? / [0-9]+ failures? / ' "lua-$name.log" | tail -1 | sed "s/^/BITE TOTALS $name /" || true
+            git -C mudlet apply -R "$PWD/$bite"
+            git -C mudlet checkout -- "$archive"
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.tree == 'branch' && !cancelled() }}
+        with:
+          name: bite-logs
+          path: |
+            ctest-bite-*.log
+            lua-bite-*.log
+
+  compare:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          merge-multiple: true
+      - name: Each existing test's result on base and branch
+        run: |
+          ls -l
+          echo "== differences, base (<) and branch (>), leaving out the new C++ test"
+          grep -vF "ctest $NEW_CTEST(" results-branch.txt > branch-existing.txt
+          diff results-base.txt branch-existing.txt && echo "none" || true
+          echo "== the new C++ test on the branch"
+          grep -F "ctest $NEW_CTEST(" results-branch.txt || true
+          echo "== counts"
+          for t in base branch; do echo "$t: $(grep -c ' PASS$' results-$t.txt) ctest pass, $(grep -c ' FAIL!$' results-$t.txt) ctest fail; $(grep '^lua totals' results-$t.txt)"; done

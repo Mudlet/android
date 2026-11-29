@@ -1,0 +1,12 @@
+diff --git a/src/packages/mudlet-base-ui/mudlet-base-ui.xml b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
+index 5d5437adc..f175bf0e8 100644
+--- a/src/packages/mudlet-base-ui/mudlet-base-ui.xml
++++ b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
+@@ -2116,7 +2116,6 @@ local function fitsPhone(packageName)
+   if type(declared) ~= "string" then
+     return false
+   end
+-  declared = declared:match("^%s*(.-)%s*$"):lower()
+   return declared == "yes" or declared == "true"
+ end
+ 

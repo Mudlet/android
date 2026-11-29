@@ -1,0 +1,2 @@
+lua Tests Other.lua functions Tests getConfig and setConfig round-trips reads mobileLayout as false, refuses to set it and leaves it out of the table
+ctest HeadlessSessionTest::test_scriptsReadWhetherTheAppDrawsAPhoneLayout()

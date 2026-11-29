@@ -1,0 +1,13 @@
+diff --git a/src/packages/mudlet-base-ui/mudlet-base-ui.xml b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
+index 5d5437adc..753570ff6 100644
+--- a/src/packages/mudlet-base-ui/mudlet-base-ui.xml
++++ b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
+@@ -2117,7 +2117,7 @@ local function fitsPhone(packageName)
+     return false
+   end
+   declared = declared:match("^%s*(.-)%s*$"):lower()
+-  return declared == "yes" or declared == "true"
++  return false
+ end
+ 
+ -- the UI keeps out of the way either when the user hid it or when the game

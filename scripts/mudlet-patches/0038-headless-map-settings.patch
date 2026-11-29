@@ -28,7 +28,7 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index edcbe69..a14efec 100644
+index 47ac523..af85538 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
 @@ -10234,6 +10234,91 @@ static QColor Host::*consoleColorMember(QStringView key)
@@ -123,13 +123,18 @@ index edcbe69..a14efec 100644
  // Documentation: https://wiki.mudlet.org/w/Manual:Lua_Functions#setConfig
  // Please use same options with same names in setConfig and getConfig and keep them in sync
  // The table argument case for setting multiple properties at once is handled
-@@ -10340,8 +10425,78 @@ int TLuaInterpreter::setConfig(lua_State* L)
+@@ -10340,6 +10425,7 @@ int TLuaInterpreter::setConfig(lua_State* L)
  #endif
          if (key == qsl("mapShowRoomBorders")) {
              host.mMapperShowRoomBorders = getVerifiedBool(L, __func__, 2, "value");
 +            host.mpMap->requestMapRepaint();
-+            return success();
-+        }
+             return success();
+         }
+         if (key == qsl("mapShowSpecialExitMarkers")) {
+@@ -10349,6 +10435,75 @@ int TLuaInterpreter::setConfig(lua_State* L)
+             }
+             return success();
+         }
 +        if (key == qsl("mapRoomBorderSize")) {
 +            // As mapExitSize: it divides the border pen's width and is saved to one decimal place
 +            const double size = getVerifiedDouble(L, __func__, 2, "value");
@@ -138,8 +143,8 @@ index edcbe69..a14efec 100644
 +            }
 +            host.mRoomBorderSize = size;
 +            host.mpMap->requestMapRepaint();
-             return success();
-         }
++            return success();
++        }
 +        if (key == qsl("mapLargeAreaExitArrows")) {
 +            host.setLargeAreaExitArrows(getVerifiedBool(L, __func__, 2, "value"));
 +            host.mpMap->requestMapRepaint();
@@ -202,9 +207,9 @@ index edcbe69..a14efec 100644
          if (key == qsl("mapShowGrid")) {
              host.mMapperShowGrid = getVerifiedBool(L, __func__, 2, "value");
              host.mpMap->announceMapperSettingChanged(TMap::MapperSetting::ShowGrid);
-@@ -11084,6 +11239,35 @@ int TLuaInterpreter::getConfig(lua_State* L)
+@@ -11095,6 +11250,35 @@ int TLuaInterpreter::getConfig(lua_State* L)
               [&]() {
-                  lua_pushboolean(L, host.mMapperShowRoomBorders);
+                  lua_pushboolean(L, host.mMapperShowSpecialExitMarkers);
               }},
 +            {qsl("mapRoomBorderSize"),
 +             [&]() {
@@ -238,7 +243,7 @@ index edcbe69..a14efec 100644
              {qsl("mapInfoColor"),
               [&]() {
                   lua_newtable(L);
-@@ -11494,6 +11678,10 @@ int TLuaInterpreter::getConfig(lua_State* L)
+@@ -11505,6 +11689,10 @@ int TLuaInterpreter::getConfig(lua_State* L)
          lua_pushstring(L, (host.*member).name().toUtf8().constData());
          return 1;
      }
@@ -250,7 +255,7 @@ index edcbe69..a14efec 100644
      // Handle experiment keys
      if (key.startsWith(qsl("experiment."))) {
 diff --git a/src/mudlet-lua/lua/Other.lua b/src/mudlet-lua/lua/Other.lua
-index 6a08192..82079ce 100644
+index 3d9aa36..8a454f6 100644
 --- a/src/mudlet-lua/lua/Other.lua
 +++ b/src/mudlet-lua/lua/Other.lua
 @@ -1761,11 +1761,40 @@ local configOptions = {
@@ -294,7 +299,7 @@ index 6a08192..82079ce 100644
    "mapRoomSize",
    "mapRoundRooms",
    "mapShowGrid",
-@@ -1775,6 +1804,7 @@ local configOptions = {
+@@ -1776,6 +1805,7 @@ local configOptions = {
    "mapSymbolFont",
    "mapSymbolFontOnlyUseSelected",
    "mapSymbolFontScaling",

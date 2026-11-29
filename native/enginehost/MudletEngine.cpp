@@ -77,9 +77,6 @@ MudletEngine::MudletEngine(IEngineHost* host, int heartbeatMs, QObject* parent)
     THeadlessSession::setMaxConsoleBufferSize(qEnvironmentVariableIntValue("MUDLET_SCROLLBACK_MAX_LINES"));
     // So games can tell the app from desktop Mudlet; TTYPE and NEW-ENVIRON send it in capitals, as they do desktop's
     THeadlessSession::setClientName(QStringLiteral("Mudlet-Android"));
-    // The app leaves out an undeclared package's interface on every device (PackageUi.kt), so the starter UI must not
-    // stand aside for one
-    THeadlessSession::setMobileLayout(true);
     reportFont();
     mHost->engineStatus(QStringLiteral("engineKind"), QStringLiteral("libmudlet"));
     mHost->engineStatus(QStringLiteral("configDir"), mConfigDir);
@@ -123,7 +120,6 @@ MudletEngine::~MudletEngine()
     THeadlessSession::setScriptSpeech({});
     THeadlessSession::setMaxConsoleBufferSize(0);
     THeadlessSession::setClientName({});
-    THeadlessSession::setMobileLayout(false);
 }
 
 // At start-up: the profiles the engine before this one ran, if it was killed rather than stopped. The front one is

@@ -23,7 +23,8 @@ public:
     virtual QList<Profile> profiles() const = 0;
     // Creates a profile, or updates the one with that name, ignoring case
     virtual QString saveProfile(const Profile& profile) = 0;
-    virtual QString deleteProfile(const QString& name) = 0;
+    // With onlyUnused, a profile that holds more than its connection details is left as it is, and that is no refusal
+    virtual QString deleteProfile(const QString& name, bool onlyUnused) = 0;
     // Starts that profile. With alongside, beside those open, leaving it as it is if already open; without, first
     // closing and saving the others. The passwords are for this run only.
     virtual QString openProfile(const QString& name, const ProfilePasswords& passwords, bool connect, bool alongside) = 0;

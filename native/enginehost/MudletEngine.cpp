@@ -252,7 +252,7 @@ QString MudletEngine::saveProfile(const Profile& profile)
     return {};
 }
 
-QString MudletEngine::deleteProfile(const QString& name)
+QString MudletEngine::deleteProfile(const QString& name, bool onlyUnused)
 {
     const QString folder = mProfiles.find(name);
     if (folder.isEmpty()) {
@@ -260,6 +260,9 @@ QString MudletEngine::deleteProfile(const QString& name)
     }
     if (inUse(folder)) {
         return QStringLiteral("\"%1\" is open: open another profile before deleting it").arg(folder);
+    }
+    if (onlyUnused && !mProfiles.holdsOnlyConnectionDetails(folder)) {
+        return {};
     }
     if (const QString problem = mProfiles.remove(folder); !problem.isEmpty()) {
         return problem;

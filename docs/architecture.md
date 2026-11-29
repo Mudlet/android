@@ -517,6 +517,11 @@ added again of that name, a game's as the list offers it again, so starts as a n
 above the list says so, desktop's "Removed everything saved for …" (`DeletedProfile`), until the list is used or left,
 as the list itself shows no sign of what went. Mudlet's GMCP sign-in token for the game, kept by QtKeychain, stays until
 a sign-in replaces it: desktop's Remove forgets it, and the engine has no request for that yet.
+A game's profile with no password stored is deleted at once, with no confirmation, when it has nothing to lose, as
+desktop's Remove deletes one: Delete sends `deleteProfile` with `unused`, the engine deletes the profile only if its
+folder holds no more than its connection details, and a profile it keeps, as one that has been played, gets the
+confirmation as any other does. Only the engine sees the folder, and only at the delete itself: the profile list's
+details would not show a load that came after them. The player's own profiles always ask first.
 
 Below the profiles, under "More games", the list offers the games of Mudlet's connection dialog
 (`ui/profiles/DefaultGames.kt`, from `assets/games/games.json` and its logos, which `scripts/sync-mudlet-games.py`
@@ -1514,6 +1519,9 @@ order profiles were last opened or created in, `<configDir>/profile-order.json`.
 closes the running profiles with `shutdownAsync(true)`, as Mudlet closes one, then starts the other with
 `startAsync()`, its password in `Options::password` for that start only; with `alongside`, it starts the profile in a
 new session beside them, up to `ControlBridge::maxOpenProfiles`.
+With `unused`, `deleteProfile` deletes only a profile with desktop's "nothing to lose" (`ProfileStore::holdsOnlyConnectionDetails()`):
+no sub-folder, and no file but the connection details desktop's dialog writes, or a `login` that names no one, which
+`saveProfile` writes where desktop writes nothing.
 
 **Lifecycle.**
 - `openProfile`, or the first `connect` or `runLua`, calls `startAsync()` with `Options::configDir` set to

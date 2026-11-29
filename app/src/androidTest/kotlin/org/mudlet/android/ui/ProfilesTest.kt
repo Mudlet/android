@@ -919,6 +919,33 @@ class ProfilesTest {
     }
 
     @Test
+    fun deletesAGamesProfileThatWasNeverLoadedWithoutAsking() {
+        enginePrefs().edit(commit = true) { putString("lastHost:$STICKMUD", game(STICKMUD).host) }
+        deleteStickMud(played = false)
+        val notice = string(R.string.profile_deleted_game_stays, STICKMUD)
+        waitFor(hasText(notice))
+        compose.onNode(isDialog()).assertDoesNotExist()
+        compose.runOnIdle { assertFalse("what the app keeps by its name goes, as for any delete", enginePrefs().contains("lastHost:$STICKMUD")) }
+    }
+
+    @Test
+    fun asksFirstForAGamesProfileWithAPasswordStored() {
+        assertTrue(passwords.set(STICKMUD, "stick secret"))
+        listed(game(STICKMUD).newProfile(), ALPHA)
+        activate(hasContentDescription(string(R.string.profile_edit, STICKMUD)))
+        unfold(R.string.profile_manage_section)
+        activate(hasText(string(R.string.profile_delete)))
+        compose.onNodeWithText(string(R.string.profile_delete_title, STICKMUD)).assertIsDisplayed()
+        engine.assertNoRequest("deleteProfile", 1000)
+        activate(hasText(string(R.string.profile_delete)) and hasAnyAncestor(isDialog()))
+        val delete = engine.receive("deleteProfile")
+        assertFalse("confirmed, it is deleted whatever it holds: $delete", delete.has("unused"))
+        engine.profiles(listOf(ALPHA), delete)
+        compose.waitUntil(10_000) { EngineClient.profiles == listOf(ALPHA) }
+        compose.runOnIdle { assertFalse("its password goes with it", passwords.has(STICKMUD)) }
+    }
+
+    @Test
     fun keepsDeleteOffWhileTheGameIsOpenAndSaysWhy() {
         val alpha = openedByTheEngine(ALPHA)
         editOpenGame("Alpha")
@@ -1161,14 +1188,30 @@ class ProfilesTest {
 
     private fun enginePrefs() = compose.activity.getSharedPreferences(EngineService.PREFS, Context.MODE_PRIVATE)
 
-    // StickMUD's profile, listed beside Alpha, deleted from its editor; the engine answers with Alpha alone
-    private fun deleteStickMud() {
-        listed(game(STICKMUD).newProfile(), ALPHA)
+    /**
+     * StickMUD's profile, listed beside Alpha, deleted from its editor; the engine answers with Alpha alone. Delete first
+     * asks the engine to delete it only if unused; one [played] the engine keeps, and the confirmation follows.
+     */
+    private fun deleteStickMud(played: Boolean = true) {
+        val stick = game(STICKMUD).newProfile()
+        listed(stick, ALPHA)
         activate(hasContentDescription(string(R.string.profile_edit, STICKMUD)))
         unfold(R.string.profile_manage_section)
         activate(hasText(string(R.string.profile_delete)))
-        activate(hasText(string(R.string.profile_delete)) and hasAnyAncestor(isDialog()))
-        engine.profiles(listOf(ALPHA), engine.receive("deleteProfile"))
+        val ifUnused = engine.receive("deleteProfile")
+        assertTrue("a game's profile with no password stored is deleted only if unused: $ifUnused", ifUnused.optBoolean("unused"))
+        compose.onNodeWithText(string(R.string.profile_delete_title, STICKMUD)).assertDoesNotExist()
+        if (played) {
+            engine.profiles(listOf(stick, ALPHA), ifUnused)
+            val confirm = hasText(string(R.string.profile_delete)) and hasAnyAncestor(isDialog())
+            waitFor(confirm)
+            activate(confirm)
+            val delete = engine.receive("deleteProfile")
+            assertFalse("once confirmed, it is deleted whatever it holds: $delete", delete.has("unused"))
+            engine.profiles(listOf(ALPHA), delete)
+        } else {
+            engine.profiles(listOf(ALPHA), ifUnused)
+        }
         // Alpha's Edit shows throughout beside a tablet's editor; a runOnIdle after this follows the answer's handling
         compose.waitUntil(10_000) { EngineClient.profiles == listOf(ALPHA) }
     }

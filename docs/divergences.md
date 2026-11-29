@@ -304,6 +304,15 @@ its own package. The engine's profiles take a port from 1 to 65535 (`ControlBrid
 connects when it opens one, so the tutorial would take a profile kind and an offline open of its own, for a lesson
 that points at the desktop's menus and windows, which the app does not have.
 
+## Deleting a profile
+
+Desktop's Remove deletes any profile with nothing to lose at once, and asks for the profile's name, typed, before it
+deletes one with more. The app deletes at once only a game's profile with nothing to lose and no password stored, and
+asks the rest with a dialog, Delete or Cancel, with no name to type (`docs/architecture.md`, "Delete is off while the
+game is open"). After a game's profile goes, the line above the list says the game stays offered, and TalkBack reads it;
+the player's own profile would leave only its absence from the list, so it is asked about first. Typing a name on a
+phone's keyboard, over the dialog it is in, is a long way round for a choice one tap on Delete makes clear.
+
 ## The package repository
 
 The package manager's Explore and Updates views (`docs/architecture.md`, "The package manager") follow the desktop's
@@ -696,5 +705,7 @@ Differences the app chose rather than had to, which the user may decide otherwis
 - A script's notification silent while the app is in front, and with no Reply ("A script's notification").
 - One web page a script opens each time the player comes back to the app, where the desktop opens every page a script
   asks for ("A script opens a web page").
+- A game's profile with nothing to lose deleted without asking, but the player's own asked about first, where the
+  desktop deletes any profile with nothing to lose at once ("Deleting a profile").
 - No reinstall of a package the repository has at the version installed, and a Refresh button the desktop's Package
   Manager has not ("The package repository").

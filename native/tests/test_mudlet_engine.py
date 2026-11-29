@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, deleted_profile_stays_gone, error_console, default_packages, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, error_console, default_packages, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback):
             checks()
         checks = secure_offer
@@ -6061,6 +6061,62 @@ def package_ui():
     check(changed is not None, "packagesChanged follows, though no package was installed or removed")
     seen_or_none(c, lambda m: m["t"] == "mainArea" and any(look.get("mobile") for look in m.get("looks", [])), seen, since)
     check(border() == {"look": "borderTop", "packages": ["Big GUI"], "mobile": True}, f"and its border: {border()}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def mobile_layout():
+    """The phone layout the app draws on every device, which leaves out an undeclared package's interface: scripts read
+    getConfig("mobileLayout") as true, and setSettings cannot change it; the starter UI declares that it fits a phone,
+    so its windows carry mobile; and it stays when a game's interface that does not declare it is installed, or the game
+    declines it naming none, as the player would be left with no interface, but stands aside for one that declares."""
+    profile = "Mobile Layout Test"
+    folder = os.path.join(TMP, "mobile-layout")
+    os.makedirs(folder, exist_ok=True)
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "setMainWindowSize", "w": 800, "h": 600})
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+
+    def said(tag, value, first=""):
+        c.send({"t": "runLua", "code": f'{first}\necho("{tag} " .. {value} .. "\\n")'})
+        return c.wait_for(lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), collect=seen)["text"][len(tag) + 1:]
+
+    aside = 'tostring(BaseUI.settings.standingAside) .. " " .. tostring(BaseUI.dormant())'
+
+    m = c.ask({"t": "getSettings", "keys": ["mobileLayout"]}, answers=("settings", "error"), collect=seen)
+    check(m.get("values") == {"mobileLayout": True}, f"getConfig(\"mobileLayout\") reads true: {m}")
+    m = c.ask({"t": "setSettings", "values": {"mobileLayout": False}}, answers=("settings", "error"), collect=seen)
+    check(m.get("values") == {"mobileLayout": True} and "mobileLayout" in m.get("refused", {}).get("mobileLayout", ""),
+          f"and setSettings is refused it, as setConfig() is: {m}")
+    got = said("script", 'tostring(select(2, pcall(getConfig, "mobileLayout")))')
+    check(got == "true", f"a script reads it too: {got}")
+
+    since = len(seen)
+    c.send({"t": "runLua", "code": "BaseUI.build()"})
+    seen_or_next(c, windows_with("BaseUI_chat_all", "miniConsole", lambda w: w.get("columns", 0) > 0), seen, since, timeout=15,
+                 what="the starter UI built")
+    w = window_of(seen, "BaseUI_chat_all", "miniConsole")
+    check((w.get("packages"), w.get("mobile")) == (["mudlet-base-ui"], True),
+          f"the starter UI's windows carry its declaration that it fits a phone: {w.get('packages')} {w.get('mobile')}")
+
+    big = package_file("Big GUI", folder, {"title": "Big"})
+    phone = package_file("Phone GUI", folder, {"title": "Phone", "mobile": "yes"})
+    for path in (big, phone):
+        since = len(seen)
+        c.send({"t": "installPackage", "path": path})
+        m = seen_or_next(c, lambda m: m["t"] == "packageInstalled", seen, since, timeout=15)
+        check(m.get("result") == "installed", f"{os.path.basename(path)} installs: {m}")
+    got = said("undeclared", aside, 'raiseEvent("sysServerGuiInstalled", "Big GUI")')
+    check(got == "nil false", f"the starter UI stays for a game's interface that does not declare it fits a phone: {got}")
+    got = said("nameless", aside, 'raiseEvent("sysServerGuiInstalled")')
+    check(got == "nil false", f"and when the game declines it naming no interface: {got}")
+    got = said("declared", aside, 'raiseEvent("sysServerGuiInstalled", "Phone GUI")')
+    check(got == "Phone GUI true", f"but stands aside for one that declares it: {got}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

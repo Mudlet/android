@@ -336,6 +336,8 @@ is told the size it would have. Most packages lay out for a desktop window: draw
 cover the game's text, and a beginner who installed a game's interface, or was sent one over GMCP, would be left with a
 screen they cannot read or use and no idea why. Package authors who have made theirs fit a phone say so, and the player
 can still show any other.
+Scripts read `getConfig("mobileLayout")` as true, where the desktop reads false: the starter UI, which declares that it
+fits a phone, reads it so as not to stand aside for a game's interface the app leaves out, which would leave none.
 
 ## A telnet:// link from another app
 

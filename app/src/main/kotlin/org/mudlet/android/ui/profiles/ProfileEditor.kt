@@ -92,6 +92,8 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     val notAttached = stringResource(R.string.profiles_error_not_attached)
 
     val session = name?.let { EngineClient.session(it) }
+    val defaultGames = rememberDefaultGames()
+    val gamesProfile = name != null && defaultGames.any { it.name.equals(name, ignoreCase = true) }
     var proxyUse by rememberSaveable { mutableStateOf(false) }
     var proxyHost by rememberSaveable { mutableStateOf("") }
     var proxyPort by rememberSaveable { mutableStateOf("") }
@@ -143,6 +145,35 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                     EngineClient.givePassword(saved, password.ifEmpty { passwords.get(saved) })
                 }
                 then()
+            }
+        }
+    }
+
+    // Or a new profile of this name would log in with them
+    fun forgetPasswordsAndLeave(deleted: String) {
+        if (!passwords.forget(deleted) || !passwords.forget(deleted, PasswordStore.Kind.PROXY)) {
+            error = passwordNotForgotten
+        } else {
+            DeletedProfile.name = deleted
+            onClose()
+        }
+    }
+
+    // As desktop's Remove: a profile with nothing to lose goes at once, which the engine alone can tell, and one with
+    // more asks first. Only a game's, as the list then says the game stays offered; never one with a password stored
+    fun delete(profile: String) {
+        if (!gamesProfile || passwordStored || proxyPasswordStored) {
+            confirmDelete = true
+            return
+        }
+        error = null
+        waiting = true
+        EngineClient.deleteProfileIfUnused(profile) { refused, deleted ->
+            waiting = false
+            when {
+                refused != null -> error = refused
+                deleted -> forgetPasswordsAndLeave(profile)
+                else -> confirmDelete = true
             }
         }
     }
@@ -373,7 +404,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                     // As desktop's Remove: the engine refuses to delete a profile in use
                     if (open) Text(stringResource(R.string.profile_delete_while_open, name), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(
-                        { confirmDelete = true },
+                        { delete(name) },
                         Modifier.padding(top = 8.dp),
                         enabled = !waiting && !open,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -395,17 +426,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                     waiting = true
                     EngineClient.deleteProfile(name) { refused ->
                         waiting = false
-                        when {
-                            refused != null -> error = refused
-
-                            // Or a new profile of this name would log in with it
-                            !passwords.forget(name) || !passwords.forget(name, PasswordStore.Kind.PROXY) -> error = passwordNotForgotten
-
-                            else -> {
-                                DeletedProfile.name = name
-                                onClose()
-                            }
-                        }
+                        if (refused != null) error = refused else forgetPasswordsAndLeave(name)
                     }
                 }) { Text(stringResource(R.string.profile_delete)) }
             },

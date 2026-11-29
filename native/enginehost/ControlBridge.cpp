@@ -124,7 +124,12 @@ bool ControlBridge::handleControl(const QString& type, const QJsonObject& messag
     } else if (type == QLatin1String("saveProfile")) {
         answerProfiles(type, saveProfile(message));
     } else if (type == QLatin1String("deleteProfile")) {
-        answerProfiles(type, mEngineControl->deleteProfile(message.value(QLatin1String("name")).toString()));
+        const QJsonValue unused = message.value(QLatin1String("unused"));
+        if (!unused.isUndefined() && !unused.isBool()) {
+            sendError(QStringLiteral("deleteProfile: unused must be true or false"));
+        } else {
+            answerProfiles(type, mEngineControl->deleteProfile(message.value(QLatin1String("name")).toString(), unused.toBool()));
+        }
     } else if (type == QLatin1String("openProfile")) {
         const QString problem = openProfile(message);
         if (!problem.isEmpty()) {

@@ -390,7 +390,17 @@ object EngineClient {
     fun deleteProfile(name: String, onAnswer: (error: String?) -> Unit) = profileRequest({ error ->
         if (error == null) forgetDeleted(name)
         onAnswer(error)
-    }) { Requests.deleteProfile(name, it) }
+    }) { Requests.deleteProfile(name, unused = false, id = it) }
+
+    /**
+     * Deletes [name] only if it holds nothing but its connection details, as desktop's Remove does without asking.
+     * [onAnswer] has why the engine refused, else whether the profile went: not one that has been played.
+     */
+    fun deleteProfileIfUnused(name: String, onAnswer: (error: String?, deleted: Boolean) -> Unit) = profileRequest({ error ->
+        val deleted = error == null && profiles?.none { it.name.equals(name, ignoreCase = true) } == true
+        if (deleted) forgetDeleted(name)
+        onAnswer(error, deleted)
+    }) { Requests.deleteProfile(name, unused = true, id = it) }
 
     // What the app keeps by the name of [name], deleted, so that a profile added again of that name, a game's as the
     // list offers it again, starts as a new one does

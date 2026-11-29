@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, error_console, default_packages, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback):
             checks()
         checks = secure_offer
@@ -5998,6 +5998,72 @@ def deleted_profile_stays_gone():
     t0 = time.monotonic()
     while ask({"t": "deleteProfile", "name": profile})["t"] != "profiles" and time.monotonic() - t0 < 30:
         time.sleep(0.2)
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def unused_profile_delete():
+    """deleteProfile with unused, as the app sends it for a game's profile it may delete without asking: a profile that
+    holds only its connection details, as saveProfile or desktop's dialog writes them, is deleted; one with a character
+    name, a file of its own or a sub-folder, or one that has been loaded, stays, folder and all, and the answer is the
+    list with it still in it, as desktop's Remove then asks first."""
+    proc, c = start_engine()
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+
+    def ask(request):
+        return c.ask(request, answers=("profiles", "error"), collect=seen)
+
+    def home(name):
+        return os.path.join(CONFIG, "profiles", name)
+
+    def save(name, login=""):
+        m = ask({"t": "saveProfile", "name": name, "host": "127.0.0.1", "port": 23, "tls": False, "login": login, "autoReconnect": False})
+        check(m["t"] == "profiles" and os.path.isdir(home(name)), f"{name} is saved: {m.get('t')} {m.get('message', '')}")
+
+    def listed(m, name):
+        return m["t"] == "profiles" and name in [p["name"] for p in m.get("profiles", [])]
+
+    save("Never Loaded")
+    # Desktop's dialog writes these too
+    for item in ("description", "website", "autologin"):
+        open(os.path.join(home("Never Loaded"), item), "wb").close()
+    m = ask({"t": "deleteProfile", "name": "never loaded", "unused": True})
+    check(m["t"] == "profiles" and not listed(m, "Never Loaded") and not os.path.exists(home("Never Loaded")),
+          f"a profile only saved, or saved by desktop's dialog, is deleted: {m.get('t')} {m.get('message', '')}")
+
+    kept = {"Named Character": "a character name typed", "Own File": "a file of its own", "Own Folder": "a sub-folder"}
+    save("Named Character", login="hero")
+    save("Own File")
+    with open(os.path.join(home("Own File"), "notes.txt"), "w") as f:
+        f.write("mine")
+    save("Own Folder")
+    os.makedirs(os.path.join(home("Own Folder"), ".hidden"))
+    for name, why in kept.items():
+        m = ask({"t": "deleteProfile", "name": name, "unused": True})
+        check(listed(m, name) and os.path.isdir(home(name)), f"a profile with {why} stays: {m.get('t')} {m.get('message', '')}")
+
+    played = "Played Once"
+    save(played)
+    c.send({"t": "openProfile", "name": played, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{played} loaded", seen)
+    c.send({"t": "closeProfile", "name": played})
+    # Refused until the profile has closed
+    t0 = time.monotonic()
+    while True:
+        m = ask({"t": "deleteProfile", "name": played, "unused": True})
+        if m["t"] == "profiles" or time.monotonic() - t0 > 30:
+            break
+        time.sleep(0.2)
+    check(listed(m, played) and os.path.isdir(home(played)), f"a profile that has been loaded stays: {m.get('t')} {m.get('message', '')}")
+
+    m = ask({"t": "deleteProfile", "name": "Own File", "unused": "yes"})
+    check(m["t"] == "error" and m["message"] == "deleteProfile: unused must be true or false", f"an unused that is not a boolean: {m}")
+    m = ask({"t": "deleteProfile", "name": "Nobody", "unused": True})
+    check(m["t"] == "error" and m["message"] == 'deleteProfile: there is no profile named "Nobody"', f"an unknown profile is refused: {m}")
+    for name in [*kept, played]:
+        m = ask({"t": "deleteProfile", "name": name})
+        check(not listed(m, name) and not os.path.exists(home(name)), f"without unused, {name} is deleted: {m.get('t')} {m.get('message', '')}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

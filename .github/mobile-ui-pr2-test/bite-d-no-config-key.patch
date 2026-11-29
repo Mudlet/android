@@ -1,12 +1,12 @@
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index 120339b00..dfbc031f1 100644
+index 3425ce3da..f423e2dde 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
-@@ -11029,7 +11029,6 @@ int TLuaInterpreter::getConfig(lua_State* L)
+@@ -11024,7 +11024,6 @@ int TLuaInterpreter::getConfig(lua_State* L)
               }},
              {qsl("mobileLayout"),
               [&]() {
--                 lua_pushboolean(L, mobileLayout());
+-                 lua_pushboolean(L, appDrawsMobileLayout);
               }},
              {qsl("logDirectory"),
               [&]() {

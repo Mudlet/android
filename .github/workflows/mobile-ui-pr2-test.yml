@@ -85,8 +85,9 @@ jobs:
         run: git -C mudlet apply --index "$PWD/.github/mobile-ui-pr2-test/change.patch" && git -C mudlet status --short
 
       - name: Configure
+        # The translation statistics generator finds Mudlet's Lua under $GITHUB_WORKSPACE, which is this checkout
         run: |
-          cmake -S mudlet -B b -G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER= -DBUILD_TESTING=ON \
+          GITHUB_WORKSPACE="$PWD/mudlet" cmake -S mudlet -B b -G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER= -DBUILD_TESTING=ON \
             -DUSE_UPDATER=OFF -DUSE_3DMAPPER=OFF -DWITH_SENTRY=OFF -DUSE_MCPSERVER=OFF -DUSE_FONTS=OFF \
             -DUSE_BUNDLED_LUA_MODULES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 

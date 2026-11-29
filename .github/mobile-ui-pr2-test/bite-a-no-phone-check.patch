@@ -1,8 +1,8 @@
 diff --git a/src/packages/mudlet-base-ui/mudlet-base-ui.xml b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
-index 5d5437adc..e4d0193d2 100644
+index f00d08ec1..13aa32c89 100644
 --- a/src/packages/mudlet-base-ui/mudlet-base-ui.xml
 +++ b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
-@@ -2134,9 +2134,6 @@ end
+@@ -2133,9 +2133,6 @@ end
  -- Not in a client's phone layout, though, for an interface that does not say
  -- it fits a phone: the client leaves that one out, which would leave none.
  function BaseUI.standAside(_, packageName)

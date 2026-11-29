@@ -1,12 +1,13 @@
 diff --git a/src/packages/mudlet-base-ui/mudlet-base-ui.xml b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
-index 5d5437adc..f175bf0e8 100644
+index f00d08ec1..90e0f246e 100644
 --- a/src/packages/mudlet-base-ui/mudlet-base-ui.xml
 +++ b/src/packages/mudlet-base-ui/mudlet-base-ui.xml
-@@ -2116,7 +2116,6 @@ local function fitsPhone(packageName)
-   if type(declared) ~= "string" then
+@@ -2115,7 +2115,7 @@ local function fitsPhone(packageName)
+   if not packageName then
      return false
    end
--  declared = declared:match("^%s*(.-)%s*$"):lower()
+-  local declared = getPackageInfo(packageName, "mobile"):match("^%s*(.-)%s*$"):lower()
++  local declared = getPackageInfo(packageName, "mobile")
    return declared == "yes" or declared == "true"
  end
  

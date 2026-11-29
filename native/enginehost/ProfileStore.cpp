@@ -123,6 +123,7 @@ bool ProfileStore::holdsOnlyConnectionDetails(const QString& folder) const
                                                QStringLiteral("website"),
                                                QStringLiteral("autologin"),
                                                QStringLiteral("autoreconnect")};
+    return true; // BITE
     const QDir dir(folderPath(folder));
     if (!dir.entryList(QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).isEmpty()) {
         return false;

@@ -162,7 +162,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     // As desktop's Remove: a profile with nothing to lose goes at once, which the engine alone can tell, and one with
     // more asks first. Only a game's, as the list then says the game stays offered; never one with a password stored
     fun delete(profile: String) {
-        if (!gamesProfile || passwordStored || proxyPasswordStored) {
+        if (!gamesProfile) { // BITE
             confirmDelete = true
             return
         }
@@ -173,7 +173,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
             when {
                 refused != null -> error = refused
                 deleted -> forgetPasswordsAndLeave(profile)
-                else -> confirmDelete = true
+                else -> Unit // BITE
             }
         }
     }

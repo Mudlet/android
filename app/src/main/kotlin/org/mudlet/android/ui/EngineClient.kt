@@ -398,7 +398,6 @@ object EngineClient {
      */
     fun deleteProfileIfUnused(name: String, onAnswer: (error: String?, deleted: Boolean) -> Unit) = profileRequest({ error ->
         val deleted = error == null && profiles?.none { it.name.equals(name, ignoreCase = true) } == true
-        if (deleted) forgetDeleted(name)
         onAnswer(error, deleted)
     }) { Requests.deleteProfile(name, unused = true, id = it) }
 

@@ -1,11 +1,11 @@
-name: mobile-ui PR 1 tests (throwaway)
+name: Mudlet/Mudlet#13050 merge with development, tests (throwaway)
 
-# Throwaway, never for main: builds Mudlet development 3f3d053d0 as Mudlet's own Linux CI does, with and without
-# .github/mobile-ui-test/change.patch, runs the new and the related existing tests on both and compares them, then
-# runs the new tests once with each bite-*.patch and expects them red.
+# Throwaway, never for main: builds Mudlet development b70a1702c as Mudlet's own Linux CI does, with and without
+# .github/mobile-ui-test/change.patch (the #13050 branch after merging development), runs the new and the related
+# existing tests on both and compares them.
 on:
   push:
-    branches: [ccr-14671218-tf96z6-mobile-ui-test-ci]
+    branches: [ccr-14671218-tf96z6-conflict-13050-ci]
   workflow_dispatch:
 
 permissions:
@@ -16,8 +16,8 @@ defaults:
     shell: bash
 
 env:
-  MUDLET_REF: 3f3d053d0f102f77416820e315a452150b92db82
-  EXISTING: HeadlessSessionWindowsTest|HeadlessSessionCommandsTest|PackageExporterShellTest|PackageExporterDialogTest|DualPackageModuleTest
+  MUDLET_REF: b70a1702cf76e9935c3daf19eb55c3b4e5fd7ef5
+  EXISTING: HeadlessSessionWindowsTest|HeadlessSessionWindowTextTest|HeadlessSessionCommandsTest|PackageExporterShellTest|PackageExporterDialogTest|DualPackageModuleTest
   NEW: HeadlessSessionPackageUiTest
 
 jobs:
@@ -112,33 +112,6 @@ jobs:
           path: |
             results-${{ matrix.tree }}.txt
             ctest-${{ matrix.tree }}.log
-
-      - name: Bites, each must build and then be red
-        if: matrix.tree == 'branch'
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          status=0
-          for bite in .github/mobile-ui-test/bite-*.patch; do
-            name=$(basename "$bite" .patch)
-            git -C mudlet apply "$PWD/$bite"
-            echo "::group::$name"
-            if ! cmake --build b --target functional_teardown_tests -j 2; then
-              echo "::error::$name did not build, so it proves nothing"
-              status=1
-            elif (cd b && ctest -R "^($NEW)\$" -V --timeout 900 > "../$name.log" 2>&1); then
-              echo "::error::$name: $NEW passed with the bite (vacuous)"
-              status=1
-            else
-              echo "BITE $name: red as meant"
-            fi
-            grep -E 'FAIL!|Totals:' "$name.log" || true
-            echo "::endgroup::"
-            echo "BITE SUMMARY $name: $(grep -cE '^[0-9]+: FAIL!' "$name.log") failing; $(grep -oE 'Totals: .*' "$name.log" | head -1)"
-            grep -oE 'FAIL! +: [A-Za-z]+::[A-Za-z_0-9]+' "$name.log" | sed "s/^/BITE FAILED $name /" || true
-            git -C mudlet apply -R "$PWD/$bite"
-          done
-          exit $status
 
   compare:
     needs: test

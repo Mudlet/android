@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 // Wire format shared with native/enginehost/SocketBridge.cpp, specified in docs/protocol.md: a 4-byte
 // big-endian length, then one UTF-8 JSON object whose "t" field is the message type.
-const val PROTOCOL_VERSION = 52
+const val PROTOCOL_VERSION = 53
 private const val MAX_FRAME_BYTES = 16 * 1024 * 1024
 
 private const val QUOTE = '"'.code.toByte()
@@ -1203,7 +1203,10 @@ object Requests {
         .put("host", profile.host).put("port", profile.port).put("tls", profile.tls).put("login", profile.login)
         .put("autoReconnect", profile.autoReconnect).put("id", id)
 
-    fun deleteProfile(name: String, id: Long): JSONObject = JSONObject().put("t", "deleteProfile").put("name", name).put("id", id)
+    /** [unused] deletes it only when it holds nothing but its connection details, and leaves it listed otherwise. */
+    fun deleteProfile(name: String, unused: Boolean, id: Long): JSONObject = JSONObject().put("t", "deleteProfile").put("name", name).put("id", id).apply {
+        if (unused) put("unused", true)
+    }
 
     /**
      * [password] and [proxyPassword], the password of the profile's proxy, are for this run of the profile only; null

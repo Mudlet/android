@@ -69,9 +69,8 @@ class ProfileDeletePseudoLocaleTest(private val locale: String) {
         engine.profiles(listOf(Profile(GAME, "stickmud.com", 7680, true, "", false)), engine.receive("listProfiles"))
         openManage(GAME)
         val delete = hasText(string(R.string.profile_delete)) and hasClickAction()
+        // Never loaded, so the engine deletes it without the confirmation
         compose.onNode(delete).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        waitFor(delete and hasAnyAncestor(isDialog()))
-        compose.onNode(delete and hasAnyAncestor(isDialog())).performSemanticsAction(SemanticsActions.OnClick)
         engine.profiles(emptyList(), engine.receive("deleteProfile"))
         val notice = string(R.string.profile_deleted_game_stays, GAME)
         waitFor(hasText(notice))

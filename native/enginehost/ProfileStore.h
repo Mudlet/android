@@ -23,6 +23,9 @@ public:
     // Writes every detail, making the folder for a new profile; why it could not, empty once done
     QString save(const Profile& profile, bool isNew);
     QString remove(const QString& folder);
+    // Desktop's "nothing to lose" (dlgConnectionProfiles::slot_deleteProfile()): no sub-folder, and no file but the
+    // connection details its dialog writes, or a login that names no one, which this store writes where Mudlet does not
+    bool holdsOnlyConnectionDetails(const QString& folder) const;
     void markOpened(const QString& folder);
 
 private:

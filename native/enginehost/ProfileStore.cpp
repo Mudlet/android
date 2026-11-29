@@ -113,6 +113,26 @@ QString ProfileStore::remove(const QString& folder)
     return {};
 }
 
+bool ProfileStore::holdsOnlyConnectionDetails(const QString& folder) const
+{
+    // dlgConnectionProfiles::scmConnectionDetailFiles
+    static const QStringList connectionDetails{QStringLiteral("url"),
+                                               QStringLiteral("port"),
+                                               QStringLiteral("ssl_tsl"),
+                                               QStringLiteral("description"),
+                                               QStringLiteral("website"),
+                                               QStringLiteral("autologin"),
+                                               QStringLiteral("autoreconnect")};
+    const QDir dir(folderPath(folder));
+    if (!dir.entryList(QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).isEmpty()) {
+        return false;
+    }
+    const QStringList files = dir.entryList(QDir::Files | QDir::Hidden | QDir::System);
+    return std::ranges::all_of(files, [&](const QString& file) {
+        return connectionDetails.contains(file) || (file == QLatin1String("login") && readItem(folder, file).isEmpty());
+    });
+}
+
 void ProfileStore::markOpened(const QString& folder)
 {
     QStringList names = order();

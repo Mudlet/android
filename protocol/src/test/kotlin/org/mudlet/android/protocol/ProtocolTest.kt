@@ -88,7 +88,8 @@ class ProtocolTest {
         val proxied = Requests.openProfile("Alpha", null, proxyPassword = "proxy-pw", connect = true, alongside = false, id = 3)
         assertEquals("proxy-pw", proxied.getString("proxyPassword"))
         assertEquals(false, proxied.has("password"))
-        assertEquals(mapOf("t" to "deleteProfile", "name" to "Alpha", "id" to 4L), Requests.deleteProfile("Alpha", 4).toMap())
+        assertEquals(mapOf("t" to "deleteProfile", "name" to "Alpha", "id" to 4L), Requests.deleteProfile("Alpha", unused = false, id = 4).toMap())
+        assertEquals(mapOf("t" to "deleteProfile", "name" to "Alpha", "unused" to true, "id" to 5L), Requests.deleteProfile("Alpha", unused = true, id = 5).toMap())
         assertEquals(mapOf("t" to "listProfiles", "id" to 5L), Requests.listProfiles(5).toMap())
     }
 

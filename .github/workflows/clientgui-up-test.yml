@@ -1,0 +1,172 @@
+name: clientgui starter UI upstream tests (throwaway)
+
+# Throwaway, never for main: builds Mudlet 7436c672a (Mudlet/Mudlet#13062's head) with and without
+# .github/clientgui-up-test/change.patch (the upstream commit), runs DefaultPackagesTest on both and compares them,
+# then applies each bite-*.patch on the change and expects the new test red with the message its .expect names.
+on:
+  push:
+    branches: [ccr-14671218-tf96z6-clientgui-up-test-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MUDLET_REF: 7436c672a3bf907bacf9163d0c6b090be947b2e7
+  NEW_CTEST: DefaultPackagesTest::test_phoneLayoutPreinstallsTheStarterUiForGamesWithTheirOwn
+  LUA_VERSION: '5.1.5'
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [branch, base]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CC: gcc-12
+      CXX: g++-12
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: ${{ env.MUDLET_REF }}
+          path: mudlet
+          fetch-depth: 0
+
+      - name: Submodules the GUI build needs
+        run: git -C mudlet submodule update --init --depth 1 3rdparty/edbee-lib 3rdparty/lcf 3rdparty/qt-tags-widget 3rdparty/qtkeychain
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.11.3'
+          dir: ${{ runner.temp }}
+          cache: false
+          modules: qt5compat qtmultimedia qtspeech qtwebsockets qthttpserver
+
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: ${{ env.LUA_VERSION }}
+          buildCache: false
+
+      - uses: leafo/gh-actions-luarocks@v6
+
+      - name: Dependencies (Mudlet's Linux CI list)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache ninja-build g++-12 libassimp-dev libboost-dev libcurl4-openssl-dev \
+            libglu1-mesa-dev libhunspell-dev liblua5.1-0-dev libonig-dev libpcre2-dev libpulse-dev libpugixml-dev \
+            libsecret-1-dev libspeechd-dev libsqlite3-dev libssl-dev libxkbcommon-x11-0 libxcb-render-util0-dev \
+            libxcb-image0-dev libyajl-dev libzip-dev qtkeychain-qt6-dev pcre2-utils pkg-config zip
+          mudlet/CI/install-lua-rocks.sh lua-yajl
+          eval "$(luarocks path --local --lua-version 5.1)"
+          echo "LUA_PATH=$LUA_PATH" >> "$GITHUB_ENV"
+          echo "LUA_CPATH=$LUA_CPATH" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-clientgui-up-${{ matrix.tree }}-${{ github.run_id }}
+          restore-keys: ccache-clientgui-up-${{ matrix.tree }}-
+
+      - name: Apply the change
+        if: matrix.tree == 'branch'
+        run: git -C mudlet apply --index "$PWD/.github/clientgui-up-test/change.patch" && git -C mudlet status --short
+
+      - name: Configure
+        # The translation statistics generator finds Mudlet's Lua under $GITHUB_WORKSPACE, which is this checkout
+        run: |
+          GITHUB_WORKSPACE="$PWD/mudlet" cmake -S mudlet -B b -G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER= -DBUILD_TESTING=ON \
+            -DUSE_UPDATER=OFF -DUSE_3DMAPPER=OFF -DWITH_SENTRY=OFF -DUSE_MCPSERVER=OFF -DUSE_FONTS=OFF \
+            -DUSE_BUNDLED_LUA_MODULES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build the package test group
+        run: cmake --build b --target functional_package_tests -j 3
+
+      - name: Save ccache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-clientgui-up-${{ matrix.tree }}-${{ github.run_id }}
+
+      - name: Run DefaultPackagesTest
+        run: |
+          set +e
+          (cd b && QT_QPA_PLATFORM=offscreen ctest -R '^DefaultPackagesTest$' -V --timeout 900) > ctest-${{ matrix.tree }}.log 2>&1
+          status=$?
+          set -e
+          grep -E 'PASS|FAIL|SKIP|Totals|tests passed|Loc:' ctest-${{ matrix.tree }}.log || true
+          grep -oE '(PASS|FAIL!|SKIP|XFAIL|XPASS) +: [A-Za-z]+::[A-Za-z_0-9]+\([^)]*\)' ctest-${{ matrix.tree }}.log \
+            | sed -E 's/^(\S+) +: (.*)$/ctest \2 \1/' | sort -u > results-${{ matrix.tree }}.txt
+          cat results-${{ matrix.tree }}.txt
+          echo "exit status: $status"
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-${{ matrix.tree }}
+          path: |
+            results-${{ matrix.tree }}.txt
+            ctest-${{ matrix.tree }}.log
+
+      - name: Bites, each must build and then fail the new test with its message
+        if: ${{ matrix.tree == 'branch' && !cancelled() }}
+        run: |
+          status=0
+          for bite in .github/clientgui-up-test/bite-*.patch; do
+            name=$(basename "$bite" .patch)
+            git -C mudlet apply "$PWD/$bite"
+            echo "::group::$name"
+            if ! cmake --build b --target functional_package_tests -j 3; then
+              echo "::error::$name did not build, so it proves nothing"
+              status=1
+            else
+              (cd b && QT_QPA_PLATFORM=offscreen ctest -R '^DefaultPackagesTest$' -V --timeout 900) > "ctest-$name.log" 2>&1
+              grep -E 'PASS|FAIL|Loc:' "ctest-$name.log" || true
+              message=$(cat "${bite%.patch}.expect")
+              if grep -F -- "FAIL!  : $NEW_CTEST()" "ctest-$name.log" | grep -F -- "$message" > /dev/null; then
+                echo "BITE $name: red as meant: $message"
+              else
+                echo "::error::$name: $NEW_CTEST did not fail with: $message"
+                status=1
+              fi
+            fi
+            echo "::endgroup::"
+            grep -oE 'FAIL!  : [A-Za-z]+::[A-Za-z_0-9]+\([^)]*\).*' "ctest-$name.log" | sed "s/^/BITE FAILED $name /" || true
+            git -C mudlet apply -R "$PWD/$bite"
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.tree == 'branch' && !cancelled() }}
+        with:
+          name: bite-logs
+          path: ctest-bite-*.log
+
+  compare:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          merge-multiple: true
+      - name: Each existing test's result on base and branch
+        run: |
+          echo "== differences, base (<) and branch (>), leaving out the new test"
+          grep -vF "ctest $NEW_CTEST(" results-branch.txt > branch-existing.txt
+          diff results-base.txt branch-existing.txt && echo "none" || true
+          echo "== the new test on the branch"
+          grep -F "ctest $NEW_CTEST(" results-branch.txt || true

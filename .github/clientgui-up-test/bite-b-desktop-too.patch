@@ -1,0 +1,13 @@
+diff --git a/src/HostManager.cpp b/src/HostManager.cpp
+index c399832b5..1faacaba3 100644
+--- a/src/HostManager.cpp
++++ b/src/HostManager.cpp
+@@ -359,7 +359,7 @@ QStringList HostManager::defaultPackages(const QString& address, const QString&
+     // that does not declare it fits a phone, and the starter UI stays for that one.
+     const auto ownUi = TGameDetails::gameOwnUi(gameUrl);
+     const bool ownUiArrives = ownUi == GameDetail::OwnUi::BundledLoader || (ownUi == GameDetail::OwnUi::ClientGui && serverGuiAccepted);
+-    if (!ownUiArrives || TLuaInterpreter::mobileLayout()) {
++    if (!ownUiArrives || true) {
+         packages.append(qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage"));
+     }
+ 

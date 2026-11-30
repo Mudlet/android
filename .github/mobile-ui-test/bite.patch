@@ -1,0 +1,139 @@
+diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
+index 6bd42cd52..3cfbf6654 100644
+--- a/src/TLuaInterpreter.cpp
++++ b/src/TLuaInterpreter.cpp
+@@ -6630,6 +6630,22 @@ std::pair<bool, bool> TLuaInterpreter::callMultiReturnBool(const QString& functi
+     return {!error, returnValue};
+ }
+ 
++int TLuaInterpreter::stackLevels(lua_State* L)
++{
++    int levels = 0;
++    lua_Debug frame;
++    while (L && lua_getstack(L, levels, &frame)) {
++        ++levels;
++    }
++    return levels;
++}
++
++int TLuaInterpreter::levelsOfRunningScript(lua_State* L) const
++{
++    // A coroutine's stack holds only its own frames, none of the C++ that ran a script
++    return stackLevels(L) - mLevelsBelowScript;
++}
++
+ // No documentation available in wiki - internal function
+ bool TLuaInterpreter::callReference(lua_State* L, QString name, int parameters)
+ {
+diff --git a/src/TLuaInterpreter.h b/src/TLuaInterpreter.h
+index 97b8d95e1..d6824ecd7 100644
+--- a/src/TLuaInterpreter.h
++++ b/src/TLuaInterpreter.h
+@@ -184,6 +184,7 @@ public:
+         ScriptCallerScope(TLuaInterpreter* lua, const bool aliasScript)
+         : mpLua(lua)
+         , mWasAliasScript(lua && std::exchange(lua->mRunningAliasScript, aliasScript))
++        , mWasLevelsBelowScript(lua ? std::exchange(lua->mLevelsBelowScript, stackLevels(lua->pGlobalLua)) : 0)
+         {
+             if (mpLua) {
+                 ++mpLua->mScriptCallDepth;
+@@ -197,6 +198,7 @@ public:
+         {
+             if (mpLua) {
+                 mpLua->mRunningAliasScript = mWasAliasScript;
++                mpLua->mLevelsBelowScript = mWasLevelsBelowScript;
+                 --mpLua->mScriptCallDepth;
+             }
+         }
+@@ -206,7 +208,11 @@ public:
+     private:
+         TLuaInterpreter* mpLua;
+         const bool mWasAliasScript;
++        const int mWasLevelsBelowScript;
+     };
++    // How many of L's innermost stack levels are the script Mudlet last called into, below which is the C++ that ran
++    // it, such as raiseEvent() running another package's handler; all of a coroutine's
++    int levelsOfRunningScript(lua_State* L) const;
+     bool callEventHandler(const QString& function, const TEvent& pE);
+     bool callCmdLineAction(const int func, QString);
+     bool callAnonymousFunction(const int func, QString name);
+@@ -1190,6 +1196,8 @@ private:
+     bool mGlobalsHandlersVerified = false;
+     bool mGlobalsHandlersTrusted = false;
+     int mScriptCallDepth = 0;
++    static int stackLevels(lua_State* L);
++    int mLevelsBelowScript = 0;
+     // Once nothing is left out the handlers only cost every read of a global
+     // that is not there a C call, so the next line takes them off. Not in the
+     // guard itself, so that a getter hands the script the metatable as it was
+diff --git a/src/TLuaInterpreterUI.cpp b/src/TLuaInterpreterUI.cpp
+index 9a64832a8..05bfc1a30 100644
+--- a/src/TLuaInterpreterUI.cpp
++++ b/src/TLuaInterpreterUI.cpp
+@@ -139,12 +139,14 @@ static bool namesAFileOrItem(const char* source)
+ 
+ // Passes over code no package owns, such as Geyser's, so what Geyser makes for a package is the package's; and over a
+ // library, to the package that lists it in its dependencies. Code compiled from a string counts as the profile's, as
+-// that is how a "lua" alias runs what the player types.
++// that is how a "lua" alias runs what the player types. Stops at the C++ that ran the script, so a handler, trigger or
++// alias stays its own package's whoever raised the event, fed the line or expanded the alias.
+ static QStringList packagesOfCaller(lua_State* L, Host& host)
+ {
+     QSet<QString> callers;
+     lua_Debug frame;
+-    for (int level = 1; lua_getstack(L, level, &frame); ++level) {
++    const int scriptLevels = host.getLuaInterpreter()->levelsOfRunningScript(L);
++    for (int level = 1; level < scriptLevels && lua_getstack(L, level, &frame); ++level) {
+         if (!lua_getinfo(L, "S", &frame) || !frame.what || !frame.source || !std::strcmp(frame.what, "C") || !std::strcmp(frame.what, "tail")) {
+             continue;
+         }
+diff --git a/test/functional_tests/HeadlessSessionPackageUiTest.cpp b/test/functional_tests/HeadlessSessionPackageUiTest.cpp
+index debbbba56..69d7e5734 100644
+--- a/test/functional_tests/HeadlessSessionPackageUiTest.cpp
++++ b/test/functional_tests/HeadlessSessionPackageUiTest.cpp
+@@ -229,6 +229,45 @@ registerAnonymousEventHandler("ignoresLibraryMake", function() libraryMake("forT
+         QVERIFY(session.shutdown(false));
+     }
+ 
++    // Raising an event, or expanding an alias, runs the library's own code rather than calling into it
++    void test_aLibrarysHandlerOrAliasIsTheLibrarysWhoeverRunsIt()
++    {
++        const QString name = qsl("Headless Package Ui Library Handler");
++        QVERIFY(writeProfile(name));
++        THeadlessSession session;
++        QCOMPARE(session.start({.profile = name, .connect = false}), THeadlessSession::StartResult::started);
++        QVERIFY(install(session, qsl("phoneLibrary"), "phoneLibraryScript", R"(
++registerAnonymousEventHandler("phoneLibraryMake", function()
++  createLabel("byLibraryHandler", 0, 0, 10, 10, 1)
++  coroutine.wrap(function() createLabel("byLibraryCoroutine", 0, 60, 10, 10, 1) end)()
++end)
++tempAlias("^phoneLibraryAlias$", function() createLabel("byLibraryAlias", 0, 20, 10, 10, 1) end)
++function phoneLibraryMake(label) createLabel(label, 0, 40, 10, 10, 1) end
++)"));
++        QVERIFY(install(session, qsl("desktopUser"), "desktopUserScript", R"(
++function desktopUserRaise() raiseEvent("phoneLibraryMake") end
++function desktopUserExpand() expandAlias("phoneLibraryAlias", false) end
++function desktopUserCall() phoneLibraryMake("byLibraryCall") end
++)"));
++        QVERIFY(session.runLua(qsl(R"(
++setPackageInfo("phoneLibrary", "mobile", "yes")
++setPackageInfo("desktopUser", "dependencies", "phoneLibrary")
++desktopUserRaise()
++desktopUserExpand()
++desktopUserCall()
++)")));
++        QStringList wrong;
++        for (const QString& label : {qsl("byLibraryHandler"), qsl("byLibraryCoroutine"), qsl("byLibraryAlias")}) {
++            if (makersOf(session, label) != QStringList{qsl("phoneLibrary")} || !mobileOf(session, label)) {
++                wrong << qsl("%1 is made by %2").arg(label, makersOf(session, label).join(qsl(", ")));
++            }
++        }
++        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(qsl("; "))));
++        QCOMPARE(makersOf(session, qsl("byLibraryCall")), QStringList{qsl("desktopUser")});
++        QVERIFY(!mobileOf(session, qsl("byLibraryCall")));
++        QVERIFY(session.shutdown(false));
++    }
++
+     // Two packages each with a script of one name: the window is either's, and so suits a phone if either says so
+     void test_aCollisionSuitsAPhoneOnlyOnceOneOfThemSaysSo()
+     {

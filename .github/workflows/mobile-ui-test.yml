@@ -1,11 +1,11 @@
-name: Mudlet/Mudlet#13050 merge with development, tests (throwaway)
+name: Mudlet/Mudlet#13050 greptile 4735869730 fix, tests (throwaway)
 
-# Throwaway, never for main: builds Mudlet development 3f90cd546 as Mudlet's own Linux CI does, with and without
-# .github/mobile-ui-test/change.patch (the #13050 branch after merging development), runs the new and the related
-# existing tests on both and compares them.
+# Throwaway, never for main: builds the #13050 branch head dc5b9c16b as Mudlet's own Linux CI does, with the new
+# test only (red), with the fix (branch) and with the fix minus its coroutine guard (bite), runs the package UI and
+# related existing tests on each and compares them.
 on:
   push:
-    branches: [ccr-14671218-tf96z6-conflict-13050-ci]
+    branches: [ccr-14671218-tf96z6-greptile-13050-ci]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ defaults:
     shell: bash
 
 env:
-  MUDLET_REF: 3f90cd54608f9197488d47e3f24ad4785466a898
+  MUDLET_REF: dc5b9c16bf5926df2eeb679f55e00cf022712230
   EXISTING: HeadlessSessionWindowsTest|HeadlessSessionWindowTextTest|HeadlessSessionOutputTest|HeadlessSessionCommandsTest|PackageExporterShellTest|PackageExporterDialogTest|DualPackageModuleTest
   NEW: HeadlessSessionPackageUiTest
 
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tree: [branch, base]
+        tree: [branch, red, bite]
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     env:
@@ -65,11 +65,14 @@ jobs:
         with:
           path: .ccache
           key: ccache-mobile-ui-${{ matrix.tree }}-${{ github.run_id }}
-          restore-keys: ccache-mobile-ui-${{ matrix.tree }}-
+          restore-keys: |
+            ccache-mobile-ui-${{ matrix.tree }}-
+            ccache-mobile-ui-
 
       - name: Apply the change
-        if: matrix.tree == 'branch'
-        run: git -C mudlet apply --index "$PWD/.github/mobile-ui-test/change.patch" && git -C mudlet status --short
+        run: |
+          case "${{ matrix.tree }}" in branch) p=change ;; red) p=test-only ;; bite) p=bite ;; esac
+          git -C mudlet apply --index "$PWD/.github/mobile-ui-test/$p.patch" && git -C mudlet status --short
 
       - name: Configure
         run: |
@@ -92,8 +95,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          tests="$EXISTING"
-          [ "${{ matrix.tree }}" = branch ] && tests="$tests|$NEW"
+          tests="$EXISTING|$NEW"
           set +e
           ctest -R "^($tests)\$" -V --timeout 900 2>&1 | tee ../ctest-${{ matrix.tree }}.log
           status=${PIPESTATUS[0]}
@@ -102,6 +104,7 @@ jobs:
           grep -oE '(PASS|FAIL!|SKIP|XFAIL|XPASS) +: [A-Za-z]+::[A-Za-z_0-9]+\(' ../ctest-${{ matrix.tree }}.log \
             | sed -E 's/^(\S+) +: (.*)\($/\2 \1/' | sort -u > ../results-${{ matrix.tree }}.txt || true
           grep -E 'Test +#|tests passed|Totals:' ../ctest-${{ matrix.tree }}.log || true
+          grep -A2 'FAIL!' ../ctest-${{ matrix.tree }}.log || true
           echo "ctest exit status: $status"
           exit $status
 
@@ -125,10 +128,11 @@ jobs:
       - name: Each existing test function's result on base and branch
         run: |
           ls -l
-          echo "== differences, base (<) and branch (>), in the existing tests"
-          grep -vE "^($NEW)::" results-branch.txt > branch-existing.txt
-          diff results-base.txt branch-existing.txt && echo "none" || true
-          echo "== the new tests on the branch"
-          grep -E "^($NEW)::" results-branch.txt || true
+          for t in red branch bite; do grep -vE "^($NEW)::" results-$t.txt > $t-existing.txt; done
+          echo "== differences in the existing tests, red (<) and branch (>)"
+          diff red-existing.txt branch-existing.txt && echo "none" || true
+          echo "== differences in the existing tests, branch (<) and bite (>)"
+          diff branch-existing.txt bite-existing.txt && echo "none" || true
+          for t in red branch bite; do echo "== $NEW on $t"; grep -E "^($NEW)::" results-$t.txt || true; done
           echo "== counts"
-          for t in base branch; do echo "$t: $(grep -c ' PASS$' results-$t.txt) pass, $(grep -c ' FAIL!$' results-$t.txt) fail, $(grep -c ' SKIP$' results-$t.txt) skip"; done
+          for t in red branch bite; do echo "$t: $(grep -c ' PASS$' results-$t.txt) pass, $(grep -c ' FAIL!$' results-$t.txt) fail, $(grep -c ' SKIP$' results-$t.txt) skip"; done

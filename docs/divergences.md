@@ -347,6 +347,13 @@ screen they cannot read or use and no idea why. Package authors who have made th
 can still show any other.
 Scripts read `getConfig("mobileLayout")` as true, where the desktop reads false: the starter UI, which declares that it
 fits a phone, reads it so as not to stand aside for a game's interface the app leaves out, which would leave none.
+A new profile for a game Mudlet knows to bring its own interface, by Client.GUI or a bundled loader, gets the starter
+UI too, which the desktop leaves out for it (patch 0056): none of those interfaces declares that it fits a phone yet,
+so the profile would otherwise show no interface at all.
+Once the player shows a package's interface anyway, the app leaves out the starter UI's windows and borders, map and
+all, as the desktop has it stand aside for a game's interface; the starter UI cannot see the player's choice, and both
+drawn would cover each other. The desktop keeps the starter UI beside a package it does not stand aside for, as one
+the player installed: the app cannot tell such a package from a game's interface.
 
 ## A telnet:// link from another app
 

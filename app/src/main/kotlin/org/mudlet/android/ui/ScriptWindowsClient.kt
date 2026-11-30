@@ -58,7 +58,10 @@ class ScriptWindowsClient internal constructor(private val session: ProfileSessi
     var shownAnyway by mutableStateOf(readShownAnyway(session.app, session.name))
         private set
 
-    /** What of [state] the game screen draws: less the windows and borders of packages made for larger screens that [shownAnyway] does not name. */
+    /**
+     * What of [state] the game screen draws: less the windows and borders of packages made for larger screens that
+     * [shownAnyway] does not name, and the starter UI's once a package it names made one.
+     */
     val drawn by derivedStateOf { state.drawn(shownAnyway) }
 
     fun showAnyway(packageName: String, shown: Boolean) {

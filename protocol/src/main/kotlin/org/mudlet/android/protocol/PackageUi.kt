@@ -9,18 +9,23 @@ import kotlin.math.min
  * [LookSetters.mobile]) has its windows and its borders left out, unless the player shows them anyway, by the package's
  * name in [shownAnyway]. A mapper, and each window that holds a mapper or a window drawn for a package of its own, stays.
  * A window left out takes the windows in it with it. A border left out gives its strip to the console, unless a window
- * drawn lies in it.
+ * drawn lies in it. Once the player shows such a package anyway, the starter UI's windows and borders are left out, map
+ * and all, as on the desktop, where it stands aside for a game's own interface.
  *
  * The engine is told nothing of this: what scripts see comes from the state as it is ([ScriptWindows]), for which the
  * app lays out what Mudlet is told, as though every window were drawn. Itself when nothing is left out.
  */
 fun ScriptWindows.drawn(shownAnyway: Set<String>): ScriptWindows {
-    val hidden = hiddenWindows(shownAnyway)
+    val starterUiAside = shownAnyway.isNotEmpty() && undeclaredUi.any { it in shownAnyway }
+    val hidden = hiddenWindows(shownAnyway, starterUiAside)
     val kept = if (hidden.isEmpty()) windows else windows.filter { it.key !in hidden }
-    val area = mainArea?.let { borderless(it, kept, shownAnyway) }
+    val area = mainArea?.let { borderless(it, kept, shownAnyway, starterUiAside) }
     if (hidden.isEmpty() && area === mainArea) return this
     return copy(windows = kept, mainArea = area)
 }
+
+/** Mudlet's starter UI, which stands in for a game's own interface. */
+const val STARTER_UI = "mudlet-base-ui"
 
 /** The packages that made a window or a border the app leaves out unless the player shows them anyway. */
 val ScriptWindows.undeclaredUi: Set<String>
@@ -32,15 +37,18 @@ val ScriptWindows.undeclaredUi: Set<String>
 // Only what packages made: the package manager offers no switch for anything else
 private fun hiddenOwn(packages: List<String>, mobile: Boolean, shownAnyway: Set<String>) = !mobile && packages.isNotEmpty() && packages.none { it in shownAnyway }
 
-private fun ScriptWindows.hiddenWindows(shownAnyway: Set<String>): Set<WindowKey> {
-    if (windows.none { hiddenOwn(it.packages, it.mobile, shownAnyway) }) return emptySet()
+private fun starterUiOwn(packages: List<String>) = packages.isNotEmpty() && packages.all { it == STARTER_UI }
+
+private fun ScriptWindows.hiddenWindows(shownAnyway: Set<String>, starterUiAside: Boolean): Set<WindowKey> {
+    fun aside(window: ScriptWindow) = starterUiAside && starterUiOwn(window.packages)
+    if (windows.none { hiddenOwn(it.packages, it.mobile, shownAnyway) || aside(it) }) return emptySet()
     val byKey = windows.associateBy { it.key }
     fun parentOf(window: ScriptWindow) = window.parentKind?.let { byKey[WindowKey(window.parent, it)] }
 
-    // A mapper, and a window drawn for its own package, keep what holds them
+    // A mapper, and a window drawn for its own package, keep what holds them, but for the starter UI standing aside
     val holders = HashSet<WindowKey>()
     for (window in windows) {
-        val anchor = window.kind == WindowKind.MAPPER || (window.packages.isNotEmpty() && !hiddenOwn(window.packages, window.mobile, shownAnyway))
+        val anchor = window.kind == WindowKind.MAPPER || (window.packages.isNotEmpty() && !hiddenOwn(window.packages, window.mobile, shownAnyway) && !aside(window))
         if (!anchor) continue
         var parent = parentOf(window)
         while (parent != null && holders.add(parent.key)) parent = parentOf(parent)
@@ -49,7 +57,7 @@ private fun ScriptWindows.hiddenWindows(shownAnyway: Set<String>): Set<WindowKey
     val hidden = HashSet<WindowKey>()
     for (window in windows) {
         val parent = parentOf(window)
-        val own = hiddenOwn(window.packages, window.mobile, shownAnyway) && window.key !in holders
+        val own = (hiddenOwn(window.packages, window.mobile, shownAnyway) && window.key !in holders) || aside(window)
         if (own || (parent != null && parent.key in hidden)) hidden.add(window.key)
     }
     return hidden
@@ -57,8 +65,10 @@ private fun ScriptWindows.hiddenWindows(shownAnyway: Set<String>): Set<WindowKey
 
 // The main area with the text rectangle grown over each border left out: to the area's edge, or to the nearest window
 // drawn in that border's strip
-private fun borderless(area: EngineMessage.MainArea, kept: List<ScriptWindow>, shownAnyway: Set<String>): EngineMessage.MainArea {
-    val hiddenBorders = area.looks.filter { it.look in BORDERS && hiddenOwn(it.packages, it.mobile, shownAnyway) }.mapTo(HashSet()) { it.look }
+private fun borderless(area: EngineMessage.MainArea, kept: List<ScriptWindow>, shownAnyway: Set<String>, starterUiAside: Boolean): EngineMessage.MainArea {
+    val hiddenBorders = area.looks
+        .filter { it.look in BORDERS && (hiddenOwn(it.packages, it.mobile, shownAnyway) || (starterUiAside && starterUiOwn(it.packages))) }
+        .mapTo(HashSet()) { it.look }
     if (hiddenBorders.isEmpty() || area.textW <= 0 || area.textH <= 0) return area
     val inArea = kept.filter { it.parentKind == null && !it.inDock && it.shown && it.w > 0 && it.h > 0 }
     var left = area.textX

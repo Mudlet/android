@@ -76,6 +76,30 @@ class PackageUiTest {
     }
 
     @Test
+    fun theStarterUiStandsAsideForAnInterfaceThePlayerShowsAnyway() {
+        val looks = arrayOf(border(ProfileLook.BORDER_RIGHT, STARTER_UI, mobile = true), border(ProfileLook.BORDER_TOP, "GUI"))
+        val state = ScriptWindows(
+            windows = listOf(
+                window("dock", WindowKind.LABEL, x = 600, y = 0, w = 200, h = 600).by(STARTER_UI, mobile = true),
+                window("section", WindowKind.LABEL, parent = "dock", parentKind = WindowKind.LABEL).by(STARTER_UI, mobile = true),
+                window("map", WindowKind.MAPPER, parent = "section", parentKind = WindowKind.LABEL),
+                window("top", WindowKind.LABEL, x = 0, y = 0, w = 600, h = 40).by("GUI"),
+                window("mine", WindowKind.LABEL),
+            ),
+            mainArea = area(0, 40, 600, 560, *looks),
+        )
+        val leftOut = state.drawn(emptySet())
+        assertEquals(listOf("dock", "section", "map", "mine"), names(leftOut))
+        assertEquals(area(0, 0, 600, 600, *looks), leftOut.mainArea)
+        // As on the desktop, where it stands aside for the game's interface and its map goes with it
+        val shown = state.drawn(setOf("GUI"))
+        assertEquals(listOf("top", "mine"), names(shown))
+        assertEquals(area(0, 40, 800, 560, *looks), shown.mainArea)
+        // A package shown anyway that draws nothing leaves it be
+        assertEquals(leftOut, state.drawn(setOf("Gone")))
+    }
+
+    @Test
     fun theUndeclaredUiNamesThePackagesOfWhatIsLeftOut() {
         val state = ScriptWindows(
             windows = listOf(window("hp", WindowKind.LABEL).by("GUI", "Lib"), window("chat").by("Chat", mobile = true), window("mine")),

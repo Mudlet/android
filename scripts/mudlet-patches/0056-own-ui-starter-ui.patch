@@ -1,0 +1,133 @@
+On a phone, games that bring their own interface get the starter UI too
+
+A new profile for a game Mudlet knows to bring its own interface (TGameDetails::gameOwnUi: a bundled loader, or a
+Client.GUI the game offers) is not given the starter UI, as that interface replaces it. A client drawing a phone
+layout leaves out an interface whose package does not declare mobile = [[yes]], which left those players with none.
+
+- In a phone layout (THeadlessSession::setMobileLayout()) HostManager::defaultPackages() preinstalls the starter UI
+  for these games too. It stays for an interface that does not declare it fits a phone, and stands aside for a
+  Client.GUI that does. Desktop's package choice is unchanged.
+- TLuaInterpreter::mobileLayout() reads the flag the setter keeps.
+- docs/headless.md says what the phone layout changes for a new profile.
+
+Tested by DefaultPackagesTest (for every game with its own interface, the desktop set leaves out the starter UI, and
+the phone set is the same with the starter UI added).
+
+Also tested by Mudlet/android's native/tests/test_mudlet_engine.py (own_ui_starter_ui: a new profile for a game with a
+Client.GUI or a bundled loader has the starter UI and its own package installed).
+
+Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it. Here it is resolved onto
+0001-0055: TLuaInterpreter's getter sits after 0055's setter.
+Upstream: Mudlet/Mudlet#13136
+
+diff --git a/docs/headless.md b/docs/headless.md
+index e96859ada..13b185e1f 100644
+--- a/docs/headless.md
++++ b/docs/headless.md
+@@ -1636,6 +1636,8 @@ THeadlessSession::setMobileLayout(true);
+ Every profile's scripts then read `getConfig("mobileLayout")` as `true`, `false` unless the app set it,
+ and `setConfig()` refuses it. The starter UI reads it so that it does not stand aside for a game's own
+ interface the app leaves out, which would leave the player with none.
++A new profile for a game that brings its own interface, which the desktop does not give the starter
++UI, gets it too.
+ 
+ ## Embedding it: calls that do not wait
+ 
+diff --git a/src/HostManager.cpp b/src/HostManager.cpp
+index 9f632c43d..c399832b5 100644
+--- a/src/HostManager.cpp
++++ b/src/HostManager.cpp
+@@ -355,9 +355,11 @@ QStringList HostManager::defaultPackages(const QString& address, const QString&
+     // instead - the starter UI stands aside when one installs.
+     // A Client.GUI package only arrives if the profile lets it in, and a
+     // profile copied with its settings can already refuse it.
++    // Not in an app drawing a phone layout, though: it leaves out an interface
++    // that does not declare it fits a phone, and the starter UI stays for that one.
+     const auto ownUi = TGameDetails::gameOwnUi(gameUrl);
+     const bool ownUiArrives = ownUi == GameDetail::OwnUi::BundledLoader || (ownUi == GameDetail::OwnUi::ClientGui && serverGuiAccepted);
+-    if (!ownUiArrives) {
++    if (!ownUiArrives || TLuaInterpreter::mobileLayout()) {
+         packages.append(qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage"));
+     }
+ 
+diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
+index d120188c9..d708b9ed8 100644
+--- a/src/TLuaInterpreter.cpp
++++ b/src/TLuaInterpreter.cpp
+@@ -7531,6 +7531,11 @@ void TLuaInterpreter::setMobileLayout(const bool mobile)
+     appDrawsMobileLayout = mobile;
+ }
+ 
++bool TLuaInterpreter::mobileLayout()
++{
++    return appDrawsMobileLayout;
++}
++
+ // No documentation available in wiki - internal function
+ void TLuaInterpreter::insertNativeSeparatorsFunction(lua_State* L)
+ {
+diff --git a/src/TLuaInterpreter.h b/src/TLuaInterpreter.h
+index 1ce5e2324..d9f48791f 100644
+--- a/src/TLuaInterpreter.h
++++ b/src/TLuaInterpreter.h
+@@ -108,6 +108,7 @@ public:
+     // Set by an app that draws a phone layout, which leaves out the interface of a package not declaring
+     // mobile = [[yes]]; every profile reads it with getConfig("mobileLayout")
+     static void setMobileLayout(bool mobile);
++    static bool mobileLayout();
+     void abortAllDownloads();
+     void initIndenterGlobals();
+     lua_State* getLuaGlobalState();
+diff --git a/test/functional_tests/DefaultPackagesTest.cpp b/test/functional_tests/DefaultPackagesTest.cpp
+index 75c53336f..63d0d70d9 100644
+--- a/test/functional_tests/DefaultPackagesTest.cpp
++++ b/test/functional_tests/DefaultPackagesTest.cpp
+@@ -42,6 +42,8 @@
+ #include "Host.h"
+ #include "HostManager.h"
+ #include "MudletInstanceCoordinator.h"
++#include "TGameDetails.h"
++#include "TLuaInterpreter.h"
+ #include "mudlet.h"
+ #include "utils.h"
+ 
+@@ -179,6 +181,39 @@ private slots:
+         QVERIFY(!preinstallsFor(qsl("icesus.org"), qsl("test"), false).contains(qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage")));
+     }
+ 
++    // An app drawing a phone layout leaves out a game's interface that does not declare it fits a phone, so these
++    // games get the starter UI there too; on the desktop their package set stays as it is.
++    void test_phoneLayoutPreinstallsTheStarterUiForGamesWithTheirOwn()
++    {
++        const QString starterUi = qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage");
++        const auto restore = qScopeGuard([]() {
++            TLuaInterpreter::setMobileLayout(false);
++        });
++        int games = 0;
++        for (const auto& game : TGameDetails::scmDefaultGames) {
++            if (game.ownUi == GameDetail::OwnUi::None) {
++                continue;
++            }
++            ++games;
++            const QString url = game.hostUrl.toLower();
++            TLuaInterpreter::setMobileLayout(false);
++            QStringList desktop = preinstallsFor(url, game.name);
++            QVERIFY2(!desktop.contains(starterUi), qPrintable(qsl("%1 gets the starter UI on the desktop").arg(game.name)));
++            TLuaInterpreter::setMobileLayout(true);
++            QStringList phone = preinstallsFor(url, game.name);
++            QVERIFY2(phone.removeAll(starterUi) == 1, qPrintable(qsl("%1 does not get the starter UI once in a phone layout").arg(game.name)));
++            desktop.sort();
++            phone.sort();
++            QCOMPARE(phone, desktop);
++        }
++        QVERIFY2(games > 0, "no game is flagged as installing its own interface, so this test proved nothing");
++
++        // A game whose interface the profile refuses already gets it, and still only once
++        TLuaInterpreter::setMobileLayout(true);
++        QCOMPARE(preinstallsFor(qsl("stickmud.com"), qsl("test"), false).count(starterUi), 1);
++        QCOMPARE(preinstallsFor(qsl("example.com")).count(starterUi), 1);
++    }
++
+     // Why mpkg cannot be in a test profile: see HostManager::defaultPackages() in
+     // src/HostManager.cpp. Both directions are asserted, so removing the skip and leaving it
+     // permanently on both fail, and the players' half pins the resource path the skip

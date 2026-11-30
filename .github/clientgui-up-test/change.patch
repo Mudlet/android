@@ -57,7 +57,7 @@ index 824ac8e7d..e980698a7 100644
      static void prepareBuiltinLua();
      void abortAllDownloads();
 diff --git a/test/functional_tests/DefaultPackagesTest.cpp b/test/functional_tests/DefaultPackagesTest.cpp
-index 75c53336f..7ae04eb76 100644
+index 75c53336f..63d0d70d9 100644
 --- a/test/functional_tests/DefaultPackagesTest.cpp
 +++ b/test/functional_tests/DefaultPackagesTest.cpp
 @@ -42,6 +42,8 @@
@@ -73,8 +73,8 @@ index 75c53336f..7ae04eb76 100644
          QVERIFY(!preinstallsFor(qsl("icesus.org"), qsl("test"), false).contains(qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage")));
      }
  
-+    // An app drawing a phone layout leaves out every one of these games' interfaces, as none declares that it fits a
-+    // phone, so the starter UI is preinstalled there too; on the desktop their package set stays as it is.
++    // An app drawing a phone layout leaves out a game's interface that does not declare it fits a phone, so these
++    // games get the starter UI there too; on the desktop their package set stays as it is.
 +    void test_phoneLayoutPreinstallsTheStarterUiForGamesWithTheirOwn()
 +    {
 +        const QString starterUi = qsl(":/packages/mudlet-base-ui/mudlet-base-ui.mpackage");
@@ -102,8 +102,8 @@ index 75c53336f..7ae04eb76 100644
 +
 +        // A game whose interface the profile refuses already gets it, and still only once
 +        TLuaInterpreter::setMobileLayout(true);
-+        QVERIFY(preinstallsFor(qsl("stickmud.com"), qsl("test"), false).count(starterUi) == 1);
-+        QVERIFY(preinstallsFor(qsl("example.com")).count(starterUi) == 1);
++        QCOMPARE(preinstallsFor(qsl("stickmud.com"), qsl("test"), false).count(starterUi), 1);
++        QCOMPARE(preinstallsFor(qsl("example.com")).count(starterUi), 1);
 +    }
 +
      // Why mpkg cannot be in a test profile: see HostManager::defaultPackages() in

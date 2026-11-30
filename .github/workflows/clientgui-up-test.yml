@@ -132,7 +132,7 @@ jobs:
               echo "::error::$name did not build, so it proves nothing"
               status=1
             else
-              (cd b && QT_QPA_PLATFORM=offscreen ctest -R '^DefaultPackagesTest$' -V --timeout 900) > "ctest-$name.log" 2>&1
+              (cd b && QT_QPA_PLATFORM=offscreen ctest -R '^DefaultPackagesTest$' -V --timeout 900) > "ctest-$name.log" 2>&1 || true
               grep -E 'PASS|FAIL|Loc:' "ctest-$name.log" || true
               message=$(cat "${bite%.patch}.expect")
               if grep -F -- "FAIL!  : $NEW_CTEST()" "ctest-$name.log" | grep -F -- "$message" > /dev/null; then

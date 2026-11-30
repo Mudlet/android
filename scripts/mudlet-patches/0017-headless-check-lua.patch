@@ -14,10 +14,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index b3147f5..e0f0260 100644
+index d558d5e..5df34aa 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1776,6 +1776,11 @@ refused, while a trigger, alias or event handler runs (as one does that waits on
+@@ -1918,6 +1918,11 @@ refused, while a trigger, alias or event handler runs (as one does that waits on
  for an id not of that kind, a parent that is not a folder, a field not of that kind or a value of the
  wrong type. What they change is written with the profile's next save, as the GUI's editor's is.
  
@@ -30,10 +30,10 @@ index b3147f5..e0f0260 100644
  
  `addonCommands()` lists the commands the session's profile's scripts added with `addCommand()`, which
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index 0459f7e..197138e 100644
+index afed0fb..34a906a 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -916,6 +916,17 @@ public:
+@@ -1026,6 +1026,17 @@ public:
      bool moveScriptItem(ScriptItemKind kind, int id, int parent, int position);
      // The item gone, and all in it for a folder, as the editor's delete does
      bool deleteScriptItem(ScriptItemKind kind, int id);

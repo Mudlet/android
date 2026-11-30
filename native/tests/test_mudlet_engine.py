@@ -1162,7 +1162,7 @@ def running_profile_proxy(port):
           f"and the proxy was kept with the profile when it closed: {m}")
     disconnect()
 
-    # Saved as it closed, a password given is kept out of Mudlet's own credentials too (patch 0042's XMLexport)
+    # Saved as it closed, a password given is kept out of Mudlet's own credentials too (Mudlet/Mudlet#13043's XMLexport)
     beta.close()
     ask({"t": "closeProfile", "name": "Beta"})
     ctl.wait_for(lambda m: m["t"] == "openProfiles" and not m["profiles"], timeout=30, collect=listed)
@@ -2671,7 +2671,7 @@ RAW_LT_LINK_TARGETS = ("labelLt = 1 < 2", "labelSpaced = true")
 
 
 def label_links():
-    """A label's links followed as the GUI's click follows them (patch 0014): followLabelLink sending a send: link's
+    """A label's links followed as the GUI's click follows them (Mudlet/Mudlet#13045): followLabelLink sending a send: link's
     command through the aliases, putting a prompt: link's text on the input line and running anything else as Lua,
     without an answer; the hrefs the app reads from quoted values and entities, and from links with a raw "<",
     followed; a web link left to the UI, and a link the label does not have, a Lua error and a scheme Mudlet does not
@@ -2942,7 +2942,7 @@ def script_text_boxes():
 
 
 def frame_tabs():
-    """An MXP frame's tab header (patch 0008): a titled frame's tabs, tabTitles and tabCurrent in windows, its own
+    """An MXP frame's tab header (Mudlet/Mudlet#12965): a titled frame's tabs, tabTitles and tabCurrent in windows, its own
     console first, and only the page in front shown; selectFrameTab bringing another forward, where the one in front
     was, and the header's own console; the refusals, a hidden header's among them; the tabs again for a UI that
     attaches; and a page that closes leaving them."""

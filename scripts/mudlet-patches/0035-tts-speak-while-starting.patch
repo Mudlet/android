@@ -66,7 +66,8 @@ index 3c99ea4..b71c9ac 100644
      if (state != QTextToSpeech::State::Ready || speechQueue.empty()) {
          bSpeechQueueing = false;
          return;
-@@ -515,5 +529,10 @@ int TLuaInterpreter::ttsSpeak(lua_State* L)
+@@ -514,6 +528,11 @@ int TLuaInterpreter::ttsSpeak(lua_State* L)
+         return warnArgumentValue(L, __func__, qsl("skipped empty text to speak (TTS)"));
      }
  
 +    if (speechUnit->state() == TEXT_TO_SPEECH_ERROR_STATE && speechUnit->errorReason() == QTextToSpeech::ErrorReason::Initialization) {

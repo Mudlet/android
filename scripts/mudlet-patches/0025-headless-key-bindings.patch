@@ -24,10 +24,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 4020ec4..c9cc440 100644
+index 30b26da..90c0a29 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -496,6 +496,17 @@ not built on Qt has to copy:
+@@ -532,6 +532,17 @@ not built on Qt has to copy:
    `Qt::ShiftModifier`.
  - AltGr arrives as Ctrl+Alt on Windows, and on X11 it can carry `Qt::GroupSwitchModifier`.
  
@@ -45,7 +45,7 @@ index 4020ec4..c9cc440 100644
  `commandLineTextRequested` carries the whole of the main command line each time a script's
  `printCmdLine()`, `appendCmdLine()`, `clearCmdLine()` or `sendCmdLine()` sets it, for the app's input
  line to show as the GUI's command line does; `clearCmdLine()` sends an empty line. As the GUI's line does,
-@@ -861,7 +872,8 @@ the session refuses their calls then as it does any made during the shutdown, a
+@@ -903,7 +914,8 @@ the session refuses their calls then as it does any made during the shutdown, a
  `poolClosing`. Of those that follow a state, some are sent once a turn however many changes it held,
  naming what changed, for the app to read again: `scriptWindowsChanged`, `windowTextChanged`,
  `windowCommandLineTextChanged`, `linksChanged`, `addonCommandsChanged`, `buttonsChanged` and
@@ -53,10 +53,10 @@ index 4020ec4..c9cc440 100644
 +`mapRepaintRequested`; and `keyBindingsChanged`, only when `keyBindings()` differs from what it gave
 +at `profileLoaded` or the last one sent. The others carry the value as it is when they are sent, and only when it differs
  from the one last sent or the one read at `profileLoaded`: `consoleFontChanged`, `consoleWrapChanged`,
- `consoleColorsChanged`, `timeStampsShownChanged` and `mainConsoleAreaChanged`. So a change made and
+ `consoleColorsChanged`, `timeStampsShownChanged`, `mainConsoleAreaChanged` and `mainBorderColorChanged`. So a change made and
  undone within a turn sends nothing, and nothing follows `profileLoaded` for what the load did. A map
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index d654b53..5cc5d87 100644
+index 5de827f..d0be86b 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
 @@ -32,11 +32,13 @@
@@ -73,7 +73,7 @@ index d654b53..5cc5d87 100644
  #include <QCoreApplication>
  #include <QDebug>
  #include <QDir>
-@@ -434,6 +436,9 @@ THeadlessSession::THeadlessSession(QObject* parent)
+@@ -446,6 +448,9 @@ THeadlessSession::THeadlessSession(QObject* parent)
      if (auto* pView = dynamic_cast<TNullAppFrontend*>(TAppFrontend::instance())) {
          connect(&pView->mNotifier, &TNullAppFrontendNotifier::configWritten, this, &THeadlessSession::noteConfigWritten);
      }
@@ -83,7 +83,7 @@ index d654b53..5cc5d87 100644
      smSessions.append(this);
  }
  
-@@ -1223,6 +1228,7 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
+@@ -1272,6 +1277,7 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
      noteOutputStateAtLoad();
      noteAreaAtLoad();
      noteWindowsAtLoad();
@@ -91,7 +91,7 @@ index d654b53..5cc5d87 100644
      // A copy, as a handler may delete the session while its argument is in use
      const QString profile = mProfileName;
      emit profileLoaded(profile);
-@@ -2017,6 +2023,46 @@ bool hiddenInputKeepsKey(const Host& host, const QKeyEvent& event, const QString
+@@ -2219,6 +2225,46 @@ bool hiddenInputKeepsKey(const Host& host, const QKeyEvent& event, const QString
      return printable && (modifierKeys == Qt::NoModifier || layoutModifier);
  }
  
@@ -138,7 +138,7 @@ index d654b53..5cc5d87 100644
  } // namespace
  
  THeadlessSession::KeyResult THeadlessSession::pressKey(const Qt::Key key, const Qt::KeyboardModifiers modifiers)
-@@ -2085,6 +2131,62 @@ THeadlessSession::KeyResult THeadlessSession::offerKey(const Qt::Key key, const
+@@ -2287,6 +2333,62 @@ THeadlessSession::KeyResult THeadlessSession::offerKey(const Qt::Key key, const
      return KeyResult::noBinding;
  }
  
@@ -202,7 +202,7 @@ index d654b53..5cc5d87 100644
  {
      if (!usable()) {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index f6b25ed..7909e58 100644
+index 6bf4dda..6a5ea3e 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
 @@ -46,6 +46,7 @@
@@ -213,7 +213,7 @@ index f6b25ed..7909e58 100644
  
  struct lua_State;
  class Host;
-@@ -461,6 +462,13 @@ public:
+@@ -532,6 +533,13 @@ public:
      // With what the key typed, as QKeyEvent::text(), even if empty, by which the hidden-input box judges it as
      // the GUI's does
      KeyResult pressKey(Qt::Key key, Qt::KeyboardModifiers modifiers, const QString& text);
@@ -227,7 +227,7 @@ index f6b25ed..7909e58 100644
      // typed: the player typed it. notTyped: the app set it itself, as the GUI's line does for a history recall
      // or Tab completion, or put back text from a script that it set aside while hidden input was wanted.
      enum class CommandLineEdit { typed, notTyped };
-@@ -1514,6 +1522,12 @@ signals:
+@@ -1623,6 +1631,12 @@ signals:
      // A package was installed or removed, by the session, a script or the profile's own default packages, for the app
      // to read installedPackages() again. One for all the changes made before the event loop runs, from the event loop.
      void packagesChanged(const QString& profile);
@@ -240,7 +240,7 @@ index f6b25ed..7909e58 100644
      // With Options::supplyTransport, the profile wants a connection to host:port, as it starts, reconnects or a script
      // connects: answer with transportConnected(), or transportClosed() if it cannot be made, passing connection, its
      // id. tlsRequested is the profile's secure connection setting, for the app to honour as it can; the profile calls
-@@ -1627,6 +1641,8 @@ private:
+@@ -1747,6 +1761,8 @@ private:
      void connectWindowRelays(Host*, unsigned int run);
      void connectPackageRelays(Host*, unsigned int run);
      void noteWindowsAtLoad();
@@ -249,10 +249,10 @@ index f6b25ed..7909e58 100644
      struct WindowsTold;
      WindowsTold windowsNow() const;
      // pWindow is null for the main console; pressedOnText is the grab's, where one has the event. False where the
-@@ -1743,6 +1759,15 @@ private:
-     unsigned int mAddonCommandsQueuedRun = 0;
-     // The same for buttonsChanged
-     unsigned int mButtonsQueuedRun = 0;
+@@ -1882,6 +1898,15 @@ private:
+     QSet<qint64> mSentLineIds;
+     // Those of them a script changed or deleted since linesUpdated was last sent
+     QSet<qint64> mEditedLineIds;
 +    // The run whose keyBindings() checkKeyBindings() compares, from its profileLoaded on; 0 for none
 +    unsigned int mKeyBindingsRun = 0;
 +    // What it compares first, as the event loop is about to wait each time: the combined key and modifiers of the

@@ -27,10 +27,10 @@ to the lines it touches.
 Upstream: Mudlet/Mudlet#13050
 
 diff --git a/src/Host.cpp b/src/Host.cpp
-index 71d60ac5c..84ce414f9 100644
+index 4f997f8..cc146e7 100644
 --- a/src/Host.cpp
 +++ b/src/Host.cpp
-@@ -4026,6 +4026,7 @@ QString Host::setPackageInfo(const QString& packageName, const QString& info, co
+@@ -4063,6 +4063,7 @@ QString Host::setPackageInfo(const QString& packageName, const QString& info, co
      if (nameIsAStepOutOfTheProfile(packageName) || theProfileKeepsItsOwnDataIn(packageName) || std::any_of(mInstalledPackages.cbegin(), mInstalledPackages.cend(), sharesItsFolder)
          || std::any_of(mInstalledModules.keyBegin(), mInstalledModules.keyEnd(), sharesItsFolder)) {
          mPackageInfo[packageName] = details;
@@ -38,7 +38,7 @@ index 71d60ac5c..84ce414f9 100644
          return {};
      }
  
-@@ -4038,6 +4039,7 @@ QString Host::setPackageInfo(const QString& packageName, const QString& info, co
+@@ -4075,6 +4076,7 @@ QString Host::setPackageInfo(const QString& packageName, const QString& info, co
      }
      TAppFrontend::instance()->configWritten();
      mPackageInfo[packageName] = details;
@@ -46,7 +46,7 @@ index 71d60ac5c..84ce414f9 100644
      return {};
  }
  
-@@ -4578,6 +4580,7 @@ std::pair<bool, QString> Host::installPackage(const QString& fileName, enums::Pa
+@@ -4615,6 +4617,7 @@ std::pair<bool, QString> Host::installPackage(const QString& fileName, enums::Pa
          auto takeBackWhatTheManifestOverwrote = [&, this]() {
              mPackageInfo = packageInfoBeforeConfig;
              mModuleInfo = moduleInfoBeforeConfig;
@@ -54,7 +54,7 @@ index 71d60ac5c..84ce414f9 100644
          };
          // before we start importing xmls in, see if the config.lua manifest file exists
          // - if it does, update the packageName from it
-@@ -5165,6 +5168,30 @@ QSet<QString> Host::packagesOwningChunk(const QString& chunkName)
+@@ -5202,6 +5205,30 @@ QSet<QString> Host::packagesOwningChunk(const QString& chunkName)
      return owners;
  }
  
@@ -85,7 +85,7 @@ index 71d60ac5c..84ce414f9 100644
  QString Host::packageOwningFile(const QString& fileName)
  {
      // Only the folder Mudlet unpacked a package into: a module file can sit
-@@ -5201,6 +5228,7 @@ void Host::removePackageInfo(const QString& packageName, const bool isModule)
+@@ -5238,6 +5265,7 @@ void Host::removePackageInfo(const QString& packageName, const bool isModule)
      } else {
          mPackageInfo.remove(packageName);
      }
@@ -93,7 +93,7 @@ index 71d60ac5c..84ce414f9 100644
  }
  
  // This may be called by installPackage(...) in that case however it will have
-@@ -5609,6 +5637,9 @@ QString Host::getPackageConfig(const QString& luaConfig, bool isModule, QString*
+@@ -5646,6 +5674,9 @@ QString Host::getPackageConfig(const QString& luaConfig, bool isModule, QString*
                  // lua_tostring() would turn a number key into a string in place, which lua_next() rejects
                  if (lua_isstring(L, -1) && lua_type(L, -2) == LUA_TSTRING) {
                      packageInfo[lua_tostring(L, -2)] = lua_tostring(L, -1);
@@ -103,7 +103,7 @@ index 71d60ac5c..84ce414f9 100644
                  }
                  lua_pop(L, 1);
              }
-@@ -5618,6 +5649,7 @@ QString Host::getPackageConfig(const QString& luaConfig, bool isModule, QString*
+@@ -5655,6 +5686,7 @@ QString Host::getPackageConfig(const QString& luaConfig, bool isModule, QString*
              } else {
                  mPackageInfo[packageName] = packageInfo;
              }
@@ -112,10 +112,10 @@ index 71d60ac5c..84ce414f9 100644
          lua_close(L);
          return packageName;
 diff --git a/src/Host.h b/src/Host.h
-index ea6a16e4a..f03eddca8 100644
+index 1be2b4f..6dd0c75 100644
 --- a/src/Host.h
 +++ b/src/Host.h
-@@ -704,6 +704,11 @@ public:
+@@ -707,6 +707,11 @@ public:
      // Every package or module that could own the code a Lua chunk came from, by
      // the "Script: name" style item names or a file's package folder; "" is the profile
      QSet<QString> packagesOwningChunk(const QString& chunkName);
@@ -127,7 +127,7 @@ index ea6a16e4a..f03eddca8 100644
      // The script whose top-level code is running, so code it runs directly can
      // be told apart from another script of the same name in another package
      struct RunningScript
-@@ -1552,6 +1557,9 @@ signals:
+@@ -1574,6 +1579,9 @@ signals:
      void signal_packageRemoved(const QString& packageName);
      // The buttons or bars a frontend draws, or a push-down button's state, changed; the GUI redraws its own.
      void signal_buttonsChanged();
@@ -138,10 +138,10 @@ index ea6a16e4a..f03eddca8 100644
      // profile. On close it closes them and lets go of them; on destruction it
      // deletes them there and then, while the units the editor references still
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index 968aff3fa..a3f18287e 100644
+index 65e045b..70b884e 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
-@@ -3741,6 +3741,7 @@ int TLuaInterpreter::setModuleInfo(lua_State* L)
+@@ -3747,6 +3747,7 @@ int TLuaInterpreter::setModuleInfo(lua_State* L)
          return warnArgumentValue(L, __func__, qsl("'mpackage' is the name module '%1' is installed under and cannot be changed").arg(moduleName));
      }
      host.mModuleInfo[moduleName][info] = value;
@@ -150,7 +150,7 @@ index 968aff3fa..a3f18287e 100644
      return 1;
  }
 diff --git a/src/TLuaInterpreterUI.cpp b/src/TLuaInterpreterUI.cpp
-index 7091bf6ee..ea7cf198b 100644
+index 0c293d9..a2cb87c 100644
 --- a/src/TLuaInterpreterUI.cpp
 +++ b/src/TLuaInterpreterUI.cpp
 @@ -51,6 +51,7 @@
@@ -266,7 +266,7 @@ index 7091bf6ee..ea7cf198b 100644
  // Only sub-consoles and labels have a background colour of their own; these widgets take theirs from a stylesheet.
  // One name can belong to several of them at once, so each one is named. Empty when the name is none of them.
  static QString backgroundColorRefusal(const Host& host, const QString& name, const bool reading)
-@@ -557,10 +656,12 @@ int TLuaInterpreter::createCommandLine(lua_State* L)
+@@ -558,10 +657,12 @@ int TLuaInterpreter::createCommandLine(lua_State* L)
      }
      const QString commandLineName{lua_tostring(L, commandLineNamePos)};
  
@@ -280,7 +280,7 @@ index 7091bf6ee..ea7cf198b 100644
  
      lua_pushboolean(L, true);
      return 1;
-@@ -573,11 +674,19 @@ int TLuaInterpreter::createLabel(lua_State* L)
+@@ -574,11 +675,19 @@ int TLuaInterpreter::createLabel(lua_State* L)
          lua_pushfstring(L, "createLabel: bad argument #1 type (label or parent window name as string expected, got %s!)", luaL_typename(L, 1));
          return lua_error(L);
      }
@@ -302,7 +302,7 @@ index 7091bf6ee..ea7cf198b 100644
      }
  
      lua_pushfstring(L, "createLabel: bad argument #2 type (label name as string or label x-coordinate as number expected, got %s!)", luaL_typename(L, 2));
-@@ -625,9 +734,11 @@ int TLuaInterpreter::createMiniConsole(lua_State* L)
+@@ -626,9 +735,11 @@ int TLuaInterpreter::createMiniConsole(lua_State* L)
      }
  
      Host& host = getHostFromLua(L);
@@ -314,7 +314,7 @@ index 7091bf6ee..ea7cf198b 100644
  
      lua_pushboolean(L, true);
      return 1;
-@@ -673,10 +784,12 @@ int TLuaInterpreter::createScrollBox(lua_State* L)
+@@ -674,10 +785,12 @@ int TLuaInterpreter::createScrollBox(lua_State* L)
          name = lua_tostring(L, 1);
      }
  
@@ -328,7 +328,7 @@ index 7091bf6ee..ea7cf198b 100644
  
      lua_pushboolean(L, true);
      return 1;
-@@ -774,10 +887,12 @@ int TLuaInterpreter::createTextEdit(lua_State* L)
+@@ -775,10 +888,12 @@ int TLuaInterpreter::createTextEdit(lua_State* L)
      }
      const QString textEditName{lua_tostring(L, textEditNamePos)};
  
@@ -342,7 +342,7 @@ index 7091bf6ee..ea7cf198b 100644
  
      lua_pushboolean(L, true);
      return 1;
-@@ -2621,9 +2736,11 @@ int TLuaInterpreter::openUserWindow(lua_State* L)
+@@ -2706,9 +2821,11 @@ int TLuaInterpreter::openUserWindow(lua_State* L)
      Host& host = getHostFromLua(L);
      //Don't create Userwindow if there is a Label with the same name already. It breaks the UserWindow
  
@@ -354,7 +354,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -2795,6 +2912,9 @@ int TLuaInterpreter::resetBackgroundImage(lua_State* L)
+@@ -2880,6 +2997,9 @@ int TLuaInterpreter::resetBackgroundImage(lua_State* L)
      if (!host->resetBackgroundImage(windowName, fullWindow)) {
          return warnArgumentValue(L, __func__, qsl("console '%1' not found").arg(windowName));
      }
@@ -364,7 +364,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -3047,6 +3167,7 @@ int TLuaInterpreter::setAppStyleSheet(lua_State* L)
+@@ -3132,6 +3252,7 @@ int TLuaInterpreter::setAppStyleSheet(lua_State* L)
      event.mArgumentList.append(host.getName());
      event.mArgumentTypeList.append(ARGUMENT_TYPE_STRING);
      TAppFrontend::instance()->setAppStyleSheet(styleSheet);
@@ -372,7 +372,7 @@ index 7091bf6ee..ea7cf198b 100644
      HostManager::self()->postInterHostEvent(nullptr, event, true);
      lua_pushboolean(L, true);
      return 1;
-@@ -3171,6 +3292,9 @@ int TLuaInterpreter::setBackgroundImage(lua_State* L)
+@@ -3256,6 +3377,9 @@ int TLuaInterpreter::setBackgroundImage(lua_State* L)
          }
          return warnArgumentValue(L, __func__, qsl("console or label '%1' not found, or '%2' could not be loaded as an image").arg(windowName, imgPath));
      }
@@ -382,7 +382,7 @@ index 7091bf6ee..ea7cf198b 100644
  
      lua_pushboolean(L, true);
      return 1;
-@@ -3265,6 +3389,7 @@ int TLuaInterpreter::setBorderBottom(lua_State* L)
+@@ -3350,6 +3474,7 @@ int TLuaInterpreter::setBorderBottom(lua_State* L)
      auto sizes = host.userBorders();
      sizes.setBottom(static_cast<int>(size));
      host.setUserBorders(sizes);
@@ -390,7 +390,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -3305,6 +3430,7 @@ int TLuaInterpreter::setBorderLeft(lua_State* L)
+@@ -3390,6 +3515,7 @@ int TLuaInterpreter::setBorderLeft(lua_State* L)
      auto sizes = host.userBorders();
      sizes.setLeft(static_cast<int>(size));
      host.setUserBorders(sizes);
@@ -398,7 +398,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -3320,6 +3446,7 @@ int TLuaInterpreter::setBorderRight(lua_State* L)
+@@ -3405,6 +3531,7 @@ int TLuaInterpreter::setBorderRight(lua_State* L)
      auto sizes = host.userBorders();
      sizes.setRight(static_cast<int>(size));
      host.setUserBorders(sizes);
@@ -406,7 +406,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -3361,7 +3488,9 @@ int TLuaInterpreter::setBorderSizes(lua_State* L)
+@@ -3446,7 +3573,9 @@ int TLuaInterpreter::setBorderSizes(lua_State* L)
          borders = {sizes[3], sizes[0], sizes[1], sizes[2]};
          break;
      }
@@ -417,7 +417,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -3377,6 +3506,7 @@ int TLuaInterpreter::setBorderTop(lua_State* L)
+@@ -3462,6 +3591,7 @@ int TLuaInterpreter::setBorderTop(lua_State* L)
      auto sizes = host.userBorders();
      sizes.setTop(static_cast<int>(size));
      host.setUserBorders(sizes);
@@ -425,7 +425,7 @@ index 7091bf6ee..ea7cf198b 100644
      lua_pushboolean(L, true);
      return 1;
  }
-@@ -4403,7 +4533,11 @@ int TLuaInterpreter::setProfileStyleSheet(lua_State* L)
+@@ -4492,7 +4622,11 @@ int TLuaInterpreter::setProfileStyleSheet(lua_State* L)
  {
      const QString styleSheet = getVerifiedString(L, __func__, 1, "style sheet");
      Host& host = getHostFromLua(L);
@@ -438,7 +438,7 @@ index 7091bf6ee..ea7cf198b 100644
      return 1;
  }
  
-@@ -5222,30 +5356,12 @@ int TLuaInterpreter::movieFunc(lua_State* L, const char* funcName)
+@@ -5311,30 +5445,12 @@ int TLuaInterpreter::movieFunc(lua_State* L, const char* funcName)
      return 1;
  }
  
@@ -471,7 +471,7 @@ index 7091bf6ee..ea7cf198b 100644
          TDebug(Qt::black, Qt::yellow, TDebug::Category::LuaWarning) << "addCommand: the code that called it could belong to any of " << QStringList(owners.cbegin(), owners.cend()).join(qsl(", "))
                                                                      << " (an empty name is the profile), so this command will not be removed when a package is uninstalled\n"
 diff --git a/src/TWindowRegistry.h b/src/TWindowRegistry.h
-index 81e17bb2d..bd0f80206 100644
+index 81e17bb..bd0f802 100644
 --- a/src/TWindowRegistry.h
 +++ b/src/TWindowRegistry.h
 @@ -52,6 +52,7 @@ public:
@@ -578,7 +578,7 @@ index 81e17bb2d..bd0f80206 100644
  
  #endif // MUDLET_TWINDOWREGISTRY_H
 diff --git a/src/dlgPackageExporter.cpp b/src/dlgPackageExporter.cpp
-index 3ad040ceb..a94f0f164 100644
+index 3ad040c..a94f0f1 100644
 --- a/src/dlgPackageExporter.cpp
 +++ b/src/dlgPackageExporter.cpp
 @@ -43,6 +43,7 @@
@@ -649,7 +649,7 @@ index 3ad040ceb..a94f0f164 100644
      mPackageConfig.append(qsl("created = \"%1\"\n").arg(iso8601timestamp));
      mPackageComment.append(qsl("    created: %1\n").arg(iso8601timestamp));
 diff --git a/src/dlgPackageExporter.h b/src/dlgPackageExporter.h
-index f57f1de3e..75fcd7a4a 100644
+index f57f1de..75fcd7a 100644
 --- a/src/dlgPackageExporter.h
 +++ b/src/dlgPackageExporter.h
 @@ -37,6 +37,7 @@
@@ -669,13 +669,13 @@ index f57f1de3e..75fcd7a4a 100644
      dlgSystemMessageArea* mpNotice = nullptr;
      QString mSavePathShown;
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index 1c3be2336..117a18890 100644
+index 7dca153..9ae5f2a 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -1294,6 +1294,13 @@ public:
-         // with: the GUI's TCommandLine takes it as its QPlainTextEdit's. Empty until a script sets one, and for the
-         // other kinds. The main command line's, which is the app's own input line and no window here, is not one.
-         QString styleSheet;
+@@ -1295,6 +1295,13 @@ public:
+             bool operator==(const FrameTabs&) const = default;
+         };
+         std::optional<FrameTabs> frameTabs;
 +        // The packages whose code made it, Geyser's work for them included, sorted: one, or each package with an
 +        // item of the name the code ran under; none for the profile's own, code compiled from a string, a mapper and
 +        // an MXP frame. A console's own command line is its console's.
@@ -686,7 +686,7 @@ index 1c3be2336..117a18890 100644
  
          bool operator==(const ScriptWindow&) const = default;
      };
-@@ -1303,6 +1310,16 @@ public:
+@@ -1304,6 +1311,16 @@ public:
      QList<ScriptWindow> scriptWindows() const;
      // The first of them with the name, or with the name and kind, as a console's own command line has its name
      std::optional<ScriptWindow> scriptWindow(const QString& name, std::optional<ScriptWindow::Kind> kind = std::nullopt) const;
@@ -703,7 +703,7 @@ index 1c3be2336..117a18890 100644
      // What a label shows, for the app to draw it as the GUI's QLabel would. Its geometry, background and font are
      // its ScriptWindow's.
      struct LabelContent
-@@ -1725,6 +1742,10 @@ signals:
+@@ -1728,6 +1745,10 @@ signals:
      // A package was installed or removed, by the session, a script or the profile's own default packages, for the app
      // to read installedPackages() again. One for all the changes made before the event loop runs, from the event loop.
      void packagesChanged(const QString& profile);
@@ -714,7 +714,7 @@ index 1c3be2336..117a18890 100644
  
      // What keyBindings() gives differs from what it gave as profileLoaded was sent, or at the last of these: a
      // binding added, removed, edited or switched on or off, by a script, a package, the editor or the emergency
-@@ -1986,6 +2007,8 @@ private:
+@@ -1992,6 +2013,8 @@ private:
      unsigned int mAddonCommandsQueuedRun = 0;
      // The same for buttonsChanged
      unsigned int mButtonsQueuedRun = 0;
@@ -724,7 +724,7 @@ index 1c3be2336..117a18890 100644
      unsigned int mLineUpdatesQueuedRun = 0;
      // The lineIds lineShown sent while linesUpdated was connected, of lines the main console still holds
 diff --git a/src/headless/THeadlessSessionWindows.cpp b/src/headless/THeadlessSessionWindows.cpp
-index 4edc5810e..ec622c1d7 100644
+index 30a72ad..db982a9 100644
 --- a/src/headless/THeadlessSessionWindows.cpp
 +++ b/src/headless/THeadlessSessionWindows.cpp
 @@ -207,6 +207,57 @@ TLabelModel::Callback labelCallback(const THeadlessSession::WindowPointerEvent::
@@ -796,7 +796,7 @@ index 4edc5810e..ec622c1d7 100644
          if (window.kind != ScriptWindow::Kind::mxpFrame) {
              continue;
          }
-@@ -272,6 +327,16 @@ QList<THeadlessSession::ScriptWindow> THeadlessSession::scriptWindows() const
+@@ -274,6 +329,16 @@ QList<THeadlessSession::ScriptWindow> THeadlessSession::scriptWindows() const
      return windows;
  }
  
@@ -813,7 +813,7 @@ index 4edc5810e..ec622c1d7 100644
  std::optional<THeadlessSession::ScriptWindow> THeadlessSession::scriptWindow(const QString& name, const std::optional<ScriptWindow::Kind> kind) const
  {
      for (const ScriptWindow& window : scriptWindows()) {
-@@ -292,6 +357,30 @@ void THeadlessSession::connectWindowRelays(Host* pHost, const unsigned int run)
+@@ -294,6 +359,30 @@ void THeadlessSession::connectWindowRelays(Host* pHost, const unsigned int run)
      if (!pView) {
          return;
      }
@@ -845,7 +845,7 @@ index 4edc5810e..ec622c1d7 100644
              &pView->windowNotifier(),
              &TWindowNotifier::windowsChanged,
 diff --git a/src/packages/README.md b/src/packages/README.md
-index c2745cd4b..429cf6adc 100644
+index c2745cd..429cf6a 100644
 --- a/src/packages/README.md
 +++ b/src/packages/README.md
 @@ -34,3 +34,24 @@ package. Change them upstream: the next sync PR reverts any edit made only here.
@@ -874,10 +874,10 @@ index c2745cd4b..429cf6adc 100644
 +package lists the library in its `dependencies`, so a library needs no line of
 +its own. What Geyser makes counts as the package whose code asked for it.
 diff --git a/test/functional_tests/CMakeLists.txt b/test/functional_tests/CMakeLists.txt
-index 0d3076e76..52741e77f 100644
+index 2bb8334..40c001f 100644
 --- a/test/functional_tests/CMakeLists.txt
 +++ b/test/functional_tests/CMakeLists.txt
-@@ -443,6 +443,7 @@ if(USE_HEADLESS)
+@@ -447,6 +447,7 @@ if(USE_HEADLESS)
      list(APPEND TEARDOWN_GROUP_TEST_SOURCES HeadlessSessionCompletionTest.cpp)
      list(APPEND TEARDOWN_GROUP_TEST_SOURCES HeadlessSessionLinksTest.cpp)
      list(APPEND TEARDOWN_GROUP_TEST_SOURCES HeadlessSessionWindowsTest.cpp)
@@ -887,7 +887,7 @@ index 0d3076e76..52741e77f 100644
      list(APPEND TEARDOWN_GROUP_TEST_SOURCES BuiltinMudletLuaTest.cpp)
 diff --git a/test/functional_tests/HeadlessSessionPackageUiTest.cpp b/test/functional_tests/HeadlessSessionPackageUiTest.cpp
 new file mode 100644
-index 000000000..debbbba56
+index 0000000..debbbba
 --- /dev/null
 +++ b/test/functional_tests/HeadlessSessionPackageUiTest.cpp
 @@ -0,0 +1,367 @@
@@ -1259,7 +1259,7 @@ index 000000000..debbbba56
 +#include "HeadlessSessionPackageUiTest.moc"
 +MUDLET_GROUPED_TEST_MAIN(HeadlessSessionPackageUiTest)
 diff --git a/test/functional_tests/PackageExporterShellTest.cpp b/test/functional_tests/PackageExporterShellTest.cpp
-index c044c6277..70ffc0446 100644
+index c044c62..70ffc04 100644
 --- a/test/functional_tests/PackageExporterShellTest.cpp
 +++ b/test/functional_tests/PackageExporterShellTest.cpp
 @@ -27,6 +27,7 @@

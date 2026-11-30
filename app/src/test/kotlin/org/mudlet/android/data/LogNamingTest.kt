@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** How the Logging page names a game's logs, as Mudlet's `setConfig()` takes them (0028-headless-log-settings.patch). */
+/** How the Logging page names a game's logs, as Mudlet's `setConfig()` takes them (Mudlet/Mudlet#13043). */
 class LogNamingTest {
     @Test
     fun theFormatsAreTheOnesMudletTakes_inItsPreferencesOrder() {

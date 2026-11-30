@@ -31,10 +31,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: Mudlet/Mudlet#13051
 
 diff --git a/docs/headless.md b/docs/headless.md
-index a253c7cde..27a585d64 100644
+index 02a0a30..6c0a65c 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1857,6 +1857,25 @@ Lua specs that fail with no window, so it is the up-to-date list; the main gaps
+@@ -1873,6 +1873,25 @@ Lua specs that fail with no window, so it is the up-to-date list; the main gaps
  `.github/workflows/headless-lua-tests.yml` runs the Lua specs in `mudlet-headless`, and
  "The Lua specs with no main window" in `platform-builds.md` explains how to reproduce it.
  
@@ -61,7 +61,7 @@ index a253c7cde..27a585d64 100644
  
  Some of what the player does in the GUI is a button on its main window or console toolbar, which Lua
 diff --git a/src/MudletApp.cpp b/src/MudletApp.cpp
-index 333cd5068..ba0e7e456 100644
+index 333cd50..ba0e7e4 100644
 --- a/src/MudletApp.cpp
 +++ b/src/MudletApp.cpp
 @@ -1282,6 +1282,30 @@ const QString& MudletApp::scmVersion()
@@ -96,7 +96,7 @@ index 333cd5068..ba0e7e456 100644
  {
      return buildSuffix().isEmpty();
 diff --git a/src/MudletApp.h b/src/MudletApp.h
-index 71cbd683a..3fd0e38e9 100644
+index 71cbd68..3fd0e38 100644
 --- a/src/MudletApp.h
 +++ b/src/MudletApp.h
 @@ -259,6 +259,10 @@ public:
@@ -111,7 +111,7 @@ index 71cbd683a..3fd0e38e9 100644
      static bool publicTest();
      static bool development();
 diff --git a/src/TMxpVersionTagHandler.cpp b/src/TMxpVersionTagHandler.cpp
-index 2d27082a6..646a0206c 100644
+index 2d27082..646a020 100644
 --- a/src/TMxpVersionTagHandler.cpp
 +++ b/src/TMxpVersionTagHandler.cpp
 @@ -20,6 +20,7 @@
@@ -141,7 +141,7 @@ index 2d27082a6..646a0206c 100644
      // Add the style, if it had been set
      if (!client.getStyle().isNull()) {
 diff --git a/src/TMxpVersionTagHandler.h b/src/TMxpVersionTagHandler.h
-index d70c332e7..fb625c6a7 100644
+index d70c332..fb625c6 100644
 --- a/src/TMxpVersionTagHandler.h
 +++ b/src/TMxpVersionTagHandler.h
 @@ -29,7 +29,7 @@ public:
@@ -154,10 +154,10 @@ index d70c332e7..fb625c6a7 100644
      TMxpTagHandlerResult handleStartTag(TMxpContext& ctx, TMxpClient& client, MxpStartTag* tag) override;
  };
 diff --git a/src/ctelnet.cpp b/src/ctelnet.cpp
-index 4c5df56a3..5a3242743 100644
+index ab651c6..f7a1e31 100644
 --- a/src/ctelnet.cpp
 +++ b/src/ctelnet.cpp
-@@ -2966,7 +2966,7 @@ QString cTelnet::getNewEnvironCharset()
+@@ -2991,7 +2991,7 @@ QString cTelnet::getNewEnvironCharset()
  
  QString cTelnet::getNewEnvironClientName()
  {
@@ -166,7 +166,7 @@ index 4c5df56a3..5a3242743 100644
  }
  
  QString cTelnet::getNewEnvironClientVersion()
-@@ -3958,7 +3958,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
+@@ -3983,7 +3983,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
              output += MSDP_VAR;
              output += "CLIENT_NAME";
              output += MSDP_VAL;
@@ -175,7 +175,7 @@ index 4c5df56a3..5a3242743 100644
              output += MSDP_VAR;
              output += "CLIENT_VERSION";
              output += MSDP_VAL;
-@@ -3994,7 +3994,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
+@@ -4019,7 +4019,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
              output += TN_IAC;
              output += TN_SB;
              output += OPT_ATCP;
@@ -184,17 +184,7 @@ index 4c5df56a3..5a3242743 100644
                                        + "\ncomposer 1\nchar_vitals 1\nroom_brief 1\nroom_exits 1\nmap_display 1\n";
              output += encodeAndCookBytes(atcpOptions);
              output += TN_IAC;
-@@ -4026,7 +4026,8 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
-             output += TN_SB;
-             output += OPT_GMCP;
-             // MudletApp::buildSuffix() could, conceivably contain a non-ASCII character:
--            output += encodeAndCookBytes(std::string(R"(Core.Hello { "client": "Mudlet", "version": ")") + APP_VERSION + MudletApp::buildSuffix().toUtf8().constData() + std::string(R"("})"));
-+            output += encodeAndCookBytes(std::string(R"(Core.Hello { "client": ")") + MudletApp::clientName().toStdString() + R"(", "version": ")" + APP_VERSION
-+                                         + MudletApp::buildSuffix().toUtf8().constData() + std::string(R"("})"));
-             output += TN_IAC;
-             output += TN_SE;
-             socketOutRaw(output);
-@@ -4797,7 +4798,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
+@@ -4821,7 +4821,7 @@ void cTelnet::processTelnetCommand(const std::string& telnetCommand)
                  output += TN_SB;
                  output += OPT_ATCP;
                  // MudletApp::buildSuffix() *could* be a non-ASCII UTF-8 string:
@@ -203,12 +193,21 @@ index 4c5df56a3..5a3242743 100644
                                            + "\ncomposer 1\nchar_vitals 1\nroom_brief 1\nroom_exits 1\nmap_display 1\n";
                  output += encodeAndCookBytes(atcpOptions);
                  output += TN_IAC;
+@@ -7425,7 +7425,7 @@ std::string cTelnet::encodeAndCookBytes(const std::string& data)
+ // GMCP is UTF-8 whatever the game's encoding, and a packager's MUDLET_VERSION_BUILD can make the suffix non-ASCII
+ std::string cTelnet::coreHelloMessage(const QString& buildSuffix)
+ {
+-    return escapeIac(std::string(R"(Core.Hello { "client": "Mudlet", "version": ")") + APP_VERSION + buildSuffix.toUtf8().constData() + R"("})");
++    return escapeIac(std::string(R"(Core.Hello { "client": ")") + MudletApp::clientName().toStdString() + R"(", "version": ")" + APP_VERSION + buildSuffix.toUtf8().constData() + R"("})");
+ }
+ 
+ // A lone 0xff byte in outbound data would be read as the start of a telnet
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index b00248751..8496c4712 100644
+index bf45253..34976cf 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -459,6 +459,11 @@ void THeadlessSession::setMaxConsoleBufferSize(const int lines)
-     TBuffer::setPlatformMaxBufferSize(lines);
+@@ -459,6 +459,11 @@ void THeadlessSession::setScriptSpeech(std::function<bool(const QString& text)>
+     TLuaInterpreter::setScriptSpeech(std::move(speak));
  }
  
 +bool THeadlessSession::setClientName(const QString& name)
@@ -220,13 +219,13 @@ index b00248751..8496c4712 100644
  : QObject(parent)
  {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index 8b1def162..1c3be2336 100644
+index 587af4f..7dca153 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -214,6 +214,11 @@ public:
-     // platform that stops a process long before that is used up (Android). Below 100 it is 100; 0 or less goes back
-     // to the estimate. Taken by every buffer size set afterwards.
-     static void setMaxConsoleBufferSize(int lines);
+@@ -213,6 +213,11 @@ public:
+     // have the text to speech engine say it as before. It is called during the script's call, so it may not call a
+     // session. Empty, the engine says everything.
+     static void setScriptSpeech(std::function<bool(const QString& text)> speak);
 +    // The name every session's game is told this client goes by, such as "Mudlet-Android", for an app that is not
 +    // desktop Mudlet and whose games should tell the two apart; set before a session connects. As desktop's "Mudlet",
 +    // TTYPE and NEW-ENVIRON send it in capitals and MSDP, GMCP, ATCP and MXP as given. Refused (false) unless, in
@@ -236,7 +235,7 @@ index 8b1def162..1c3be2336 100644
      // Names mudlet_core's own Qt resources (":/" images, translations and fonts), so a program linking it statically
      // keeps them; Qt registers them before main() runs
 diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
-index 4cac1a2bb..172a49f61 100644
+index d134632..7fd15bb 100644
 --- a/test/CMakeLists.txt
 +++ b/test/CMakeLists.txt
 @@ -142,6 +142,7 @@ set(UNIT_TESTS
@@ -249,7 +248,7 @@ index 4cac1a2bb..172a49f61 100644
      TMxpModeSecurityTest
 diff --git a/test/MudletAppClientNameTest.cpp b/test/MudletAppClientNameTest.cpp
 new file mode 100644
-index 000000000..cd39a7c3d
+index 0000000..cd39a7c
 --- /dev/null
 +++ b/test/MudletAppClientNameTest.cpp
 @@ -0,0 +1,92 @@
@@ -346,7 +345,7 @@ index 000000000..cd39a7c3d
 +MUDLET_GROUPED_TEST_GUILESS_MAIN(MudletAppClientNameTest)
 +#include "MudletAppClientNameTest.moc"
 diff --git a/test/TMxpVersionTagTest.cpp b/test/TMxpVersionTagTest.cpp
-index a28180f36..ecfc6854f 100644
+index a28180f..ecfc685 100644
 --- a/test/TMxpVersionTagTest.cpp
 +++ b/test/TMxpVersionTagTest.cpp
 @@ -20,7 +20,9 @@
@@ -384,10 +383,10 @@ index a28180f36..ecfc6854f 100644
      {
          // Set a Style (Version of MXP Template of mud)
 diff --git a/test/functional_tests/CMakeLists.txt b/test/functional_tests/CMakeLists.txt
-index e3df61efa..0d3076e76 100644
+index aad9ed0..2bb8334 100644
 --- a/test/functional_tests/CMakeLists.txt
 +++ b/test/functional_tests/CMakeLists.txt
-@@ -200,6 +200,7 @@ set(TELNET_GROUP_TEST_SOURCES
+@@ -203,6 +203,7 @@ set(TELNET_GROUP_TEST_SOURCES
      TelnetReconnectStateTest.cpp
      TelnetStringSequenceRecoveryTest.cpp
      TelnetTerminalTypeCycleTest.cpp
@@ -395,7 +394,7 @@ index e3df61efa..0d3076e76 100644
      TelnetTlsPromptTest.cpp
      TOscTest.cpp
      MirrorToStdOutTest.cpp
-@@ -893,11 +894,11 @@ set_tests_properties(GlyphOverflowTest PROPERTIES TIMEOUT 600)
+@@ -897,11 +898,11 @@ set_tests_properties(GlyphOverflowTest PROPERTIES TIMEOUT 600)
  # also reconnects, so it needs a longer timeout
  set_tests_properties(TelnetCharsetNegotiationTest PROPERTIES TIMEOUT 300)
  
@@ -414,7 +413,7 @@ index e3df61efa..0d3076e76 100644
  # full profile load and every close a full save, so it needs a longer timeout
 diff --git a/test/functional_tests/TelnetClientNameTest.cpp b/test/functional_tests/TelnetClientNameTest.cpp
 new file mode 100644
-index 000000000..d5d5418f1
+index 0000000..d5d5418
 --- /dev/null
 +++ b/test/functional_tests/TelnetClientNameTest.cpp
 @@ -0,0 +1,255 @@

@@ -24,10 +24,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 385d9fe..deaed3f 100644
+index 7e8aa4d..30b26da 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -381,6 +381,14 @@ the player to answer with `answerSecureConnectionOffer()`. The offer lapses when
+@@ -409,6 +409,14 @@ the player to answer with `answerSecureConnectionOffer()`. The offer lapses when
  until then, or an answer, the profile offers nothing more. A yes stores the secure port with TLS on, as
  the GUI does, so an app that passes its own port to a later `start()` passes `tls` with it.
  
@@ -43,10 +43,10 @@ index 385d9fe..deaed3f 100644
  the game sends, as the GUI's progress dialog does, and `cancelPackageDownload()` is its Cancel.
  
 diff --git a/src/ctelnet.cpp b/src/ctelnet.cpp
-index 3027780..9982a62 100644
+index a871e5e..ab651c6 100644
 --- a/src/ctelnet.cpp
 +++ b/src/ctelnet.cpp
-@@ -779,6 +779,7 @@ void cTelnet::connectIt(const QString& address, int port)
+@@ -786,6 +786,7 @@ void cTelnet::connectIt(const QString& address, int port)
  #if !defined(QT_NO_SSL)
          mSslErrors.clear();
          mPeerCertificate = QSslCertificate();
@@ -54,7 +54,7 @@ index 3027780..9982a62 100644
          mSslHandshakeFailed = false;
  #endif
  
-@@ -1644,6 +1645,7 @@ void cTelnet::finishDisconnection()
+@@ -1682,6 +1683,7 @@ void cTelnet::finishDisconnection()
                  // We also have SSL/TLS errors that are not ones we are ignoring
                  // so do not auto-reconnect:
                  mDontReconnect = true;
@@ -63,7 +63,7 @@ index 3027780..9982a62 100644
                  for (const auto& error : std::as_const(sslErrors)) {
                      reasons.append(error.errorString());
 diff --git a/src/ctelnet.h b/src/ctelnet.h
-index 60bcbb1..777d269 100644
+index b9cee9e..5becf90 100644
 --- a/src/ctelnet.h
 +++ b/src/ctelnet.h
 @@ -241,6 +241,9 @@ public:
@@ -76,7 +76,7 @@ index 60bcbb1..777d269 100644
  #endif
      QByteArray decodeBytes(const char*);
      std::string encodeAndCookBytes(const std::string&);
-@@ -566,6 +569,7 @@ private:
+@@ -578,6 +581,7 @@ private:
      // Stores the peer certificate from slot_socketSslError() so it can be
      // used by getPeerCertificate() when mpSocket is null:
      QSslCertificate mPeerCertificate;
@@ -85,10 +85,10 @@ index 60bcbb1..777d269 100644
      // and so no socket for finishDisconnection() to ask about it
      bool mSslHandshakeFailed = false;
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 7bfbf5a..2cef910 100644
+index 3730458..5de827f 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -46,6 +46,10 @@
+@@ -47,6 +47,10 @@
  #include <QKeyEvent>
  #include <QMetaMethod>
  #include <QScopeGuard>
@@ -97,9 +97,9 @@ index 7bfbf5a..2cef910 100644
 +#include <QSslError>
 +#endif
  #include <QTimer>
+ #include <QUrl>
  
- #include <algorithm>
-@@ -1759,6 +1763,41 @@ bool THeadlessSession::cancelMapOperation()
+@@ -1869,6 +1873,41 @@ bool THeadlessSession::cancelMapOperation()
      return true;
  }
  
@@ -142,7 +142,7 @@ index 7bfbf5a..2cef910 100644
  {
      return mpHost ? mpHost->getMmpMapLocation() : QString();
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index e612e82..38c554d 100644
+index 3fd8198..6bf4dda 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
 @@ -23,6 +23,7 @@
@@ -153,7 +153,7 @@ index e612e82..38c554d 100644
  #include <QFlags>
  #include <QFont>
  #include <QHash>
-@@ -385,6 +386,27 @@ public:
+@@ -459,6 +460,27 @@ public:
      // taken back its secure port, and where submit() is refused. It may run the event loop, where shutdown() and
      // save() are refused and a session deleted waits for it to return before its profiles close.
      bool answerSecureConnectionOffer(bool accept);

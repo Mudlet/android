@@ -22,10 +22,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 385d9fe..5fd85ac 100644
+index e796e69..7e8aa4d 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -831,7 +831,7 @@ runs on one thread, and the session's signals are emitted on it. Which of three
+@@ -873,7 +873,7 @@ runs on one thread, and the session's signals are emitted on it. Which of three
  decides what its handler may do.
  
  **Sent mid-write.** `outputLine`, `lineShown`, `mainConsoleCleared`, `localText`, `localTextStyled`,
@@ -34,7 +34,7 @@ index 385d9fe..5fd85ac 100644
  `commandLineTextRequested`, `notificationRequested`, `attentionRequested`, `announcementRequested` and
  the three `transport…Requested` are sent from inside whatever wrote the text or asked: the read of the
  game's data, a script, or the session call that ran it. That is what keeps them in order with one
-@@ -916,6 +916,15 @@ them in: a Lua error comes as `[ERROR:]` in blue, where it was in green and the
+@@ -958,6 +958,15 @@ them in: a Lua error comes as `[ERROR:]` in blue, where it was in green and the
  black. It is sent as written, as `localText` is, so its handler must not call the session back. A
  handler that takes only the profile and the text may still be connected.
  
@@ -51,10 +51,10 @@ index 385d9fe..5fd85ac 100644
  game's reply, while the game marks its prompts with GA or EOR, and none otherwise, where the box shows
  `<no GA>`; and how long the game's last text took to process, its triggers included, in seconds. As the
 diff --git a/src/Host.h b/src/Host.h
-index 0e88822..0a50af0 100644
+index 019b23a..f3019fb 100644
 --- a/src/Host.h
 +++ b/src/Host.h
-@@ -1530,6 +1530,10 @@ signals:
+@@ -1581,6 +1581,10 @@ signals:
      void signal_emergencyStopChanged(bool stopped);
      void signal_keyBoundByScript(int id);
      void signal_errorConsolePrint(const QString& text, const QColor& fgColor, const QColor& bgColor);
@@ -66,10 +66,10 @@ index 0e88822..0a50af0 100644
      // uninstalled a module, or turned a module's sync on or off.
      void signal_moduleListChangedByScript();
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index 6ca0743..f89bab9 100644
+index 0b0e8ab..c868f6f 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
-@@ -2360,6 +2360,7 @@ int TLuaInterpreter::errorc(lua_State* L)
+@@ -2426,6 +2426,7 @@ int TLuaInterpreter::errorc(lua_State* L)
      emit host.signal_errorConsolePrint(QLatin1String("[ERROR:] "), QColor(Qt::blue), QColor(Qt::black));
      emit host.signal_errorConsolePrint(luaFunctionInfo, QColor(Qt::green), QColor(Qt::black));
      emit host.signal_errorConsolePrint(qsl("         %1").arg(luaErrorText), QColor(Qt::red), QColor(Qt::black));
@@ -77,7 +77,7 @@ index 6ca0743..f89bab9 100644
  
      if (host.mEchoLuaErrors) {
          const TBuffer& buffer = host.mainConsoleModel().buffer;
-@@ -2397,6 +2398,7 @@ int TLuaInterpreter::debug(lua_State* L)
+@@ -2463,6 +2464,7 @@ int TLuaInterpreter::debug(lua_State* L)
  
      emit host.signal_errorConsolePrint(QLatin1String("[DEBUG:]"), QColor(Qt::blue), QColor(Qt::black));
      emit host.signal_errorConsolePrint(luaDebugText, QColor(Qt::green), QColor(Qt::black));
@@ -85,7 +85,7 @@ index 6ca0743..f89bab9 100644
  
      return 0;
  }
-@@ -6393,6 +6395,7 @@ void TLuaInterpreter::logError(std::string& e, const QString& name, const QStrin
+@@ -6464,6 +6466,7 @@ void TLuaInterpreter::logError(std::string& e, const QString& name, const QStrin
                                            QColor(Qt::green),
                                            QColor(Qt::black));
      emit mpHost->signal_errorConsolePrint(qsl("        <%1>\n").arg(e.c_str()), QColor(Qt::red), QColor(Qt::black));
@@ -93,7 +93,7 @@ index 6ca0743..f89bab9 100644
  
      // Log error to Profile's Main TConsole:
      if (mpHost->mEchoLuaErrors) {
-@@ -6422,6 +6425,7 @@ void TLuaInterpreter::logEventError(const QString& event, const QString& error)
+@@ -6493,6 +6496,7 @@ void TLuaInterpreter::logEventError(const QString& event, const QString& error)
      emit mpHost->signal_errorConsolePrint(qsl("[%1:]").arg(tr("ERROR")), QColor(Qt::blue), QColor(Qt::black));
      emit mpHost->signal_errorConsolePrint(qsl(" event handler for %1:\n").arg(event), QColor(Qt::green), QColor(Qt::black));
      emit mpHost->signal_errorConsolePrint(qsl("        <%1>\n").arg(error), QColor(Qt::red), QColor(Qt::black));
@@ -102,10 +102,10 @@ index 6ca0743..f89bab9 100644
      // Log error to Profile's Main TConsole:
      if (mpHost->mEchoLuaErrors) {
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 7bfbf5a..a6160dd 100644
+index 5a6749d..3730458 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -799,6 +799,13 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
+@@ -837,6 +837,13 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
                      emit errorConsoleText(profile, text, foreground, background);
                      --gSignalsBeingHandedOut;
                  });
@@ -120,10 +120,10 @@ index 7bfbf5a..a6160dd 100644
                  pNewHost->setNotificationHandler([self = QPointer<THeadlessSession>(this)](const QString& title, const QString& text, std::optional<int> milliseconds) {
                      if (!self || self->signalsBlocked() || !self->isSignalConnected(QMetaMethod::fromSignal(&THeadlessSession::notificationRequested))) {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index e612e82..11f22a7 100644
+index c69a844..3fd8198 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -950,6 +950,24 @@ public:
+@@ -1063,6 +1063,24 @@ public:
      // is touched: nothing for code that compiles, as the editor's save would find it, else what Lua says is wrong.
      // For an editor to check a script as it is typed.
      static std::optional<LuaProblem> checkLua(const QString& code);
@@ -148,7 +148,7 @@ index e612e82..11f22a7 100644
      // A window the profile's scripts made, or the console of an MXP frame the game opened, as the GUI would show
      // it, for the app to draw: Mudlet draws none of them. A Geyser gauge, button or container is the labels and
      // windows it is made of. An MXP frame is a mini console in all but who made it: the same text, links, scroll
-@@ -1281,6 +1299,9 @@ signals:
+@@ -1401,6 +1419,9 @@ signals:
      // With the colours the editor's error console prints the piece in; a handler that takes only the first two
      // arguments may be connected
      void errorConsoleText(const QString& profile, const QString& text, const QColor& foreground, const QColor& background);
@@ -158,7 +158,7 @@ index e612e82..11f22a7 100644
      // A line of outputLine's as the main console shows it once its triggers have run: with what they replaced,
      // recoloured or wrote into it, which may hold line feeds, and not at all if they deleted it. Lines a trigger
      // feeds follow the line it ran on, as they are shown, and so does what it wrote anywhere else (an echo()
-@@ -1495,6 +1516,7 @@ signals:
+@@ -1634,6 +1655,7 @@ signals:
      void mainWindowResizeRequested(const QString& profile, const QSize& pixels);
  
  private:

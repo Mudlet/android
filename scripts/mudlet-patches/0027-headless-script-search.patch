@@ -21,10 +21,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index c043e09..d0b86c1 100644
+index 90c0a29..e14161d 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1865,6 +1865,17 @@ typed: nothing for code that compiles, else the line Lua names (0 where it names
+@@ -1977,6 +1977,17 @@ typed: nothing for code that compiles, else the line Lua names (0 where it names
  message. It compiles in a Lua state of its own, so it needs no profile and touches none, and
  finds what the save would: Lua 5.1's syntax errors.
  
@@ -43,10 +43,10 @@ index c043e09..d0b86c1 100644
  
  `addonCommands()` lists the commands the session's profile's scripts added with `addCommand()`, which
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index d6cc665..b93153b 100644
+index 6a5ea3e..60a5473 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -1001,6 +1001,29 @@ public:
+@@ -1082,6 +1082,29 @@ public:
      bool moveScriptItem(ScriptItemKind kind, int id, int parent, int position);
      // The item gone, and all in it for a folder, as the editor's delete does
      bool deleteScriptItem(ScriptItemKind kind, int id);

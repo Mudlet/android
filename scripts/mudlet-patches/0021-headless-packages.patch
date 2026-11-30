@@ -23,10 +23,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 385d9fe..43d9371 100644
+index afa9530..30fed17 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1951,3 +1951,22 @@ that leaves the line in place, and a line the app set itself (`CommandLineEdit::
+@@ -2073,3 +2073,22 @@ that leaves the line in place, and a line the app set itself (`CommandLineEdit::
  until the line is typed into or completed. The call returns nothing for each of these, with `errorString()`
  saying which, as it does when no line sent before starts with what was typed, while the game hides what is
  typed, and wherever `submit()` is refused.
@@ -62,10 +62,10 @@ index 319e23b..91c2fb5 100644
      THeadlessSessionLinks.cpp
      THeadlessSessionMap.cpp
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 7bfbf5a..d5d4b6b 100644
+index 125654c..5a6749d 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -793,6 +793,7 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
+@@ -830,6 +830,7 @@ THeadlessSession::StartResult THeadlessSession::finishStart(const Options& optio
                  connectAreaRelays(pNewHost, run);
                  connectLinkRelays(pNewHost, run);
                  connectWindowRelays(pNewHost, run);
@@ -74,10 +74,10 @@ index 7bfbf5a..d5d4b6b 100644
                      const QString profile = mProfileName;
                      ++gSignalsBeingHandedOut;
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index e612e82..d7cd1c9 100644
+index d5bc6a9..7f5ef67 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -254,6 +254,26 @@ public:
+@@ -303,6 +303,26 @@ public:
      enum class PackageResult { installed, installedWithErrors, alreadyInstalled, failed };
      Q_ENUM(PackageResult)
      PackageResult installPackage(const QString& path);
@@ -104,7 +104,7 @@ index e612e82..d7cd1c9 100644
      // installPackage() without waiting: it returns at once, and packageInstallFinished() follows from the event loop.
      // A save running now is waited out from the event loop, not in this call. Failed while another install asked
      // for has not answered.
-@@ -1444,6 +1464,9 @@ signals:
+@@ -1553,6 +1573,9 @@ signals:
      // What buttonBars() gives changed, by a script, a package or the profile's reset, for the app to read the bars
      // again. One for all the changes made before the event loop runs, from the event loop.
      void buttonsChanged(const QString& profile);
@@ -114,7 +114,7 @@ index e612e82..d7cd1c9 100644
      // With Options::supplyTransport, the profile wants a connection to host:port, as it starts, reconnects or a script
      // connects: answer with transportConnected(), or transportClosed() if it cannot be made, passing connection, its
      // id. tlsRequested is the profile's secure connection setting, for the app to honour as it can; the profile calls
-@@ -1554,6 +1577,7 @@ private:
+@@ -1674,6 +1697,7 @@ private:
      void connectLinkRelays(Host*, unsigned int run);
      void sendLinksChanged(unsigned int run);
      void connectWindowRelays(Host*, unsigned int run);
@@ -122,7 +122,7 @@ index e612e82..d7cd1c9 100644
      void noteWindowsAtLoad();
      struct WindowsTold;
      WindowsTold windowsNow() const;
-@@ -1628,6 +1652,8 @@ private:
+@@ -1761,6 +1785,8 @@ private:
      bool mLoadFailed = false;
      bool mRemovingStalePasswords = false;
      bool mInstallingPackage = false;

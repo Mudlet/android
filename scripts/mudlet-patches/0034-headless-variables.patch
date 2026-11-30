@@ -22,10 +22,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 3058402..72847b3 100644
+index c2e9bba..5539eea 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1894,6 +1894,15 @@ field or line itself and where the match starts in it. The text is found whateve
+@@ -2006,6 +2006,15 @@ field or line itself and where the match starts in it. The text is found whateve
  asked otherwise, and with whole words only where it is a word of its own (`\b` before and after it,
  as the editor's option does). A frontend gives the most it will take, and is told when there were more.
  
@@ -42,10 +42,10 @@ index 3058402..72847b3 100644
  
  `addonCommands()` lists the commands the session's profile's scripts added with `addCommand()`, which
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index be7ac8b..585b0fb 100644
+index 6b6cef4..047b0e3 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -1040,6 +1040,41 @@ public:
+@@ -1122,6 +1122,41 @@ public:
      // with wholeWord only where it is a word of its own. At most limit, with more set when there were others; none
      // for empty text or with no profile open. A getter, so it may be called from any handler.
      QList<ScriptSearchMatch> searchScriptItems(const QString& text, bool caseSensitive, bool wholeWord, int limit, bool& more) const;

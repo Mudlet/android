@@ -19,10 +19,10 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 18ca792e6..2c8cb84fc 100644
+index 3a46159..02a0a30 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1642,6 +1642,14 @@ may run the event loop meanwhile, as that dialog does, so game text, timers and
+@@ -1699,6 +1699,14 @@ may run the event loop meanwhile, as that dialog does, so game text, timers and
  an Android service, hands the sessions a function with `THeadlessSession::setWebPageOpener()`: it is
  given the URL, during the script's call, and returns whether it was opened, which the script gets.
  
@@ -38,7 +38,7 @@ index 18ca792e6..2c8cb84fc 100644
  
  These still block the application's thread or run a nested event loop:
 diff --git a/src/TLuaInterpreter.h b/src/TLuaInterpreter.h
-index dc9075b3c..288ab385c 100644
+index 0a13bd6..fcce043 100644
 --- a/src/TLuaInterpreter.h
 +++ b/src/TLuaInterpreter.h
 @@ -55,6 +55,7 @@ extern "C" {
@@ -49,7 +49,7 @@ index dc9075b3c..288ab385c 100644
  #include <list>
  #include <string>
  #include <vector>
-@@ -794,6 +795,8 @@ public:
+@@ -803,6 +804,8 @@ public:
      static int getServerEncoding(lua_State*);
      static int getServerEncodingsList(lua_State*);
      static int alert(lua_State*);
@@ -59,7 +59,7 @@ index dc9075b3c..288ab385c 100644
      static int ttsSpeak(lua_State*);
      static int ttsSkip(lua_State*);
 diff --git a/src/TLuaInterpreterTextToSpeech.cpp b/src/TLuaInterpreterTextToSpeech.cpp
-index b71c9ace2..c0908d7b0 100644
+index b71c9ac..c0908d7 100644
 --- a/src/TLuaInterpreterTextToSpeech.cpp
 +++ b/src/TLuaInterpreterTextToSpeech.cpp
 @@ -45,6 +45,7 @@
@@ -228,10 +228,10 @@ index b71c9ace2..c0908d7b0 100644
  
      // An engine that was already speaking stays in the Speaking state through
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index dc3faacad..f2237f1e2 100644
+index c7168ad..bf45253 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -444,6 +444,11 @@ void THeadlessSession::setWebPageOpener(std::function<bool(const QUrl& url)> ope
+@@ -454,6 +454,11 @@ void THeadlessSession::setWebPageOpener(std::function<bool(const QUrl& url)> ope
      }
  }
  
@@ -240,14 +240,14 @@ index dc3faacad..f2237f1e2 100644
 +    TLuaInterpreter::setScriptSpeech(std::move(speak));
 +}
 +
- void THeadlessSession::setMaxConsoleBufferSize(const int lines)
+ THeadlessSession::THeadlessSession(QObject* parent)
+ : QObject(parent)
  {
-     TBuffer::setPlatformMaxBufferSize(lines);
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index 44dae104e..2ba3e788d 100644
+index 7dab798..587af4f 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -197,6 +197,12 @@ public:
+@@ -207,6 +207,12 @@ public:
      // URL, false when it did not open it, as the desktop's QDesktopServices::openUrl() does. It is called during the
      // script's call, so it may not call a session. Empty, QDesktopServices opens it again.
      static void setWebPageOpener(std::function<bool(const QUrl& url)> open);
@@ -257,6 +257,6 @@ index 44dae104e..2ba3e788d 100644
 +    // have the text to speech engine say it as before. It is called during the script's call, so it may not call a
 +    // session. Empty, the engine says everything.
 +    static void setScriptSpeech(std::function<bool(const QString& text)> speak);
-     // The most lines a console in any session may keep, which "use maximum lines possible" gives and to which a
-     // bigger buffer size is clipped, as the desktop does with what it estimates the machine's memory can hold; for a
-     // platform that stops a process long before that is used up (Android). Below 100 it is 100; 0 or less goes back
+ 
+     // Names mudlet_core's own Qt resources (":/" images, translations and fonts), so a program linking it statically
+     // keeps them; Qt registers them before main() runs

@@ -17,10 +17,10 @@ with, an empty string for a cancel, and the game goes on while it waits). The de
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
 Upstream: not opened yet
 diff --git a/docs/headless.md b/docs/headless.md
-index 656581e..e7e053e 100644
+index cce2d1f..0f93b0f 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1570,6 +1570,13 @@ Android service, which only the app in front may read from, hands the session it
+@@ -1654,6 +1654,13 @@ Android service, which only the app in front may read from, hands the session it
  `THeadlessSession::setClipboard()`: a function that answers a read, during the script's call, and
  one that takes a script's write, for every session of the process.
  
@@ -61,7 +61,7 @@ index bb0ff27..14e46b1 100644
  {
      QTimer::singleShot(0ms, context, [done = std::move(done)]() {
 diff --git a/src/TNullAppFrontend.h b/src/TNullAppFrontend.h
-index 11f55f1..80d6faa 100644
+index 2ea2684..88bcb80 100644
 --- a/src/TNullAppFrontend.h
 +++ b/src/TNullAppFrontend.h
 @@ -86,8 +86,9 @@ public:
@@ -95,10 +95,10 @@ index 11f55f1..80d6faa 100644
      // A pointer, as the main window keeps it, so a profile opened again under the name is not in front
      QPointer<Host> mpActiveHost;
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 950ecbb..0e59395 100644
+index 64474ed..e5e677c 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -428,6 +428,13 @@ void THeadlessSession::setClipboard(std::function<QString()> read, std::function
+@@ -440,6 +440,13 @@ void THeadlessSession::setClipboard(std::function<QString()> read, std::function
      }
  }
  
@@ -113,10 +113,10 @@ index 950ecbb..0e59395 100644
  : QObject(parent)
  {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index cf8e90b..7b6b138 100644
+index dfbe102..1eb7a50 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -162,6 +162,12 @@ public:
+@@ -194,6 +194,12 @@ public:
      // setClipboardText() hands its text to write, each called during the script's call, so neither may call a
      // session or run the event loop. Without both, the clipboard is the system's again.
      static void setClipboard(std::function<QString()> read, std::function<void(const QString&)> write);

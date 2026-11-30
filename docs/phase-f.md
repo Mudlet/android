@@ -23,7 +23,7 @@ these calls' signals.
 |---|---|---|
 | `QList<ScriptWindow> scriptWindows() const` | 687 | Every window the scripts made, parents before what they hold, each parent's from the lowest up, the main window's area's before the docks; no buffers. Empty with no profile open. A getter, callable from any handler |
 | `std::optional<ScriptWindow> scriptWindow(const QString& name, std::optional<ScriptWindow::Kind> kind)` | 689 | One of them; a console's own command line shares its console's name, so the kind tells them apart |
-| `struct ScriptWindow` | 625 | `name`; `kind` (`miniConsole`, `userWindow`, `label`, `commandLine`, `textBox`, `scrollBox`, `mapper`, `mxpFrame`); `parent` and `parentKind` (empty parent: the main window's area, a dock or an `EXTERNAL` MXP frame); `geometry` (`QRect` in the parent's pixels, a dock's in the main window's; none for a console's command line); `visible` (its own flag) and `shown` (it and every window it is in visible); `stackOrder` (from 0 among its parent's windows, docks among themselves); `background` (`QColor`, consoles and labels); `font` (`QFont`, consoles, labels, text boxes); `inDock`; `dock` (`autoDock`, `area` as `Qt::DockWidgetArea`, `floating`, `title`; user windows only); `scrolledBackTo` (`optional<int>`, none while following), `grid` (`QSize` columns by rows of the upper pane), `scrollBar`, `timeStamps` (consoles); `styleSheet` (a command line's, as `setCmdLineStyleSheet()` gave it; carried) |
+| `struct ScriptWindow` | 625 | `name`; `kind` (`miniConsole`, `userWindow`, `label`, `commandLine`, `textBox`, `scrollBox`, `mapper`, `mxpFrame`); `parent` and `parentKind` (empty parent: the main window's area, a dock or an `EXTERNAL` MXP frame); `geometry` (`QRect` in the parent's pixels, a dock's in the main window's; none for a console's command line); `visible` (its own flag) and `shown` (it and every window it is in visible); `stackOrder` (from 0 among its parent's windows, docks among themselves); `background` (`QColor`, consoles and labels); `font` (`QFont`, consoles, labels, text boxes); `inDock`; `dock` (`autoDock`, `area` as `Qt::DockWidgetArea`, `floating`, `title`; user windows only); `scrolledBackTo` (`optional<int>`, none while following), `grid` (`QSize` columns by rows of the upper pane), `scrollBar`, `timeStamps` (consoles); `styleSheet` (a command line's, as `setCmdLineStyleSheet()` gave it; Mudlet/Mudlet#13045) |
 | `signal scriptWindowsChanged(const QString& profile, const QStringList& names)` | 1042 | From the event loop, once a turn, sorted: windows made, deleted (gone from the list), moved, resized, shown, hidden, reparented, restacked, recoloured, refonted, scrolled, or a label whose content changed |
 | `std::optional<LabelContent> labelContent(const QString& name) const` | 734 | None for a name that is not a label's |
 | `struct LabelContent` | 692 | `text` (Qt rich text, links styled by `setLinkStyle()`; empty while an image or movie shows); `image` (file path), `svg`, `svgTint`, `svgRotation`, `svgShearX`, `svgShearY`; `movie` (path), `moviePaused`, `movieFrame` (-1 while playing), `movieSpeed` (percent), `movieSize`; `toolTip`, `toolTipDuration` (s); `cursor`, `customCursor`, `customCursorHotSpot`; `clickThrough`; `accessibleName`, `accessibleButton`; `styleSheet` (the label's own, which Mudlet does not interpret) |
@@ -36,7 +36,7 @@ these calls' signals.
 | `struct WindowPointerEvent` | 772 | `type` (`press`, `release`, `doubleClick`, `move`, `enter`, `leave`, `wheel`), `position` (`QPointF`), `button`, `buttons`, `modifiers`, `angleDelta` |
 | `windowCommandLineText()`, `setWindowCommandLineText()`, `submitWindowCommandLine()`; signal `windowCommandLineTextChanged(profile, commandLines)` | 374-382, 1005 | Command lines from `createCommandLine()` and a console's `enableCommandLine()` |
 | `bool setMainWindowSize(const QSize& pixels)`, `QSize mainConsoleGrid() const`, `QRect mainConsoleTextRect() const`; signal `mainConsoleAreaChanged(profile, grid, textRect)` | 547-551, 1034 | The main window's area in pixels, which the borders (`setBorderTop()` and the rest) take from; the console's grid and where its text goes. `setScreenSize()` (columns, rows) is the other way to size it; the later of the two holds. Once the profile has the main window's size, the engine gives the console's columns and rows to `setGameScreenSize()` instead, which tells the game them and resizes nothing |
-| `QColor mainBorderColor() const`; signal `mainBorderColorChanged(profile, color)` (carried) | - | The colour `setBorderColor()` gives the borders around the console, which the desktop paints its main frame in: black until a script sets one |
+| `QColor mainBorderColor() const`; signal `mainBorderColorChanged(profile, color)` (Mudlet/Mudlet#13045) | - | The colour `setBorderColor()` gives the borders around the console, which the desktop paints its main frame in: black until a script sets one |
 
 A Geyser gauge, button or container is not a window: a gauge is its `<name>_back`, `<name>_front` and `<name>_text`
 labels (`GeyserGauge.lua`), a button its labels.
@@ -97,7 +97,7 @@ green.
 
 | Message | Fields | From |
 |---|---|---|
-| `windows` | `full`?, `windows`: `name`, `kind`, `parent`, `parentKind`?, `x`, `y`, `w`, `h`, `visible`, `shown`, `stack`, `bg`?, `fontFamily`?, `fontSize`?, `inDock`, `autoDock`?, `dockArea`?, `dockFloating`?, `dockTitle`?, `scrolledBackTo`?, `columns`?, `rows`?, `scrollBar`?, `timeStamps`?, `tabs`?, `tabTitles`?, `tabCurrent`?, `styleSheet`?; `removed`?: `name`, `kind` | `scriptWindows()` at `profileLoaded` and on attach (`full` true: replaces all), then the entries `scriptWindowsChanged` names. A window is keyed by name and kind. `kind` is upstream's enum name. `tabs`, `tabTitles` and `tabCurrent` are an MXP frame's tab header, its `frameTabs` (gap 5, carried) |
+| `windows` | `full`?, `windows`: `name`, `kind`, `parent`, `parentKind`?, `x`, `y`, `w`, `h`, `visible`, `shown`, `stack`, `bg`?, `fontFamily`?, `fontSize`?, `inDock`, `autoDock`?, `dockArea`?, `dockFloating`?, `dockTitle`?, `scrolledBackTo`?, `columns`?, `rows`?, `scrollBar`?, `timeStamps`?, `tabs`?, `tabTitles`?, `tabCurrent`?, `styleSheet`?; `removed`?: `name`, `kind` | `scriptWindows()` at `profileLoaded` and on attach (`full` true: replaces all), then the entries `scriptWindowsChanged` names. A window is keyed by name and kind. `kind` is upstream's enum name. `tabs`, `tabTitles` and `tabCurrent` are an MXP frame's tab header, its `frameTabs` (gap 5, Mudlet/Mudlet#12965) |
 | `label` | `name`, `text`, `image`, `svg`, `svgTint`?, `svgRotation`?, `svgShearX`?, `svgShearY`?, `movie`, `moviePaused`, `movieFrame`, `movieSpeed`, `movieW`?, `movieH`?, `toolTip`, `clickThrough`, `accessibleName`, `accessibleButton`, `styleSheet` | `labelContent()` for each label in a `windows` message whose content differs from what was last sent. The cursor fields are left out: a touch screen has no pointer to shape |
 | `textBox` | `name`, `text`, `readOnly`, `placeholder`, `styleSheet`, `tabMovesFocus`, `typed` | `textBoxContent()` (gap 4, carried) for each text box in a `windows` message whose content differs from what was last sent; not the player's own typing, kept as Mudlet keeps it; `typed`, the `setTextBoxText` for it the bridge has had from this UI |
 | `windowText` | `window`, `lineCount`, `first`, `lines`: `text`, `runs`, `prompt`, `wrapped`; `re`? | `windowLines(window, -300, 300)` for each window `windowTextChanged` names, and for every console on attach; older rows answer `getWindowText` |
@@ -123,8 +123,8 @@ image by path and size while the profile runs.
 | `pointer` | `window`, `type`, `x`, `y`, `button`?, `buttons`?, `modifiers`?, `wheelY`? | `pointer()`. `type` is upstream's enum name; `button` and `buttons` use Qt's values (1 left, 2 right, 4 middle) |
 | `sendWindowCommandLine` | `name`, `text` | `setWindowCommandLineText()`, then `submitWindowCommandLine()` |
 | `setTextBoxText` | `name`, `text` | `setTextBoxText()` (gap 4, carried): what the player typed; a refusal is `error`, then the box's `textBox` |
-| `selectFrameTab` | `name` | `selectFrameTab()` (gap 5, carried): the player's tap on an MXP frame's tab, by the page's frame name; a refusal is `error` |
-| `followLabelLink` | `label`, `href`, `id`? | `followLabelLink()` (gap 1, carried): the player's tap on a link in a label's text, followed as Mudlet's click does; a web link the app opens itself, and the engine refuses; a refusal is `error` |
+| `selectFrameTab` | `name` | `selectFrameTab()` (gap 5, Mudlet/Mudlet#12965): the player's tap on an MXP frame's tab, by the page's frame name; a refusal is `error` |
+| `followLabelLink` | `label`, `href`, `id`? | `followLabelLink()` (gap 1, Mudlet/Mudlet#13045): the player's tap on a link in a label's text, followed as Mudlet's click does; a web link the app opens itself, and the engine refuses; a refusal is `error` |
 | `getImage` | `path`, `w`?, `h`?, `frame`?, `id`? | Reads the file, or `QIcon(path)` at that size, or that frame of a movie (`QMovie`), answered by `image` |
 | `pressButton` | `id` | `pressButton()`; a refusal is `error` |
 | `activateCommand` | `id` | `activateAddonCommand()`; a refusal is `error` |
@@ -438,7 +438,8 @@ thread sees the attach stays counted, as the engine counts it. A refusal's `text
 
 Once labels draw, gauges draw: they are three labels. F3 adds their meaning: the app finds sibling labels
 `<name>_back`, `<name>_front` and `<name>_text` and treats them as one gauge, with the value
-`Geyser.Gauge:setValue()` gives the back label (gap 2, carried), and else the one read from the front label's width
+`Geyser.Gauge:setValue()` gives the back label (gap 2, Mudlet/Mudlet#13045),
+and else the one read from the front label's width
 against the back label's, as for a gauge drawn by a Mudlet without the patch or by hand.
 
 ### Button bars and commands
@@ -616,8 +617,8 @@ Each prompt is ready to paste into a Claude Code session on a checkout of Mudlet
 > itself has no `QLabel` to emit `linkActivated`, so a label link (`send:`, `prompt:`, Lua) does nothing on the
 > Android client and any other headless frontend.
 
-Interim: replaced. The app carries this as `scripts/mudlet-patches/0014-headless-label-links.patch` until Mudlet
-merges it, in `THeadlessSessionLinks.cpp`, where the other links are followed, and with the scheme handling moved to
+Interim: replaced. Mudlet merged this as Mudlet/Mudlet#13045,
+in `THeadlessSessionLinks.cpp`, where the other links are followed, and with the scheme handling moved to
 `TLabelModel::followLink()`. The engine takes the player's tap as `followLabelLink` (`protocol.md`, "Labels"),
 but for a web link: the app opens that itself, with an intent, as the engine, a service, has no activity to start a
 browser from. Nor does a web link take the visited style: the engine is not sent a link it does not open, and the
@@ -641,8 +642,8 @@ label's text has, as Qt reads it, so the app reads hrefs as Qt does (the "Text" 
 > a Geyser gauge is three labels, so screen readers on the desktop and on Android cannot tell its value; this gives
 > the gauge's value to both.
 
-Interim: replaced. The app carries this as `scripts/mudlet-patches/0006-headless-label-accessible-value.patch` until
-Mudlet merges it; the engine sends it as the `label`'s `value`, `valueMin` and `valueMax` (`protocol.md`, "Labels").
+Interim: replaced. Mudlet merged this as Mudlet/Mudlet#13045;
+the engine sends it as the `label`'s `value`, `valueMin` and `valueMax` (`protocol.md`, "Labels").
 `Geyser.Gauge:setValue()` and `setGauge()` set it on the gauge's back label, and clear it for a reading they cannot
 give. The app still finds a gauge by the `_back`, `_front` and `_text` names, and reads the front label's width only
 for a gauge whose back label has no value. The patch leaves out the `_text` label's text as the accessible description,
@@ -680,7 +681,7 @@ Done: Mudlet/Mudlet#12964 has it; the engine sends it as the `textBox` frame and
 > still needs a window" can drop its tab header item. Tests with an MXP `<FRAME>` and its pages. PR title:
 > "Headless: MXP frame tabs". PR text: an app shows only the front page of a tabbed frame today.
 
-Interim: replaced. The app carries this as `scripts/mudlet-patches/0008-headless-frame-tabs.patch` until Mudlet
-merges it, with the page named rather than numbered: `frameTabs` on the header frame's `ScriptWindow` and `bool
+Interim: replaced. Mudlet merged this as Mudlet/Mudlet#12965,
+with the page named rather than numbered: `frameTabs` on the header frame's `ScriptWindow` and `bool
 selectFrameTab(const QString& page)`. The engine sends it as `tabs`, `tabTitles` and `tabCurrent` in `windows` and
 takes the player's tap as `selectFrameTab` (`protocol.md`, "Script windows").

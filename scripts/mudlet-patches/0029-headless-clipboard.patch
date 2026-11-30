@@ -17,10 +17,10 @@ with, an empty clipboard when no app answers, and a script's write reaches the a
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
 Upstream: not opened yet
 diff --git a/docs/headless.md b/docs/headless.md
-index 4e06a95..656581e 100644
+index e14161d..cce2d1f 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1564,6 +1564,12 @@ browser refuses. Nothing in Mudlet calls them yet, and no Lua function changes:
+@@ -1648,6 +1648,12 @@ browser refuses. Nothing in Mudlet calls them yet, and no Lua function changes:
  and `getClipboardText()` still answer at once. With no window the pickers answer none, and the
  clipboard is the system's while there is a `QGuiApplication`, else text the frontend keeps.
  
@@ -34,7 +34,7 @@ index 4e06a95..656581e 100644
  
  These still block the application's thread or run a nested event loop:
 diff --git a/src/TAppFrontend.h b/src/TAppFrontend.h
-index 55f318a..6eb900d 100644
+index 142f02b..df7dc72 100644
 --- a/src/TAppFrontend.h
 +++ b/src/TAppFrontend.h
 @@ -123,6 +123,8 @@ public:
@@ -47,7 +47,7 @@ index 55f318a..6eb900d 100644
  
      // Surfaces a command can be placed on. A client with different chrome maps
 diff --git a/src/TLuaInterpreterUI.cpp b/src/TLuaInterpreterUI.cpp
-index ebff892..9ea917d 100644
+index 51a6f80..e85e412 100644
 --- a/src/TLuaInterpreterUI.cpp
 +++ b/src/TLuaInterpreterUI.cpp
 @@ -30,7 +30,6 @@
@@ -58,7 +58,7 @@ index ebff892..9ea917d 100644
  #include <QGuiApplication>
  
  #include <iterator>
-@@ -1539,8 +1538,7 @@ int TLuaInterpreter::getBorderColor(lua_State* L)
+@@ -1534,8 +1533,7 @@ int TLuaInterpreter::getBorderColor(lua_State* L)
  // Documentation: https://wiki.mudlet.org/w/Manual:Lua_Functions#getClipboardText
  int TLuaInterpreter::getClipboardText(lua_State* L)
  {
@@ -68,7 +68,7 @@ index ebff892..9ea917d 100644
      return 1;
  }
  
-@@ -3409,8 +3407,7 @@ int TLuaInterpreter::setButtonStyleSheet(lua_State* L)
+@@ -3502,8 +3500,7 @@ int TLuaInterpreter::setButtonStyleSheet(lua_State* L)
  // Documentation: https://wiki.mudlet.org/w/Manual:Lua_Functions#setClipboardText
  int TLuaInterpreter::setClipboardText(lua_State* L)
  {
@@ -126,7 +126,7 @@ index 7caaf53..bb0ff27 100644
  {
      // Function-local, so it exists before any static initialiser can ask for it
 diff --git a/src/TNullAppFrontend.h b/src/TNullAppFrontend.h
-index 7c5630c..11f55f1 100644
+index 0020435..2ea2684 100644
 --- a/src/TNullAppFrontend.h
 +++ b/src/TNullAppFrontend.h
 @@ -91,9 +91,13 @@ public:
@@ -154,11 +154,11 @@ index 7c5630c..11f55f1 100644
      // A pointer, as the main window keeps it, so a profile opened again under the name is not in front
      QPointer<Host> mpActiveHost;
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 9a3263a..950ecbb 100644
+index d0be86b..64474ed 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -421,6 +421,13 @@ bool THeadlessSession::setDictionaryFolder(const QString& folder)
-     return MudletApp::setAppDictionaryFolder(folder);
+@@ -433,6 +433,13 @@ void THeadlessSession::setMaxConsoleBufferSize(const int lines)
+     TBuffer::setPlatformMaxBufferSize(lines);
  }
  
 +void THeadlessSession::setClipboard(std::function<QString()> read, std::function<void(const QString&)> write)
@@ -172,13 +172,13 @@ index 9a3263a..950ecbb 100644
  : QObject(parent)
  {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index b93153b..cf8e90b 100644
+index 60a5473..dfbe102 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -157,6 +157,11 @@ public:
-     // of Mudlet's bundled ones by every dictionary opened afterwards. Refused (false) for a :/ or assets:/ path, which
-     // Hunspell cannot read; empty forgets it.
-     static bool setDictionaryFolder(const QString& folder);
+@@ -189,6 +189,11 @@ public:
+     // the estimate from the machine's memory, for a platform that stops a process long before that is used up
+     // (Android). Below 100 it is 100; 0 or less goes back to the estimate.
+     static void setMaxConsoleBufferSize(int lines);
 +    // The device's clipboard as the app reaches it, for a platform where this process may not use the system's (on
 +    // Android only the app in front may read it): getClipboardText() in every session answers what read returns, and
 +    // setClipboardText() hands its text to write, each called during the script's call, so neither may call a
@@ -188,10 +188,10 @@ index b93153b..cf8e90b 100644
      // Names mudlet_core's own Qt resources (":/" images, translations and fonts), so a program linking it statically
      // keeps them; Qt registers them before main() runs
 diff --git a/src/mudlet.cpp b/src/mudlet.cpp
-index 668078d..5d1cb2b 100644
+index 3f18496..57be18d 100644
 --- a/src/mudlet.cpp
 +++ b/src/mudlet.cpp
-@@ -4574,6 +4574,11 @@ void mudlet::clipboardTextAsync(QObject* context, std::function<void(const std::
+@@ -4627,6 +4627,11 @@ void mudlet::clipboardTextAsync(QObject* context, std::function<void(const std::
      });
  }
  
@@ -204,10 +204,10 @@ index 668078d..5d1cb2b 100644
  {
      QGuiApplication::clipboard()->setText(text);
 diff --git a/src/mudlet.h b/src/mudlet.h
-index 61f4e12..9eb5d67 100644
+index 918a973..38d5b95 100644
 --- a/src/mudlet.h
 +++ b/src/mudlet.h
-@@ -224,6 +224,7 @@ public:
+@@ -237,6 +237,7 @@ public:
      void getOpenFileNameAsync(const QString& title, const QString& location, QObject* context, std::function<void(const std::optional<QString>&)> done) override;
      void getExistingDirectoryAsync(const QString& title, const QString& location, QObject* context, std::function<void(const std::optional<QString>&)> done) override;
      void clipboardTextAsync(QObject* context, std::function<void(const std::optional<QString>&)> done) override;

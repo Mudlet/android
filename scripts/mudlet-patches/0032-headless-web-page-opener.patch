@@ -16,10 +16,10 @@ there.
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
 Upstream: not opened yet
 diff --git a/docs/headless.md b/docs/headless.md
-index 3058402..1ecb06e 100644
+index 0f93b0f..c2e9bba 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1578,6 +1578,11 @@ script's title and the folder the dialog would open at, and returns the path cho
+@@ -1661,6 +1661,11 @@ script's title and the folder the dialog would open at, and returns the path cho
  string for a cancel. The script waits in its call, as for the desktop's modal dialog; the function
  may run the event loop meanwhile, as that dialog does, so game text, timers and other scripts go on.
  
@@ -54,7 +54,7 @@ index 14e46b1..db01b11 100644
  {
      TEvent event{};
 diff --git a/src/TNullAppFrontend.h b/src/TNullAppFrontend.h
-index 80d6faa..5a094db 100644
+index 88bcb80..5fdb00f 100644
 --- a/src/TNullAppFrontend.h
 +++ b/src/TNullAppFrontend.h
 @@ -32,6 +32,8 @@
@@ -85,10 +85,10 @@ index 80d6faa..5a094db 100644
      // A pointer, as the main window keeps it, so a profile opened again under the name is not in front
      QPointer<Host> mpActiveHost;
 diff --git a/src/headless/THeadlessSession.cpp b/src/headless/THeadlessSession.cpp
-index 5acfb35..7ed2e77 100644
+index e5e677c..5234b4b 100644
 --- a/src/headless/THeadlessSession.cpp
 +++ b/src/headless/THeadlessSession.cpp
-@@ -435,6 +435,13 @@ void THeadlessSession::setFilePicker(std::function<QString(bool folder, const QS
+@@ -447,6 +447,13 @@ void THeadlessSession::setFilePicker(std::function<QString(bool folder, const QS
      }
  }
  
@@ -103,7 +103,7 @@ index 5acfb35..7ed2e77 100644
  : QObject(parent)
  {
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index be7ac8b..d3d93eb 100644
+index 1eb7a50..6b6cef4 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
 @@ -54,6 +54,7 @@ class HostManager;
@@ -114,7 +114,7 @@ index be7ac8b..d3d93eb 100644
  class TBuffer;
  class TConsoleModel;
  class TLineFormat;
-@@ -168,6 +169,11 @@ public:
+@@ -200,6 +201,11 @@ public:
      // desktop's modal dialog; it may run the event loop while the player chooses. Empty, invokeFileDialog() answers
      // an empty string at once.
      static void setFilePicker(std::function<QString(bool folder, const QString& title, const QString& location)> pick);

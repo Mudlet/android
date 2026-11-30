@@ -24,11 +24,11 @@ Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet 
 Upstream: not opened yet
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 02d59e0..81e1a43 100644
+index dc49b56..d558d5e 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1731,6 +1731,45 @@ string. What it took is kept with the profile and written with its next save, as
- are. Both call Mudlet's own functions, so a script that has put its own `getConfig` or `setConfig` in
+@@ -1879,6 +1879,45 @@ string. What it took is kept as a script's change to that key is: most with the
+ and a few, such as the app-wide `showTabConnectionIndicators`, elsewhere. Both call Mudlet's own functions, so a script that has put its own `getConfig` or `setConfig` in
  the globals changes nothing. They are false, reading or changing nothing, where `runLua()` is refused.
  
 +## Embedding it: triggers, aliases and scripts
@@ -74,10 +74,10 @@ index 02d59e0..81e1a43 100644
  
  `addonCommands()` lists the commands the session's profile's scripts added with `addCommand()`, which
 diff --git a/src/ScriptUnit.h b/src/ScriptUnit.h
-index 565b92d..946595a 100644
+index 7049dd9..670f9a7 100644
 --- a/src/ScriptUnit.h
 +++ b/src/ScriptUnit.h
-@@ -78,6 +78,7 @@ public:
+@@ -81,6 +81,7 @@ public:
          --mProcessingDepth;
          Q_ASSERT(mProcessingDepth >= 0);
      }
@@ -98,10 +98,10 @@ index 14e0af6..319e23b 100644
      THeadlessSessionWindows.cpp
      THeadlessSessionWindowText.cpp
 diff --git a/src/headless/THeadlessSession.h b/src/headless/THeadlessSession.h
-index 03ea83c..879d151 100644
+index b19637b..afed0fb 100644
 --- a/src/headless/THeadlessSession.h
 +++ b/src/headless/THeadlessSession.h
-@@ -847,6 +847,53 @@ public:
+@@ -979,6 +979,53 @@ public:
      // The environments the map gives a colour of its own, by number, as the GUI's room colour dialog lists them; none with no profile
      // open. A getter, so it may be called from any handler.
      QList<MapEnv> mapEnvs() const;
@@ -155,7 +155,7 @@ index 03ea83c..879d151 100644
      // A window the profile's scripts made, or the console of an MXP frame the game opened, as the GUI would show
      // it, for the app to draw: Mudlet draws none of them. A Geyser gauge, button or container is the labels and
      // windows it is made of. An MXP frame is a mini console in all but who made it: the same text, links, scroll
-@@ -1511,6 +1558,8 @@ private:
+@@ -1674,6 +1721,8 @@ private:
      TNullMapView* drawnMap(MapTarget map);
      // The room an edit of the map acts on; null, with errorString() saying why, where the edits are refused for it
      TRoom* editableRoom(int roomId);

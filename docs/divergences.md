@@ -29,7 +29,7 @@ difference: no Lua function reads the name, here, on the desktop or on the web.
 The game screen shows the profile's map with no script mapper, behind the text or in front of it. Once shown, scripts
 see the map as open (`Host::mapOpen()`), as after the player opens the desktop's mapper, so a mapper script's
 `centerview()` moves the player on it; they hear no `sysMapAreaChanged` or `sysMapWindowMousePressEvent` from it, as
-they did not make it (`0001-headless-app-map.patch`; `docs/architecture.md`, "The map behind the text"). The desktop's
+they did not make it (Mudlet/Mudlet#13044; `docs/architecture.md`, "The map behind the text"). The desktop's
 main window always offers its mapper; a phone has no room for that window beside the console, and a player should not
 need a script to see the map.
 On an expanded screen the map stands beside the console, as the desktop's dock does, unless the player turns "Map beside
@@ -76,7 +76,7 @@ map and beside a script's (above, "A script's small mapper"),
 not part of the map's picture: in the app's font at Android's font scale, wrapped to the map's width, with a line
 break at a part's end trimmed and a part of nothing but space left out, at most two fifths of the map's height, and
 not shown on the map behind the text. The parts, their order, colours, bold and italic and the box's colour are the
-desktop's, and scripts see no difference (`0016-headless-map-info.patch`; `docs/architecture.md`, "The map info"). The
+desktop's, and scripts see no difference (Mudlet/Mudlet#13044; `docs/architecture.md`, "The map info"). The
 desktop paints the box into the map in the profile's display font. Painted into a picture on a phone it cannot be
 read by TalkBack, does not follow the player's font size, and moves and scales with the picture under a finger until
 the engine's next frame.
@@ -84,7 +84,7 @@ the engine's next frame.
 ## The Map settings page
 
 A game's Map page has the desktop's Mapper tab sizes, room borders, large area exit arrows and player room marker, and
-the Mapper colors tab's colours, through `getConfig()` keys (`0038-headless-map-settings.patch`). A colour is picked as
+the Mapper colors tab's colours, through `getConfig()` keys (Mudlet/Mudlet#13043). A colour is picked as
 `#rrggbb` and keeps the alpha the profile had for it, so the grid stays faint; the desktop can pick an alpha too. Left
 out: "Draw rooms on upper and lower levels", which Mudlet keeps for every profile in `Mudlet.ini`, not with the
 profile; "Show the default area", which Mudlet does not save and no area list in the app reads; the symbol font, which
@@ -253,10 +253,10 @@ windows").
 
 What the editor saves reaches a game that is open, and the game stays open. Its next connection logs in with the
 character name saved, and the password stored or forgotten there (`THeadlessSession::setLogin()` and `setPassword()`,
-carried in `0018-headless-login-change.patch`; `docs/architecture.md`, "Profiles in the app"). The connections after
+from Mudlet/Mudlet#13043; `docs/architecture.md`, "Profiles in the app"). The connections after
 the one that is open, Mudlet's automatic reconnect and Lua's `reconnect()` among them, go to the server saved, over
 TLS or not as saved, and whether Mudlet reconnects by itself follows the switch (`setAddress()` and
-`setAutoReconnect()`, carried in `0019-headless-connection-change.patch`). On the desktop the connection dialog's
+`setAutoReconnect()`, from Mudlet/Mudlet#13043). On the desktop the connection dialog's
 boxes write the profile's files and never reach an open profile, which logs in with what it loaded, and reconnects to
 where it last connected, until it is closed and opened again (`dlgConnectionProfiles::loadProfile()`); only its
 preferences change the TLS choice of a profile that runs. A phone's player reconnects far more often than a
@@ -371,7 +371,7 @@ reach whatever server it named, or log in to one of the player's games with its 
   Android's minimum touch target.
 - A web link in a label's text is opened by the app, with an intent, and never takes the label's visited style
   (`docs/protocol.md`, "Labels"). The engine, a service, has no activity to open a browser from, so it is not sent the
-  link: the carried patch marks a link visited only as it follows it, and marking a web link alone would take a call
+  link: Mudlet/Mudlet#13045 marks a link visited only as it follows it, and marking a web link alone would take a call
   of its own in the patch and a way to ask for it in the protocol, for a colour.
 - A `prompt:` link in a label is refused while the game hides input (`docs/protocol.md`, "Labels"); the desktop puts
   its text in the password box. The app's input line takes no text from the engine in that mode, so following the link
@@ -382,6 +382,7 @@ reach whatever server it named, or log in to one of the player's games with its 
   the tag's `<`: the desktop draws those as links but does not make them clickable (`docs/protocol.md`, "Labels"). A
   link the player sees and cannot follow is a fault, not a choice a script makes, unless the script made the label
   click-through: its links are then not followed, as on the desktop (`docs/phase-f.md`, "Labels").
+  `0014-headless-label-links.patch` has the engine follow them, which Mudlet/Mudlet#13045 refuses as the desktop does.
 - No length in the style sheet of a label, a text box, a bar or a button is longer than 4096 of its pixels, where the
   desktop draws one of any size (`docs/phase-f.md`, "Labels"). 4096 pixels are past the side of any screen the app draws
   on, while a length of dozens of digits is infinite once it is multiplied into a screen's pixels, and Compose and

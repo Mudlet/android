@@ -242,7 +242,7 @@ page whose changes apply at once. `SettingsCatalogue.kt` lists every setting wit
   engine's `sounds` message keeps each open game's page in step ([`protocol.md`](protocol.md)), and "New games" has
   no Sound page (`SettingsCategory.sharedByGames`).
 - The Logging page holds desktop Mudlet's "Log options" (`logInHTML`, `logTimestamps`, `logFileNameFormat`,
-  `logFileName`, by `0028-headless-log-settings.patch`): HTML or plain text, timestamps, and how a new log is named,
+  `logFileName`, by Mudlet/Mudlet#13043): HTML or plain text, timestamps, and how a new log is named,
   by its date and time, its day or month, or a name the player gives, whose field shows only for a named file, as
   on the desktop, with the extension HTML gives it after it. A name with a folder separator, which Mudlet refuses,
   says so under the field and is not sent (`LogNaming.kt`). The folder logs go in is not among them
@@ -341,7 +341,7 @@ the button and the copy against the fake engine, and `replay_recording` in the h
 Desktop Mudlet's replay button is "Play a replay" on the game sheet's card, under the recording switch, while no replay
 plays (`ReplayPlayback.kt`). It opens Android's file picker, which needs no storage permission, copies the document
 chosen into the cache (`ReplayFiles`), as the engine can read no `content:` URI, and sends `playReplay` with the copy's
-path; the engine plays it with `THeadlessSession::playReplay()` (`0037-headless-play-replay.patch`), as the desktop's
+path; the engine plays it with `THeadlessSession::playReplay()` (Mudlet/Mudlet#13045), as the desktop's
 button does, so the game's text says it is loading and when it is over. A refusal, as for a file that is not a replay,
 shows in a snackbar. Desktop's replay toolbar is a bar under the input line while the engine's `replay` says one plays,
 whether the player or a script began it: its speed, which TalkBack reads as it changes, and pause or resume, slower,
@@ -923,7 +923,7 @@ The game screen draws `map` in the mapper window (`ui/game/ScriptMap.kt`, fitted
 ### The map info
 The desktop paints the map info box into the map: the room's name, number and area from the built-in `Short`
 contributor, more from `Full`, and whatever a script adds with `registerMapInfo()`. The engine leaves it out of the
-pictures it sends (`0016-headless-map-info.patch`) and sends its parts as `info` in `map` and `appMap`
+pictures it sends (Mudlet/Mudlet#13044) and sends its parts as `info` in `map` and `appMap`
 (`docs/protocol.md`, "The map info"); `MapInfoBox` (`ui/game/MapInfoBox.kt`) shows them at the top of the map
 (`MapView`), or in a script's map's panel, under its buttons:
 - Each part keeps the colour, bold and italic the engine gives it, over the box's own colour, so a script's colours
@@ -1083,7 +1083,7 @@ script's small mapper would be (`AppMapCorner` in `ui/game/AppMap.kt`):
   Between the map and the panel's controls, which show only on request, it reads the button that shows them.
 
 ### Downloading the map
-A game can offer its map, as GMCP's `Client.Map` (docs/protocol.md, "Downloading the map"; a carried Mudlet patch),
+A game can offer its map, as GMCP's `Client.Map` (docs/protocol.md, "Downloading the map"; Mudlet/Mudlet#13044),
 which the desktop's mapper turns into a "Download from game" button. The app's map has it (`AppMapClient.download`,
 drawn by `ui/game/AppMap.kt`):
 - With no map drawn, the map in front says so in its middle, with a button "Download the map from <host>". It scrolls
@@ -1378,27 +1378,32 @@ defines. What the app needs of that API and Mudlet does not have yet is carried 
 checkout, skips one already in it and stops the build at one that no longer applies; it takes an earlier run's off
 first, as a later patch may change the lines an earlier one is checked against. The app's engine
 compiles against the checkout's headers too, so a checkout built elsewhere, as CI's libmudlet build from its cache,
-is patched before `build-apk.sh` all the same (`.github/actions/libmudlet`). Today there
-are fourteen: the app's own map and the room search (see "The map behind the text"), downloading the map the game
-offers (see "Downloading the map"),
-a label's accessible value, which Geyser's gauges set and screen readers read as a progress bar's, several
+is patched before `build-apk.sh` all the same (`.github/actions/libmudlet`). Of what the list below names, Mudlet
+has merged those given with a Mudlet/Mudlet pull request; the app carries the rest. They
+are: the app's own map and the room search (see "The map behind the text"), downloading the map the game
+offers (see "Downloading the map"; both Mudlet/Mudlet#13044),
+a label's accessible value, which Geyser's gauges set and screen readers read as a progress bar's
+(Mudlet/Mudlet#13045), several
 headless sessions sharing one pool of profiles, each with one profile (`0007-headless-shared-pool.patch`; see
 [`multi-profile.md`](multi-profile.md)), and an MXP frame's tab header, its pages' titles and the one in front
-(`frameTabs`), with the player's tap on a tab (`selectFrameTab()`), moving a map by touch with what each frame
-laid out (`0010-headless-map-moves.patch`; see "Moving a map" in [`protocol.md`](protocol.md)), a profile's settings
-as `getConfig()` and `setConfig()` have them (`settings()`, `setSettings()`; see "Settings"), a map's rooms:
+(`frameTabs`), with the player's tap on a tab (`selectFrameTab()`, Mudlet/Mudlet#12965),
+moving a map by touch with what each frame
+laid out (Mudlet/Mudlet#13044; see "Moving a map" in [`protocol.md`](protocol.md)), a profile's settings
+as `getConfig()` and `setConfig()` have them (`settings()`, `setSettings()`, Mudlet/Mudlet#13043;
+see "Settings"), a map's rooms:
 a room's details, a walk to it, its area's levels, another area or level shown, and the room search ranked best first
-with each room's distance (`0012-headless-map-rooms.patch`), editing the map: a room's details, exits and place,
+with each room's distance (Mudlet/Mudlet#13044), editing the map: a room's details, exits and place,
 a room added beside another or deleted, the player placed, an area renamed and the environments' colours listed
-(`0013-headless-map-edits.patch`), following a link in a label as the GUI's click does (`followLabelLink()`,
+(Mudlet/Mudlet#13044), following a link in a label as the GUI's click does (`followLabelLink()`,
+Mudlet/Mudlet#13045, and one the GUI's label shows but takes no click on,
 `0014-headless-label-links.patch`), the triggers, aliases and scripts listed, added, saved, switched on or off,
 moved and deleted as the desktop's script editor does (`0015-headless-script-items.patch`; see "Editing triggers,
 aliases and scripts" in [`protocol.md`](protocol.md)), the map info box as its parts, left out of the map's
-picture (`0016-headless-map-info.patch`; see "The map info"), Lua compiled without being run, for an editor to
+picture (Mudlet/Mudlet#13044; see "The map info"), Lua compiled without being run, for an editor to
 say what is wrong with it (`checkLua()`, `0017-headless-check-lua.patch`), a running profile's login and password
-changed for its next connection (`setLogin()`, `setPassword()`, `0018-headless-login-change.patch`), its server,
+changed for its next connection (`setLogin()`, `setPassword()`, Mudlet/Mudlet#13043), its server,
 TLS choice and automatic reconnect changed for the connections after the one that is open (`setAddress()`,
-`setAutoReconnect()`, `0019-headless-connection-change.patch`), and the timers,
+`setAutoReconnect()`, Mudlet/Mudlet#13043), and the timers,
 keys and buttons edited as the triggers are, with what each item's row shows under its name
 (`0020-headless-script-items-more.patch`), the error console's entries, each with the item that raised it
 (`0023-headless-error-console-entries.patch`), the certificate a secure connection was refused for
@@ -1406,44 +1411,44 @@ keys and buttons edited as the triggers are, with what each item's row shows und
 again as they change, for a keyboard's key to go to the engine or to the input line (`keyBindings()`,
 `0025-headless-key-bindings.patch`; see "Key bindings" in [`protocol.md`](protocol.md)),
 and the map loaded from and saved to a file as the desktop's Map settings do (`loadMapFile()`, `saveMapFile()`,
-`0026-headless-map-files.patch`; see "Map files" in [`protocol.md`](protocol.md)).
+Mudlet/Mudlet#13044; see "Map files" in [`protocol.md`](protocol.md)).
 It carries too the items searched as the desktop editor's search box does (`searchScriptItems()`,
 `0027-headless-script-search.patch`).
 And the log options `getConfig()` and `setConfig()` lacked: timestamps, how a log is named and its name
-(`0028-headless-log-settings.patch`).
+(Mudlet/Mudlet#13043).
 And a script's clipboard, read and written by the app rather than the engine's process (`THeadlessSession::setClipboard()`,
 `0029-headless-clipboard.patch`; see "A script and the clipboard" in [`divergences.md`](divergences.md)).
 And the file a script asks for, chosen in the app (`THeadlessSession::setFilePicker()`, `0030-headless-file-picker.patch`;
 see "A script asks for a file" in [`divergences.md`](divergences.md)).
-And the map emptied as the desktop's Map settings' "Delete map" does (`deleteMap()`, `0031-headless-delete-map.patch`).
+And the map emptied as the desktop's Map settings' "Delete map" does (`deleteMap()`, Mudlet/Mudlet#13044).
 And a script's web page, opened by the app with its answer the script's (`THeadlessSession::setWebPageOpener()`,
 `0032-headless-web-page-opener.patch`; see "A script opens a web page" in [`divergences.md`](divergences.md)).
 And what scripts speak, said by TalkBack while the app asks for it (`THeadlessSession::setScriptSpeech()`,
 `0049-headless-script-speech.patch`; see "Scripts' speech" below and "Scripts' speech and TalkBack" in
 [`divergences.md`](divergences.md)).
 And the profile's console buffer size given to a main console with no window, and read and changed by `getConfig()` and
-`setConfig()` (`consoleBufferSize`, `useMaxConsoleBufferSize`, `0033-headless-console-buffer-size.patch`).
+`setConfig()` (`consoleBufferSize`, `useMaxConsoleBufferSize`, Mudlet/Mudlet#13043).
 And the most lines a console keeps, named by the app from the device in place of Mudlet's estimate from the machine's
-memory (`THeadlessSession::setMaxConsoleBufferSize()`, `0041-headless-max-console-buffer-size.patch`; see "The most
+memory (`THeadlessSession::setMaxConsoleBufferSize()`, Mudlet/Mudlet#13043; see "The most
 lines a game keeps comes from the phone" in [`divergences.md`](divergences.md)).
 And the name the game is told the app goes by, `Mudlet-Android`, in capitals in TTYPE and NEW-ENVIRON as the desktop's
 (`THeadlessSession::setClientName()`, `0053-client-name.patch`; see "The name the game is told" in
 [`divergences.md`](divergences.md)).
 And the Lua variables, one table at a time, as the desktop editor's Variables view lists them (`variables()`,
 `0034-headless-variables.patch`; see "Reading the Lua variables" in [`protocol.md`](protocol.md)).
-And a replay file played as the GUI's replay button plays it (`playReplay()`, `0037-headless-play-replay.patch`).
+And a replay file played as the GUI's replay button plays it (`playReplay()`, Mudlet/Mudlet#13045).
 And the colour `setBorderColor()` gives the borders around the main console (`mainBorderColor()`,
-`0039-headless-border-color.patch`).
+Mudlet/Mudlet#13045).
 And which packages made each window and each of the main console's borders and style sheets, and whether each package
 declares an interface that fits a phone (`ScriptWindow::packages` and `mobile`, `profileLookPackages()`,
 `packageMobile()`, `0054-package-ui-owner.patch`; see "Packages' interfaces on a phone" above).
 And the style sheet `setCmdLineStyleSheet()` gives a command line (`ScriptWindow::styleSheet`,
-`0040-headless-command-line-style-sheet.patch`).
+Mudlet/Mudlet#13045).
 And a profile's SOCKS5 proxy as the desktop's Connection preferences hold it, with its password given for the run
-as the game's is (`proxy()`, `setProxy()`, `setProxyPassword()`, `0042-headless-proxy.patch`; see `getProxy` in
+as the game's is (`proxy()`, `setProxy()`, `setProxyPassword()`, Mudlet/Mudlet#13043; see `getProxy` in
 [`protocol.md`](protocol.md)).
 And the main window's size, or the console's columns and rows, given with the start, so a profile's scripts read it from
-their first line (`THeadlessSession::Options::mainWindowSize` and `screenSize`, `0043-headless-main-window-size-at-start.patch`).
+their first line (`THeadlessSession::Options::mainWindowSize` and `screenSize`, Mudlet/Mudlet#12992).
 And the starter UI's chat welcome printed again at its window's width when the window grows, while it is all the chat
 window holds (`BaseUI.fitDock()`, `0044-starter-ui-chat-welcome-refit.patch`).
 And the starter UI in a main window compact in width or height: only its bars along the top and a button for each
@@ -1476,7 +1481,7 @@ The engine has the Lua files read, and unpacked after an update, while no profil
 | THeadlessSession | Socket protocol |
 |---|---|
 | `lineShown`: each line once its triggers ran, gagged ones left out | `line`. The last one is held as the `tail` until the next line or text that does not continue it, so an `echo()` after `deleteLine()` or a command typed at a prompt (`continuesLine`) still lands on its end |
-| `linesUpdated` (carried, `0036-headless-line-updates.patch`): a line `lineShown` sent, named by its `lineIds` entry, that a script later changed where it stands or deleted | `lineUpdated` of the `line` the id went with, kept in the ring for a UI that attaches; the tail's own line is changed in the `tail` instead. |
+| `linesUpdated` (Mudlet/Mudlet#13045): a line `lineShown` sent, named by its `lineIds` entry, that a script later changed where it stands or deleted | `lineUpdated` of the `line` the id went with, kept in the ring for a UI that attaches; the tail's own line is changed in the `tail` instead. |
 | `localTextStyled`: `echo()`, Mudlet's messages, the command echo | `line` for each piece a line feed ends, `tail` for the rest. The line feed it repeats after `lineShown` ended its line is dropped, as `docs/headless.md` says |
 | `mainConsoleCleared` | `clear`. The ring is emptied, and a UI that attaches later is sent `clear` too |
 | `notificationRequested` (`showNotification()`) | `notify`, posted by the engine process |
@@ -1488,25 +1493,25 @@ The engine has the Lua files read, and unpacked after an update, while no profil
 | `commandLineTextRequested` (`printCmdLine()` and the like) | `commandLine` |
 | `scriptWindows()`, read at `profileLoaded`, then at each `scriptWindowsChanged` | `windows`, only the windows that changed and those `removed`; all of them, with `full`, to a UI that attaches. A close sends an empty list |
 | `windowLines()`, the last 300 rows, at `profileLoaded` and at each `windowTextChanged` | `windowText`; any rows on request with `getWindowText` |
-| `Options::mainWindowSize` at the start (carried) and `setMainWindowSize()`, then `mainConsoleGrid()`, `mainConsoleTextRect()` and `mainBorderColor()` at `profileLoaded` and at each `mainConsoleAreaChanged` and `mainBorderColorChanged` | `setMainWindowSize`, kept and given to each profile as it starts, before its first script, and again as it loads; on the control socket, only kept, for the profiles opened after it; `mainArea` |
+| `Options::mainWindowSize` at the start (Mudlet/Mudlet#12992) and `setMainWindowSize()`, then `mainConsoleGrid()`, `mainConsoleTextRect()` and `mainBorderColor()` at `profileLoaded` and at each `mainConsoleAreaChanged` and `mainBorderColorChanged` | `setMainWindowSize`, kept and given to each profile as it starts, before its first script, and again as it loads; on the control socket, only kept, for the profiles opened after it; `mainArea` |
 | `Options::screenSize` at the start while it has no main window's size, `setScreenSize()` until the profile has the main window's size, then `setGameScreenSize()`, at `profileLoaded`, at the start's end and at each change | `setScreenSize`, kept and given to each profile as it starts and again as it loads; on the control socket, only kept, for the profiles opened after it |
 | `setMainWindowDevice()` (carried patch 0047), as a profile begins loading, and while it runs once no profile of the pool is loading; `adaptiveLayout()` with `mainArea`'s other fields and at each `adaptiveLayoutChanged` | `setMainWindowDevice`, kept and given to each profile as it starts; on the control socket, only kept, for the profiles opened after it; `adaptive` in `mainArea` |
 | `setUserWindowGeometry()`, `closeUserWindow()` | `placeUserWindow`, `closeUserWindow` |
 | `submitWindowCommandLine()`; `windowCommandLineTextChanged` | `sendWindowCommandLine`; `windowCommandLine` |
 | `labelContent()` of each label, read with `scriptWindows()` | `label` after the `windows`, for each label whose content changed; every label to a UI that attaches |
-| `followLabelLink()` (carried patch); a web link is the UI's | `followLabelLink`, answered only when refused, and always for a web link |
+| `followLabelLink()` (Mudlet/Mudlet#13045); a web link is the UI's | `followLabelLink`, answered only when refused, and always for a web link |
 | `textBoxContent()` of each text box, read with `scriptWindows()`; `setTextBoxText()` | `textBox` after the `windows`, for each text box whose content changed, and every text box to a UI that attaches; `setTextBoxText`, answered only when refused, by `error` and then the box's `textBox`, each counted in its `typed` |
 | `pointer()` | `pointer`, answered only when refused |
-| `frameTabs` of each MXP frame's script window, read with `scriptWindows()`; `selectFrameTab()` (carried patch) | `tabs`, `tabTitles` and `tabCurrent` in the header frame's `windows` entry; `selectFrameTab`, answered only when refused |
+| `frameTabs` of each MXP frame's script window, read with `scriptWindows()`; `selectFrameTab()` (Mudlet/Mudlet#12965) | `tabs`, `tabTitles` and `tabCurrent` in the header frame's `windows` entry; `selectFrameTab`, answered only when refused |
 | none: the engine reads the file itself, with `QImageReader` or as a `QIcon` | `getImage`, answered by `image` as a PNG |
 | `buttonBars()` at `profileLoaded` and at each `buttonsChanged`; `pressButton()` | `buttonBars`, whole, when it changed, and to a UI that attaches; `pressButton`, answered only when refused |
 | `addonCommands()` at `profileLoaded` and at each `addonCommandsChanged`; `activateAddonCommand()` | `commands`, the same way; `activateCommand`, answered only when refused |
 | `renderMap()` at the mapper window's size onto an image larger by `setMapScale`'s scale, at each `mapRepaintRequested` and `mapViewOnlyChanged` and when the mapper shows or changes size; `mapPointer()`, `setMapViewOnly()` | `map`, when it changed, and to a UI that attaches while the mapper shows; `mapPointer`, `setMapViewOnly`, answered only when refused |
-| `renderAppMap()` at the size and scale `setAppMapSize` asks, at the same cues; `appMapPointer()`, `findRooms()`, `showRoomOnAppMap()`, `closeAppMap()` (carried patch) | `appMap`, when it changed, empty while nothing is drawn, and not to a UI that attaches, as the size goes with the UI that asked (`closeAppMap()`, as at 0 by 0); `setAppMapSize`, `appMapPointer`, `showRoom`, answered only when refused; `findRooms` answered by `rooms` |
-| `moveMapView()`, `followPlayerOnMap()`, `mapView()` after each `renderMap()` and `renderAppMap()` (carried patch) | `moveMap`, `followPlayer`, answered only when refused; `view` in `map` and `appMap`, with the last `moveMap` drawn as `moved` |
-| `roomInfo()`, `mapAreas()`, `walkToRoom()`, `showMapLevel()`, `showMapArea()`, `centreMapOnRoom()`, `findRooms()` ranked with steps, `MapView::levels` (carried patch) | `roomInfo` answered by `room`, `mapAreas` by `areas`; `walkToRoom`, `showMapLevel`, `showMapArea`, `showRoom` for the mapper, answered only when refused; `levels` in `view`; `areaId`, `match` and `steps` in `rooms` |
-| `editRoom()`, `setRoomExit()`, `lockRoomExit()`, `addRoomBeside()`, `deleteRoom()`, `setPlayerRoom()`, `renameArea()`, `mapEnvs()` (carried patch) | `editRoom`, `setRoomExit`, `lockRoomExit`, `addRoom` answered by `room`; `deleteRoom`, `setPlayerRoom`, `renameArea` answered only when refused; `mapEnvs` by `envs`; `symbol`, `env`, `color`, `weight` and `locked` in `room` |
-| `offeredMapUrl()` at `profileLoaded` and at each `offeredMapChanged`; `downloadOfferedMap()`, `cancelMapOperation()`; `mapProgressStarted`, `mapProgressChanged`, `mapProgressCancelDisabled`, `mapDownloadFinished` (carried patch) | `mapDownload`, with the URL's host only, when it changed (progress at most once a percent), and to a UI that attaches; `downloadMap`, `cancelMapDownload`, answered only when refused |
+| `renderAppMap()` at the size and scale `setAppMapSize` asks, at the same cues; `appMapPointer()`, `findRooms()`, `showRoomOnAppMap()`, `closeAppMap()` (Mudlet/Mudlet#13044) | `appMap`, when it changed, empty while nothing is drawn, and not to a UI that attaches, as the size goes with the UI that asked (`closeAppMap()`, as at 0 by 0); `setAppMapSize`, `appMapPointer`, `showRoom`, answered only when refused; `findRooms` answered by `rooms` |
+| `moveMapView()`, `followPlayerOnMap()`, `mapView()` after each `renderMap()` and `renderAppMap()` (Mudlet/Mudlet#13044) | `moveMap`, `followPlayer`, answered only when refused; `view` in `map` and `appMap`, with the last `moveMap` drawn as `moved` |
+| `roomInfo()`, `mapAreas()`, `walkToRoom()`, `showMapLevel()`, `showMapArea()`, `centreMapOnRoom()`, `findRooms()` ranked with steps, `MapView::levels` (Mudlet/Mudlet#13044) | `roomInfo` answered by `room`, `mapAreas` by `areas`; `walkToRoom`, `showMapLevel`, `showMapArea`, `showRoom` for the mapper, answered only when refused; `levels` in `view`; `areaId`, `match` and `steps` in `rooms` |
+| `editRoom()`, `setRoomExit()`, `lockRoomExit()`, `addRoomBeside()`, `deleteRoom()`, `setPlayerRoom()`, `renameArea()`, `mapEnvs()` (Mudlet/Mudlet#13044) | `editRoom`, `setRoomExit`, `lockRoomExit`, `addRoom` answered by `room`; `deleteRoom`, `setPlayerRoom`, `renameArea` answered only when refused; `mapEnvs` by `envs`; `symbol`, `env`, `color`, `weight` and `locked` in `room` |
+| `offeredMapUrl()` at `profileLoaded` and at each `offeredMapChanged`; `downloadOfferedMap()`, `cancelMapOperation()`; `mapProgressStarted`, `mapProgressChanged`, `mapProgressCancelDisabled`, `mapDownloadFinished` (Mudlet/Mudlet#13044) | `mapDownload`, with the URL's host only, when it changed (progress at most once a percent), and to a UI that attaches; `downloadMap`, `cancelMapDownload`, answered only when refused |
 
 The tail is sent once per pass of the event loop, so a flood sends its lines and a single tail.
 

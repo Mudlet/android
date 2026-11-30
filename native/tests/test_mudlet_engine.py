@@ -1162,7 +1162,7 @@ def running_profile_proxy(port):
           f"and the proxy was kept with the profile when it closed: {m}")
     disconnect()
 
-    # Saved as it closed, a password given is kept out of Mudlet's own credentials too (patch 0042's XMLexport)
+    # Saved as it closed, a password given is kept out of Mudlet's own credentials too (Mudlet/Mudlet#13043's XMLexport)
     beta.close()
     ask({"t": "closeProfile", "name": "Beta"})
     ctl.wait_for(lambda m: m["t"] == "openProfiles" and not m["profiles"], timeout=30, collect=listed)
@@ -2566,23 +2566,30 @@ def script_labels():
               f"{code} alone sends the label again, with its live region: {m}")
     check(accessible_value(m) == (None, None, None), f"a label with no accessible value has none: {m}")
     none = (None, None, None)
+    # As the desktop's screen reader reads it, a button has no value, though the script still reads the one it gave
+    since = len(seen)
+    c.send({"t": "runLua", "code": 'setLabelAccessibleValue("box", 5, 0, 10)\necho("button value " .. tostring(getLabelAccessibleValue("box")) .. "\\n")'})
+    seen_or_next(c, shown("button value 5"), seen, since)
+    check(all(accessible_value(l) == none for l in seen[since:] if l["t"] == "label" and l["name"] == "box"),
+          f"a button given an accessible value carries none: {label_of(seen[since:], 'box')}")
+    c.send({"t": "runLua", "code": 'clearLabelAccessibleValue("box")'})
     # A value past the end is at the end, as a progress bar shows it; one refused, with nil and a message, leaves the
     # label as it was, so it is not sent again
-    for code, value in (('setLabelAccessibleValue("box", 5, 0, 10)', (5, 0, 10)), ('setLabelAccessibleValue("box", 15, 0, 10)', (10, 0, 10)),
-                        ('setLabelAccessibleValue("box", 40)', (40, 0, 100)), ("refused", None), ('clearLabelAccessibleValue("box")', none)):
+    for code, value in (('setLabelAccessibleValue("news", 5, 0, 10)', (5, 0, 10)), ('setLabelAccessibleValue("news", 15, 0, 10)', (10, 0, 10)),
+                        ('setLabelAccessibleValue("news", 40)', (40, 0, 100)), ("refused", None), ('clearLabelAccessibleValue("news")', none)):
         since = len(seen)
         if value is None:
-            c.send({"t": "runLua", "code": 'local ok, err = setLabelAccessibleValue("box", 0 / 0)\necho(string.format("refused %s: %s\\n", tostring(ok), err))'})
+            c.send({"t": "runLua", "code": 'local ok, err = setLabelAccessibleValue("news", 0 / 0)\necho(string.format("refused %s: %s\\n", tostring(ok), err))'})
             m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith("refused"), seen, since)
             c.send({"t": "runLua", "code": 'echo("after the refusal\\n")'})
             seen_or_next(c, shown("after the refusal"), seen, since)
-            check(m["text"] == "refused nil: the value, minimum and maximum must be finite numbers" and label_of(seen[since:], "box") is None,
-                  f"a value that is not a finite number is refused, and the label not sent again: {m} {label_of(seen[since:], 'box')}")
+            check(m["text"] == "refused nil: the value, minimum and maximum must be finite numbers" and label_of(seen[since:], "news") is None,
+                  f"a value that is not a finite number is refused, and the label not sent again: {m} {label_of(seen[since:], 'news')}")
             continue
         c.send({"t": "runLua", "code": code})
-        m = seen_or_none(c, lambda m, value=value: m["t"] == "label" and m["name"] == "box" and accessible_value(m) == value, seen, since)
-        check(m is not None and "new words" in m["text"] and not any(windows_with("box", "label")(w) for w in seen[since:]),
-              f"{code} alone sends the label again, with its accessible value: {m or label_of(seen[since:], 'box')}")
+        m = seen_or_none(c, lambda m, value=value: m["t"] == "label" and m["name"] == "news" and accessible_value(m) == value, seen, since)
+        check(m is not None and "all quiet" in m["text"] and not any(windows_with("news", "label")(w) for w in seen[since:]),
+              f"{code} alone sends the label again, with its accessible value: {m or label_of(seen[since:], 'news')}")
 
     since = len(seen)
     c.send({"t": "runLua", "code": "\n".join([
@@ -2671,7 +2678,7 @@ RAW_LT_LINK_TARGETS = ("labelLt = 1 < 2", "labelSpaced = true")
 
 
 def label_links():
-    """A label's links followed as the GUI's click follows them (patch 0014): followLabelLink sending a send: link's
+    """A label's links followed as the GUI's click follows them (Mudlet/Mudlet#13045): followLabelLink sending a send: link's
     command through the aliases, putting a prompt: link's text on the input line and running anything else as Lua,
     without an answer; the hrefs the app reads from quoted values and entities, and from links with a raw "<",
     followed; a web link left to the UI, and a link the label does not have, a Lua error and a scheme Mudlet does not
@@ -2942,7 +2949,7 @@ def script_text_boxes():
 
 
 def frame_tabs():
-    """An MXP frame's tab header (patch 0008): a titled frame's tabs, tabTitles and tabCurrent in windows, its own
+    """An MXP frame's tab header (Mudlet/Mudlet#12965): a titled frame's tabs, tabTitles and tabCurrent in windows, its own
     console first, and only the page in front shown; selectFrameTab bringing another forward, where the one in front
     was, and the header's own console; the refusals, a hidden header's among them; the tabs again for a UI that
     attaches; and a page that closes leaving them."""

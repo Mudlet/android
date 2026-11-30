@@ -1395,7 +1395,8 @@ a room's details, a walk to it, its area's levels, another area or level shown, 
 with each room's distance (Mudlet/Mudlet#13044), editing the map: a room's details, exits and place,
 a room added beside another or deleted, the player placed, an area renamed and the environments' colours listed
 (Mudlet/Mudlet#13044), following a link in a label as the GUI's click does (`followLabelLink()`,
-Mudlet/Mudlet#13045), the triggers, aliases and scripts listed, added, saved, switched on or off,
+Mudlet/Mudlet#13045, and one the GUI's label shows but takes no click on,
+`0014-headless-label-links.patch`), the triggers, aliases and scripts listed, added, saved, switched on or off,
 moved and deleted as the desktop's script editor does (`0015-headless-script-items.patch`; see "Editing triggers,
 aliases and scripts" in [`protocol.md`](protocol.md)), the map info box as its parts, left out of the map's
 picture (Mudlet/Mudlet#13044; see "The map info"), Lua compiled without being run, for an editor to

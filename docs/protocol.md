@@ -424,9 +424,10 @@ What `label` carries, from libmudlet's `THeadlessSession::labelContent()`, which
 - `value`, `valueMin` and `valueMax` are the label's accessible value once `setLabelAccessibleValue()` gave it one, as
   `Geyser.Gauge:setValue()` gives its gauge's back label the gauge's value: a screen reader reads the label as a
   progress bar at `value`, from `valueMin` to `valueMax`. `valueMin` is less than `valueMax` and `value` between them;
-  all three are absent for none. The UI takes a value with an empty range or one wider than a double holds
+  all three are absent for none, and while the label is a button, as the desktop's screen reader reads it.
+  The UI takes a value with an empty range or one wider than a double holds
   (`valueMax - valueMin` not finite), or that is not a finite number, as none. libmudlet has it from
-  `scripts/mudlet-patches/` until Mudlet does.
+  Mudlet/Mudlet#13045.
 - `styleSheet` is what `setLabelStyleSheet()` gave it, which the engine does not interpret; drawing it is the UI's.
 
 The files are the engine's: the UI asks for one with `getImage`. A label's cursor is not sent. The engine keeps each
@@ -467,7 +468,7 @@ before the request came, is followed by the box's `textBox` as the engine holds 
 A `textBox` can cross a `setTextBoxText` on the way: one whose `typed` is below the number of `setTextBoxText` the UI
 has sent for the box since its `hello` was sent before the engine had the player's latest text, which then replaced its
 `text`, so the UI keeps what the player typed and takes the rest. libmudlet has all of this from
-`scripts/mudlet-patches/` until Mudlet does.
+Mudlet/Mudlet#12964.
 
 ### Button bars and commands
 

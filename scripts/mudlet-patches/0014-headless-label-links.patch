@@ -1,0 +1,84 @@
+Headless: follow a label's link that the GUI's label shows but takes no click on
+
+Mudlet/Mudlet#13045 gave THeadlessSession::followLabelLink(), which follows a link only while the GUI's label
+would take a click on it: not while containsAnchorTag() finds no anchor in the text, as when each link has a raw
+< in its quoted href or a space after the tag's <. Qt still draws those as links, and so does an app that draws a
+label's text itself, where a link the player sees and cannot follow is a fault (Mudlet/android's
+docs/divergences.md). followLabelLink() follows them too; a click-through label's links are still refused, as on
+the desktop.
+
+- THeadlessSessionLinks.cpp drops the containsAnchorTag() refusal.
+- HeadlessSessionWindowsTest follows the raw < and spaced links, and still refuses them while click-through.
+- docs/headless.md says so.
+
+Carried by Mudlet/android's scripts/apply-mudlet-patches.sh, as the app's divergence from the desktop.
+Upstream: not opened yet
+
+diff --git a/docs/headless.md b/docs/headless.md
+index dc49b56..8ffa88f 100644
+--- a/docs/headless.md
++++ b/docs/headless.md
+@@ -1555,9 +1555,10 @@ for a Lua error, a link not run, a web link nothing opened and a `prompt:` link
+ (`hiddenInputWanted`): the GUI then puts the text in its hidden-input box, which a frontend with no window
+ does not have, so the link is not followed or marked visited. It is `unknown`, with `errorString()` saying
+ why, for a name that is not a label's, for an `href` that is not one of the label's links as its `text`
+-holds them now, read as Qt reads them, and for any while the GUI's label takes no
+-click on its links: while `containsAnchorTag()` finds no anchor in its `text`, as a raw `<` in a quoted `href`
+-or a space after a tag's `<` hides one, and while it is `clickThrough`. It is `refused` where `runLua()` is. An app
++holds them now, read as Qt reads them, and for any while the label is `clickThrough`. Unlike the GUI's label,
++it also follows a link while `containsAnchorTag()` finds no anchor in its `text`, as a raw `<` in a quoted
++`href` or a space after a tag's `<` hides one, so an app that draws every link Qt reads lets each be tapped.
++It is `refused` where `runLua()` is. An app
+ that opens web links its own way, as one whose engine runs where it cannot start a browser, may keep them from
+ it; they are then not marked visited.
+ 
+diff --git a/src/headless/THeadlessSessionLinks.cpp b/src/headless/THeadlessSessionLinks.cpp
+index 3943d32..011841b 100644
+--- a/src/headless/THeadlessSessionLinks.cpp
++++ b/src/headless/THeadlessSessionLinks.cpp
+@@ -170,9 +170,9 @@ THeadlessSession::LinkResult THeadlessSession::followLabelLink(const QString& la
+         mErrorString = tr("The profile has no label called \"%1\".").arg(label);
+         return LinkResult::unknown;
+     }
+-    // Only a link the label shows can be clicked, and none while TLabel finds no anchor tag to turn its links on; a
+-    // pixmap or movie empties the text, and its links with it
+-    if (!TLabelModel::containsAnchorTag(pModel->mText) || !TLabelModel::linkTargets(pModel->mText).contains(href)) {
++    // Only a link the label shows can be clicked; a pixmap or movie empties the text, and its links with it. Unlike
++    // TLabel, also one while containsAnchorTag() finds no anchor, as an app drawing every link Qt reads shows it
++    if (!TLabelModel::linkTargets(pModel->mText).contains(href)) {
+         //: Error from a frontend with no window asked to follow a link in a label whose text has no link to that address; %1 is the label's name, %2 the link it gave
+         mErrorString = tr("The label \"%1\" has no link to \"%2\".").arg(label, href);
+         return LinkResult::unknown;
+diff --git a/test/functional_tests/HeadlessSessionWindowsTest.cpp b/test/functional_tests/HeadlessSessionWindowsTest.cpp
+index 919df72..5343241 100644
+--- a/test/functional_tests/HeadlessSessionWindowsTest.cpp
++++ b/test/functional_tests/HeadlessSessionWindowsTest.cpp
+@@ -1735,22 +1735,19 @@ echo("plain", "no links here")
+         QCOMPARE(sent(), qsl("north|north"));
+         // Followed with no visited colour, nothing about the label changed
+         QVERIFY(!changes.wait(200));
+-        // As the GUI's: none of a label's links takes a click until an anchor tag is found in its text, which a raw <
+-        // inside a quoted href or a space after the tag's < hides, and then every link Qt reads in it does
++        // Every link Qt reads in a label takes a tap, also where a raw < inside a quoted href or a space after the
++        // tag's < hides each anchor from containsAnchorTag() and so the GUI's label takes no click on them
+         const QString oddLinks = qsl(R"html(<a href="headlessRan = headlessRan + (1 < 2 and 10 or 0)">lt</a> < a href="headlessRan = headlessRan + 100">spaced</a>)html");
+         QVERIFY(session.runLua(qsl(R"lua(createLabel("lt", 0, 80, 400, 20, 1) echo("lt", [[%1]]))lua").arg(oddLinks)));
+         QVERIFY(changes.wait(1000));
+         changes.clear();
+-        QCOMPARE(session.followLabelLink(qsl("lt"), qsl("headlessRan = headlessRan + (1 < 2 and 10 or 0)")), LinkResult::unknown);
+-        QCOMPARE(session.followLabelLink(qsl("lt"), qsl("headlessRan = headlessRan + 100")), LinkResult::unknown);
+-        QCOMPARE(luaString(session, qsl("headlessRan")), qsl("1"));
+-        QVERIFY(session.runLua(qsl(R"lua(echo("lt", [[%1 <a href="headlessRan = headlessRan + 1000">k</a>]]))lua").arg(oddLinks)));
+-        QVERIFY(changes.wait(1000));
+-        changes.clear();
+         QCOMPARE(session.followLabelLink(qsl("lt"), qsl("headlessRan = headlessRan + (1 < 2 and 10 or 0)")), LinkResult::ran);
+         QCOMPARE(session.followLabelLink(qsl("lt"), qsl("headlessRan = headlessRan + 100")), LinkResult::ran);
+         QCOMPARE(luaString(session, qsl("headlessRan")), qsl("111"));
+-        // Nor while the label is click-through, passing the mouse on
++        QVERIFY(session.runLua(qsl(R"lua(echo("lt", [[%1 <a href="headlessRan = headlessRan + 1000">k</a>]]))lua").arg(oddLinks)));
++        QVERIFY(changes.wait(1000));
++        changes.clear();
++        // None while the label is click-through, passing the mouse on
+         QVERIFY(session.runLua(qsl(R"(enableClickthrough("lt"))")));
+         QVERIFY(changes.wait(1000));
+         changes.clear();

@@ -382,6 +382,7 @@ reach whatever server it named, or log in to one of the player's games with its 
   the tag's `<`: the desktop draws those as links but does not make them clickable (`docs/protocol.md`, "Labels"). A
   link the player sees and cannot follow is a fault, not a choice a script makes, unless the script made the label
   click-through: its links are then not followed, as on the desktop (`docs/phase-f.md`, "Labels").
+  `0014-headless-label-links.patch` has the engine follow them, which Mudlet/Mudlet#13045 refuses as the desktop does.
 - No length in the style sheet of a label, a text box, a bar or a button is longer than 4096 of its pixels, where the
   desktop draws one of any size (`docs/phase-f.md`, "Labels"). 4096 pixels are past the side of any screen the app draws
   on, while a length of dozens of digits is infinite once it is multiplied into a screen's pixels, and Compose and

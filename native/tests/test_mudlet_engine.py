@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback):
             checks()
         checks = secure_offer
@@ -6431,6 +6431,24 @@ def default_packages():
     check("run-lua-code" not in names and "echo" in names, f"a profile with a save gets none again: {names}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def own_ui_starter_ui():
+    """In the phone layout the engine sets, a new profile for a game Mudlet knows to bring its own interface, by
+    Client.GUI (StickMUD) or a bundled loader (Icesus), gets the starter UI, which the desktop does not give it, as well
+    as the game's own package: the app leaves out that interface, as it does not declare it fits a phone."""
+    for profile, host, own in (("StickMUD", "stickmud.com", "mudlet-mapper"), ("Icesus", "icesus.org", "icesus-loader")):
+        proc, c = start_engine()
+        seen = []
+        c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+        c.ask({"t": "saveProfile", "name": profile, "host": host, "port": 23, "tls": False, "login": "",
+               "autoReconnect": False}, collect=seen)
+        c.send({"t": "openProfile", "name": profile, "connect": False})
+        wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+        names = [p["name"] for p in c.ask({"t": "packages"}, answers=("packages", "error"), collect=seen).get("packages", [])]
+        check("mudlet-base-ui" in names and own in names, f"{profile}'s first load installs the starter UI and {own}: {names}")
+        code = stop_engine(proc)
+        check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 
 def scripts_stopped():

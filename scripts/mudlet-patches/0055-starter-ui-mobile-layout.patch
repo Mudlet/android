@@ -22,15 +22,15 @@ sysServerGuiInstalled or a nameless one, and stands aside for a declared package
 
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it. Here it is resolved onto
 0001-0054: the starter UI is 1.9.10, above 0050's 1.9.9 and the pull request's 1.9.7, its archive rebuilt from
-0050's with both changes and the icon kept; THeadlessSession's setter sits after prepareBuiltinLua() and
-TLuaInterpreter's after preloadModule(), and docs/headless.md's section after 0014's label links.
+0050's with both changes and the icon kept; THeadlessSession's and TLuaInterpreter's setter sit after 0052's
+prepareBuiltinLua(), and docs/headless.md's section after 0014's label links.
 Upstream: Mudlet/Mudlet#13062
 
 diff --git a/docs/headless.md b/docs/headless.md
-index 59560fe..e96859a 100644
+index 6c0a65c..577b1a9 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1624,6 +1624,19 @@ It is `refused` where `runLua()` is. An app
+@@ -1623,6 +1623,19 @@ or a space after a tag's `<` hides one, and while it is `clickThrough`. It is `r
  that opens web links its own way, as one whose engine runs where it cannot start a browser, may keep them from
  it; they are then not marked visited.
  
@@ -51,7 +51,7 @@ index 59560fe..e96859a 100644
  
  `start()`, `installPackage()`, `save()` and `shutdown()` return only once they are done, and run the
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index 28992ef..d120188 100644
+index 70b884e..c39ad6d 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
 @@ -548,6 +548,8 @@ PreloadedModules& preloadedModules()
@@ -63,7 +63,7 @@ index 28992ef..d120188 100644
  constexpr int scmJsonMaxDepth = 64;
  
  // Repeats yajl.to_value's table operations in its order, unpresized, or pairs() would walk the result
-@@ -7524,6 +7526,11 @@ void TLuaInterpreter::preloadModule(const QByteArray& name, lua_CFunction open)
+@@ -7508,6 +7510,11 @@ void TLuaInterpreter::preloadModule(const QByteArray& name, lua_CFunction open)
      modules.append({name, open});
  }
  
@@ -75,7 +75,7 @@ index 28992ef..d120188 100644
  // No documentation available in wiki - internal function
  void TLuaInterpreter::insertNativeSeparatorsFunction(lua_State* L)
  {
-@@ -11411,6 +11418,10 @@ int TLuaInterpreter::getConfig(lua_State* L)
+@@ -11395,6 +11402,10 @@ int TLuaInterpreter::getConfig(lua_State* L)
               [&]() {
                   lua_pushnumber(L, host.mUndoServerWrapWidth);
               }},
@@ -87,7 +87,7 @@ index 28992ef..d120188 100644
               [&]() {
                   const auto logDir = host.mLogDir;
 diff --git a/src/TLuaInterpreter.h b/src/TLuaInterpreter.h
-index 74be0e4..1ce5e23 100644
+index fcce043..5684433 100644
 --- a/src/TLuaInterpreter.h
 +++ b/src/TLuaInterpreter.h
 @@ -105,6 +105,9 @@ public:

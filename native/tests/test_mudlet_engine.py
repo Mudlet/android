@@ -6079,7 +6079,9 @@ def package_ui():
     """Which packages made a window or a profile look, and whether they declare an interface that fits a phone: a
     package's label, Geyser gauge and top border carry its name and mobile false, one with mobile = [[yes]] mobile true,
     the profile's own label neither; packages carries each package's mobile; setPackageInfo(..., "mobile", "yes") turns
-    the first package's windows and border mobile, and packagesChanged follows."""
+    the first package's windows and border mobile, and packagesChanged follows. A library's event handler, a coroutine
+    in it and its alias are the library's, mobile, when a package that depends on it raises the event or expands the
+    alias; a direct call into the library's functions is that package's."""
     profile = "Package UI Test"
     folder = os.path.join(TMP, "package-ui")
     os.makedirs(folder, exist_ok=True)
@@ -6097,11 +6099,14 @@ def package_ui():
         "setBorderTop(40)",
     ]))
     phone = package_file("Phone GUI", folder, {"title": "Phone", "mobile": "yes"}, script='createLabel("phoneLabel", 0, 60, 100, 20, 1)')
-    for path in (big, phone):
-        since = len(seen)
-        c.send({"t": "installPackage", "path": path})
-        m = seen_or_next(c, lambda m: m["t"] == "packageInstalled", seen, since, timeout=15)
-        check(m.get("result") == "installed", f"{os.path.basename(path)} installs: {m}")
+    def install(*paths):
+        for path in paths:
+            since = len(seen)
+            c.send({"t": "installPackage", "path": path})
+            m = seen_or_next(c, lambda m: m["t"] == "packageInstalled", seen, since, timeout=15)
+            check(m.get("result") == "installed", f"{os.path.basename(path)} installs: {m}")
+
+    install(big, phone)
     c.send({"t": "runLua", "code": 'createLabel("ownLabel", 0, 90, 100, 20, 1)'})
     seen_or_next(c, windows_with("ownLabel", "label"), seen, 0, what="the profile's own label")
 
@@ -6134,6 +6139,34 @@ def package_ui():
     check(changed is not None, "packagesChanged follows, though no package was installed or removed")
     seen_or_none(c, lambda m: m["t"] == "mainArea" and any(look.get("mobile") for look in m.get("looks", [])), seen, since)
     check(border() == {"look": "borderTop", "packages": ["Big GUI"], "mobile": True}, f"and its border: {border()}")
+
+    library = package_file("Phone Library", folder, {"title": "Library", "mobile": "yes"}, script="\n".join([
+        'registerAnonymousEventHandler("phoneLibraryMake", function()',
+        '  createLabel("byLibraryHandler", 0, 120, 10, 10, 1)',
+        '  coroutine.wrap(function() createLabel("byLibraryCoroutine", 0, 140, 10, 10, 1) end)()',
+        "end)",
+        'tempAlias("^phoneLibraryAlias$", function() createLabel("byLibraryAlias", 0, 160, 10, 10, 1) end)',
+        "function phoneLibraryMake(label) createLabel(label, 0, 180, 10, 10, 1) end",
+    ]))
+    user = package_file("Desk User", folder, {"title": "User"}, script="\n".join([
+        'function deskUserRaise() raiseEvent("phoneLibraryMake") end',
+        'function deskUserExpand() expandAlias("phoneLibraryAlias", false) end',
+        'function deskUserCall() phoneLibraryMake("byLibraryCall") end',
+    ]))
+    install(library, user)
+    since = len(seen)
+    c.send({"t": "runLua", "code": "\n".join([
+        'setPackageInfo("Desk User", "dependencies", "Phone Library")',
+        "deskUserRaise()",
+        "deskUserExpand()",
+        "deskUserCall()",
+    ])})
+    labels = ("byLibraryHandler", "byLibraryCoroutine", "byLibraryAlias", "byLibraryCall")
+    for label in labels:
+        seen_or_none(c, windows_with(label, "label", lambda w: w.get("packages")), seen, since)
+    run = [made(label) for label in labels[:3]]
+    check(run == [(["Phone Library"], True)] * 3, f"a library's handler, a coroutine in it and its alias are its own, whoever runs them: {run}")
+    check(made("byLibraryCall") == (["Desk User"], False), f"a call into the library is the caller's: {made('byLibraryCall')}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

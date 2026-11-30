@@ -384,6 +384,9 @@ What `windows` and `windowText` carry, from libmudlet's `THeadlessSession::scrip
   command line has its console's. `mobile`, sent with it, is false when none of them declares an interface that fits
   a phone (`mobile` on `packages`); the app then leaves the window out (`docs/architecture.md`, "Packages' interfaces
   on a phone"). A change of either sends the window again.
+  A library's own event handler, trigger, alias or timer makes its windows for the library, whoever raised the event
+  or expanded the alias; a direct call into its functions from a package listing it in its dependencies makes them
+  for that package.
 - The runs of a console's rows are a `line`'s, with two differences: `fg` is always a colour, never -1, as the UI is
   not told a console's own; a `bg` of -1 is the window's `bg`. Their `link` ids are the window's own, which `getLink`
   and `followLink` take with the window's name, and a change to one of those links sends the window's `windowText`

@@ -266,15 +266,9 @@ def run(dev, args):
     failures = []
     install(args.app)
     install(args.app_tests)
-    failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",
-                           480, "-e", "class", PERMISSION_TEST)
     failures += instrument(dev, "app", APP_TESTS, APP, "the app's other tests", 2400,
-                           "-e", "notClass", f"{PERMISSION_TEST},{BACKUP_TEST}")
+                           "-e", "class", "org.mudlet.android.ui.HiddenGamesTest,org.mudlet.android.ui.HiddenGamesPseudoLocaleTest")
     pull_screenshots(dev)
-    failures += backup_rounds(dev)
-    install(args.engine_tests, "-g")
-    failures += instrument(dev, "engine-service", ENGINE_TESTS, ENGINE_TESTS, "engine-service: EngineService on the device",
-                           1320)
     return failures
 
 

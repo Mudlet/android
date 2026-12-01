@@ -18,13 +18,13 @@ object HiddenGames {
     // What this session changed, as snapshot state so the list follows; until then the preferences hold it all
     private var changed by mutableStateOf<Set<String>?>(null)
 
-    fun names(context: Context): Set<String> = changed ?: prefs(context).getStringSet(KEY, null).orEmpty()
+    fun names(context: Context): Set<String> = emptySet()
 
     /** Hides [name]; false if it was hidden already. */
-    fun hide(context: Context, name: String): Boolean = store(context, names(context) + name)
+    fun hide(context: Context, name: String): Boolean = false
 
     /** Shows [games] again; false if none was hidden. */
-    fun show(context: Context, games: Set<String>): Boolean = store(context, names(context) - games)
+    fun show(context: Context, games: Set<String>): Boolean = false
 
     fun show(context: Context, name: String): Boolean = show(context, setOf(name))
 

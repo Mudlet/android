@@ -17,14 +17,14 @@ Also tested by Mudlet/android's native/tests/test_mudlet_engine.py (own_ui_start
 Client.GUI or a bundled loader has the starter UI and its own package installed).
 
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it. Here it is resolved onto
-0001-0055: TLuaInterpreter's getter sits after 0055's setter.
+0055: TLuaInterpreter's getter sits after 0055's setter.
 Upstream: Mudlet/Mudlet#13136
 
 diff --git a/docs/headless.md b/docs/headless.md
-index e96859ada..13b185e1f 100644
+index 9225b31e8..96fa4812f 100644
 --- a/docs/headless.md
 +++ b/docs/headless.md
-@@ -1636,6 +1636,8 @@ THeadlessSession::setMobileLayout(true);
+@@ -1639,6 +1639,8 @@ THeadlessSession::setMobileLayout(true);
  Every profile's scripts then read `getConfig("mobileLayout")` as `true`, `false` unless the app set it,
  and `setConfig()` refuses it. The starter UI reads it so that it does not stand aside for a game's own
  interface the app leaves out, which would leave the player with none.
@@ -51,10 +51,10 @@ index 9f632c43d..c399832b5 100644
      }
  
 diff --git a/src/TLuaInterpreter.cpp b/src/TLuaInterpreter.cpp
-index d120188c9..d708b9ed8 100644
+index 97e042fe8..ec855ac2b 100644
 --- a/src/TLuaInterpreter.cpp
 +++ b/src/TLuaInterpreter.cpp
-@@ -7531,6 +7531,11 @@ void TLuaInterpreter::setMobileLayout(const bool mobile)
+@@ -7541,6 +7541,11 @@ void TLuaInterpreter::setMobileLayout(const bool mobile)
      appDrawsMobileLayout = mobile;
  }
  
@@ -67,7 +67,7 @@ index d120188c9..d708b9ed8 100644
  void TLuaInterpreter::insertNativeSeparatorsFunction(lua_State* L)
  {
 diff --git a/src/TLuaInterpreter.h b/src/TLuaInterpreter.h
-index 1ce5e2324..d9f48791f 100644
+index 0b6e3a51e..7da3e5da2 100644
 --- a/src/TLuaInterpreter.h
 +++ b/src/TLuaInterpreter.h
 @@ -108,6 +108,7 @@ public:

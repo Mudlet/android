@@ -2803,7 +2803,8 @@ std::variant<IEngine::Variables, QString> MudletProfile::variables(const QList<V
 
 std::optional<IEngine::LuaProblem> MudletProfile::checkLua(const QString& code) const
 {
-    const std::optional<THeadlessSession::LuaProblem> problem = THeadlessSession::checkLua(code);
+    // The protocol's checkLua names no item kind, so every item's Lua is checked as a script's
+    const std::optional<THeadlessSession::LuaProblem> problem = THeadlessSession::checkLua(THeadlessSession::ScriptItemKind::script, code);
     return problem ? std::optional<LuaProblem>(LuaProblem{problem->line, problem->message}) : std::nullopt;
 }
 

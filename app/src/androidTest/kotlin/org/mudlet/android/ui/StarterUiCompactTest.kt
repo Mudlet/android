@@ -35,7 +35,7 @@ import org.mudlet.android.protocol.LayoutMode
 import org.mudlet.android.protocol.Profile
 
 /**
- * The starter UI as it lays itself out in a compact main window (scripts/mudlet-patches/0050), replayed by a fake
+ * The starter UI as it lays itself out in a compact main window (Mudlet/Mudlet#13023), replayed by a fake
  * engine on an upright phone: its bars read as progress bars by their names, its chat buttons as buttons named for
  * their tabs, after the console, its strips read as nothing, the app's own map a button away, and a button's tap reaching
  * the engine as `pointer` events, its tab then covering the console, which TalkBack then does not read, until the next

@@ -1,6 +1,6 @@
 name: Mudlet/Mudlet#13050 merge with development, tests (throwaway)
 
-# Throwaway, never for main: builds Mudlet development 3f90cd546 as Mudlet's own Linux CI does, with and without
+# Throwaway, never for main: builds Mudlet development 75aa0ec65 as Mudlet's own Linux CI does, with and without
 # .github/mobile-ui-test/change.patch (the #13050 branch after merging development), runs the new and the related
 # existing tests on both and compares them.
 on:
@@ -16,8 +16,8 @@ defaults:
     shell: bash
 
 env:
-  MUDLET_REF: 3f90cd54608f9197488d47e3f24ad4785466a898
-  EXISTING: HeadlessSessionWindowsTest|HeadlessSessionWindowTextTest|HeadlessSessionOutputTest|HeadlessSessionCommandsTest|PackageExporterShellTest|PackageExporterDialogTest|DualPackageModuleTest
+  MUDLET_REF: 75aa0ec65853c61470efc9a38cb05bd1b572a358
+  EXISTING: HeadlessSessionWindowsTest|HeadlessSessionWindowTextTest|HeadlessSessionOutputTest|HeadlessSessionCommandsTest|HeadlessSessionScriptsTest|HeadlessSessionTest|PackageExporterShellTest|PackageExporterDialogTest|DualPackageModuleTest
   NEW: HeadlessSessionPackageUiTest
 
 jobs:

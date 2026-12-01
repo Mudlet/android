@@ -168,7 +168,7 @@ public:
     // Not to be brought back by a restart of the engine, as the UI opened another in its place
     void dropRestore();
     void setWindowMinimized(bool minimized);
-    // Mudlet raises sysMainWindowClassChangeEvent only where a class changed, so the same device again tells scripts nothing
+    // Mudlet raises sysMainWindowClassChanged only where a class changed, so the same device again tells scripts nothing
     void applyMainWindowDevice();
     THeadlessSession& session() { return *mSession; }
     // The close waited for the pool's save, which has ended

@@ -1781,7 +1781,7 @@ def main_window_info():
     """getMainWindowInfo(), which describes the window getMainWindowSize() measures in the dp setMainWindowDevice
     gives: setMainWindowDevice refused with a field out of place and kept from before a profile opens; the upright
     window the game screen gives the starter UI, which lays out for any shape (adaptive in mainArea), and the landscape
-    one it gives a profile that does not, read as such; sysMainWindowClassChangeEvent raised for a change of class and
+    one it gives a profile that does not, read as such; sysMainWindowClassChanged raised for a change of class and
     not for one within a class; and the starter UI's compact layout in an upright and a landscape phone's window: no
     dock or map, a button for each chat tab along the bottom that a screen reader names, opening its tab over the
     console and closing it again."""
@@ -1854,7 +1854,7 @@ def main_window_info():
     w = window_of(seen, pane, "miniConsole")
     check(w is not None and not w["visible"], f"tapped again, it closes it: {w}")
 
-    c.send({"t": "runLua", "code": 'registerAnonymousEventHandler("sysMainWindowClassChangeEvent", function(...) '
+    c.send({"t": "runLua", "code": 'registerAnonymousEventHandler("sysMainWindowClassChanged", function(...) '
                                    f'echo("changed " .. select("#", ...) .. " " .. {info} .. "\\n") end)'})
     wait_status(c, "luaResult", lambda v: True, seen)
     since = len(seen)
@@ -1867,7 +1867,7 @@ def main_window_info():
     changes = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith("changed ")]
     check(changes == ["changed 1 420x820 compact medium portrait fine true 1 1.5",
                       "changed 1 900x400 expanded compact landscape fine true 1 1.5"],
-          f"sysMainWindowClassChangeEvent, with no arguments but its name, for each change of class and not the change within one: {changes}")
+          f"sysMainWindowClassChanged, with no arguments but its name, for each change of class and not the change within one: {changes}")
 
     def adaptive_after(code, want):
         since = len(seen)
@@ -5225,7 +5225,7 @@ def script_items():
     fields = m.get("fields", {})
     bar = fields.get("id")
     check(m.get("kind") == "button" and (fields.get("enabled"), fields.get("location"), fields.get("orientation")) == (
-        False, "top", "horizontal"), f"a new toolbar is switched off, at the top, its buttons side by side: {m}")
+        False, "top", "vertical"), f"a new toolbar is switched off, at the top, vertical, as the desktop editor's first save leaves it: {m}")
     sword = add("button", bar, 0, "Sword").get("fields", {}).get("id")
     m = edit("button", sword, commandDown="wield sword", commandUp="remove sword", pushDown=True)
     fields = m.get("fields", {})
@@ -5254,7 +5254,7 @@ def script_items():
     try:
         m = seen_or_next(c, lambda m: m["t"] == "buttonBars" and bar_named(m, "Quick"), seen, since, timeout=10)
         shown = bar_named(m, "Quick")
-        check((shown["place"], shown["vertical"]) == ("top", False) and [b["name"] for b in shown["buttons"]] == ["Look"],
+        check((shown["place"], shown["vertical"]) == ("top", True) and [b["name"] for b in shown["buttons"]] == ["Look"],
               f"a new toolbar is drawn as soon as it is switched on, without an edit: {shown}")
     except TimeoutError as e:
         check(False, f"switching on a toolbar that was never edited sends buttonBars: {e}")

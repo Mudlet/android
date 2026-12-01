@@ -2,7 +2,7 @@
 
 Status: in progress, November 2026; the pull request plan at the end says what lands in which order. P1 landed
 protocol 15, with the stand-in engine (since removed) running several profiles. E1 has libmudlet run several, each in
-a `THeadlessSession` of its own sharing the pool (UP1, carried as `0007-headless-shared-pool.patch`), restored
+a `THeadlessSession` of its own sharing the pool (UP1, merged as Mudlet/Mudlet#13126), restored
 together. U1 has the app
 attach to the control socket and to each open profile's socket, with a `ProfileSession` for each. U2 has the game
 switcher and its sheet: several games open, switching, closing, "Open another game", the TalkBack actions and

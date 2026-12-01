@@ -4,7 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import org.json.JSONObject
 
 /**
- * The starter UI in a compact main window (scripts/mudlet-patches/0050), as a fake engine replays it on the emulator's
+ * The starter UI in a compact main window (Mudlet/Mudlet#13023), as a fake engine replays it on the emulator's
  * upright phone: its bars along the top and a button for each chat tab along the bottom, in a main window the size
  * of the game screen's area in dp, at a pixelScale of 1, so that it is drawn at the size it would be on the device. The
  * strips and what is on them are labels, a gauge three; Geyser's containers send no window. Each tab is a hidden mini
@@ -53,7 +53,7 @@ class StarterUiCompact private constructor(private val w: Int, private val h: In
         val GAUGES = listOf("hp" to "Health", "mp" to "Mana")
         val TABS = listOf("all", "tells", "channels")
 
-        // 0050's compact sizes, in Mudlet's pixels at a pixelScale of 1
+        // Mudlet/Mudlet#13023's compact sizes, in Mudlet's pixels at a pixelScale of 1
         private const val GAUGE_H = 26
         private const val BAR_PADDING = 3
         private const val BAR_GAP = 6

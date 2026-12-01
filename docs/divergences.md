@@ -19,7 +19,7 @@ not see, while the layout scripts made for their window size would break if that
 The game is told the app is `Mudlet-Android`, in the desktop's case: `MUDLET-ANDROID` in TTYPE's first answer and
 NEW-ENVIRON's `CLIENT_NAME`, where the desktop says `MUDLET`, and `Mudlet-Android` in MSDP's `CLIENT_NAME`, GMCP's
 `Core.Hello`, ATCP's `hello` and MXP's `<VERSION>` reply, where it says `Mudlet` (`THeadlessSession::setClientName()`,
-from `0053-client-name.patch`). Mudlet Web says `MUDLET-WEB` in all six. Told the desktop's name, a game would count the
+from Mudlet/Mudlet#13051). Mudlet Web says `MUDLET-WEB` in all six. Told the desktop's name, a game would count the
 app's players as the desktop's, and could offer it what only the desktop does. The version beside the name is the Mudlet
 the app is built from, and a download's User-Agent stays Mudlet's, as Mudlet Web leaves its browser's. Scripts see no
 difference: no Lua function reads the name, here, on the desktop or on the web.
@@ -401,7 +401,8 @@ reach whatever server it named, or log in to one of the player's games with its 
   the tag's `<`: the desktop draws those as links but does not make them clickable (`docs/protocol.md`, "Labels"). A
   link the player sees and cannot follow is a fault, not a choice a script makes, unless the script made the label
   click-through: its links are then not followed, as on the desktop (`docs/phase-f.md`, "Labels").
-  `0014-headless-label-links.patch` has the engine follow them, which Mudlet/Mudlet#13045 refuses as the desktop does.
+  Mudlet/Mudlet#13159 has the engine follow them, without marking them visited, as the desktop restyles only the links
+  its check finds.
 - No length in the style sheet of a label, a text box, a bar or a button is longer than 4096 of its pixels, where the
   desktop draws one of any size (`docs/phase-f.md`, "Labels"). 4096 pixels are past the side of any screen the app draws
   on, while a length of dozens of digits is infinite once it is multiplied into a screen's pixels, and Compose and

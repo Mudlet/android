@@ -1202,7 +1202,7 @@ A package declares that its interface fits a phone's screen with `mobile = [[yes
 or `setPackageInfo(name, "mobile", "yes")`; the app draws only those packages' windows and borders
 (`docs/divergences.md`, "A package's interface made for larger screens"). The engine says which packages made what,
 from Mudlet's own record of the code that made each window or set a border, the background image or a style sheet
-(patch 0054, Mudlet/Mudlet#13050): `packages` and `mobile` on each window, `looks` on `mainArea`, and `mobile` on each
+(Mudlet/Mudlet#13050): `packages` and `mobile` on each window, `looks` on `mainArea`, and `mobile` on each
 installed package (`docs/protocol.md`).
 - `protocol/PackageUi.kt` works out what is drawn: `ScriptWindows.drawn` leaves out a window whose packages all lack
   the declaration, and what it holds, unless it holds a mapper or a window drawn for a package of its own; a border set
@@ -1396,7 +1396,7 @@ are: the app's own map and the room search (see "The map behind the text"), down
 offers (see "Downloading the map"; both Mudlet/Mudlet#13044),
 a label's accessible value, which Geyser's gauges set and screen readers read as a progress bar's
 (Mudlet/Mudlet#13045), several
-headless sessions sharing one pool of profiles, each with one profile (`0007-headless-shared-pool.patch`; see
+headless sessions sharing one pool of profiles, each with one profile (Mudlet/Mudlet#13126; see
 [`multi-profile.md`](multi-profile.md)), and an MXP frame's tab header, its pages' titles and the one in front
 (`frameTabs`), with the player's tap on a tab (`selectFrameTab()`, Mudlet/Mudlet#12965),
 moving a map by touch with what each frame
@@ -1408,35 +1408,35 @@ with each room's distance (Mudlet/Mudlet#13044), editing the map: a room's detai
 a room added beside another or deleted, the player placed, an area renamed and the environments' colours listed
 (Mudlet/Mudlet#13044), following a link in a label as the GUI's click does (`followLabelLink()`,
 Mudlet/Mudlet#13045, and one the GUI's label shows but takes no click on,
-`0014-headless-label-links.patch`), the triggers, aliases and scripts listed, added, saved, switched on or off,
-moved and deleted as the desktop's script editor does (`0015-headless-script-items.patch`; see "Editing triggers,
+Mudlet/Mudlet#13159), the triggers, aliases and scripts listed, added, saved, switched on or off,
+moved and deleted as the desktop's script editor does (Mudlet/Mudlet#13132; see "Editing triggers,
 aliases and scripts" in [`protocol.md`](protocol.md)), the map info box as its parts, left out of the map's
 picture (Mudlet/Mudlet#13044; see "The map info"), Lua compiled without being run, for an editor to
-say what is wrong with it (`checkLua()`, `0017-headless-check-lua.patch`), a running profile's login and password
+say what is wrong with it (`checkLua()`, Mudlet/Mudlet#13132), a running profile's login and password
 changed for its next connection (`setLogin()`, `setPassword()`, Mudlet/Mudlet#13043), its server,
 TLS choice and automatic reconnect changed for the connections after the one that is open (`setAddress()`,
 `setAutoReconnect()`, Mudlet/Mudlet#13043), and the timers,
 keys and buttons edited as the triggers are, with what each item's row shows under its name
-(`0020-headless-script-items-more.patch`), the error console's entries, each with the item that raised it
-(`0023-headless-error-console-entries.patch`), the certificate a secure connection was refused for
-(`refusedCertificate()`, `0024-headless-refused-certificate.patch`), the keys the profile's key bindings take, told
+(Mudlet/Mudlet#13132), the error console's entries, each with the item that raised it
+(Mudlet/Mudlet#13132), the certificate a secure connection was refused for
+(`refusedCertificate()`, Mudlet/Mudlet#13123), the keys the profile's key bindings take, told
 again as they change, for a keyboard's key to go to the engine or to the input line (`keyBindings()`,
-`0025-headless-key-bindings.patch`; see "Key bindings" in [`protocol.md`](protocol.md)),
+Mudlet/Mudlet#13132; see "Key bindings" in [`protocol.md`](protocol.md)),
 and the map loaded from and saved to a file as the desktop's Map settings do (`loadMapFile()`, `saveMapFile()`,
 Mudlet/Mudlet#13044; see "Map files" in [`protocol.md`](protocol.md)).
 It carries too the items searched as the desktop editor's search box does (`searchScriptItems()`,
-`0027-headless-script-search.patch`).
+Mudlet/Mudlet#13132).
 And the log options `getConfig()` and `setConfig()` lacked: timestamps, how a log is named and its name
 (Mudlet/Mudlet#13043).
 And a script's clipboard, read and written by the app rather than the engine's process (`THeadlessSession::setClipboard()`,
-`0029-headless-clipboard.patch`; see "A script and the clipboard" in [`divergences.md`](divergences.md)).
-And the file a script asks for, chosen in the app (`THeadlessSession::setFilePicker()`, `0030-headless-file-picker.patch`;
+Mudlet/Mudlet#13123; see "A script and the clipboard" in [`divergences.md`](divergences.md)).
+And the file a script asks for, chosen in the app (`THeadlessSession::setFilePicker()`, Mudlet/Mudlet#13123;
 see "A script asks for a file" in [`divergences.md`](divergences.md)).
 And the map emptied as the desktop's Map settings' "Delete map" does (`deleteMap()`, Mudlet/Mudlet#13044).
 And a script's web page, opened by the app with its answer the script's (`THeadlessSession::setWebPageOpener()`,
-`0032-headless-web-page-opener.patch`; see "A script opens a web page" in [`divergences.md`](divergences.md)).
+Mudlet/Mudlet#13123; see "A script opens a web page" in [`divergences.md`](divergences.md)).
 And what scripts speak, said by TalkBack while the app asks for it (`THeadlessSession::setScriptSpeech()`,
-`0049-headless-script-speech.patch`; see "Scripts' speech" below and "Scripts' speech and TalkBack" in
+Mudlet/Mudlet#13123; see "Scripts' speech" below and "Scripts' speech and TalkBack" in
 [`divergences.md`](divergences.md)).
 And the profile's console buffer size given to a main console with no window, and read and changed by `getConfig()` and
 `setConfig()` (`consoleBufferSize`, `useMaxConsoleBufferSize`, Mudlet/Mudlet#13043).
@@ -1444,16 +1444,16 @@ And the most lines a console keeps, named by the app from the device in place of
 memory (`THeadlessSession::setMaxConsoleBufferSize()`, Mudlet/Mudlet#13043; see "The most
 lines a game keeps comes from the phone" in [`divergences.md`](divergences.md)).
 And the name the game is told the app goes by, `Mudlet-Android`, in capitals in TTYPE and NEW-ENVIRON as the desktop's
-(`THeadlessSession::setClientName()`, `0053-client-name.patch`; see "The name the game is told" in
+(`THeadlessSession::setClientName()`, Mudlet/Mudlet#13051; see "The name the game is told" in
 [`divergences.md`](divergences.md)).
 And the Lua variables, one table at a time, as the desktop editor's Variables view lists them (`variables()`,
-`0034-headless-variables.patch`; see "Reading the Lua variables" in [`protocol.md`](protocol.md)).
+Mudlet/Mudlet#13132; see "Reading the Lua variables" in [`protocol.md`](protocol.md)).
 And a replay file played as the GUI's replay button plays it (`playReplay()`, Mudlet/Mudlet#13045).
 And the colour `setBorderColor()` gives the borders around the main console (`mainBorderColor()`,
 Mudlet/Mudlet#13045).
 And which packages made each window and each of the main console's borders and style sheets, and whether each package
 declares an interface that fits a phone (`ScriptWindow::packages` and `mobile`, `profileLookPackages()`,
-`packageMobile()`, `0054-package-ui-owner.patch`; see "Packages' interfaces on a phone" above).
+`packageMobile()`, Mudlet/Mudlet#13050; see "Packages' interfaces on a phone" above).
 And the style sheet `setCmdLineStyleSheet()` gives a command line (`ScriptWindow::styleSheet`,
 Mudlet/Mudlet#13045).
 And a profile's SOCKS5 proxy as the desktop's Connection preferences hold it, with its password given for the run
@@ -1462,10 +1462,10 @@ as the game's is (`proxy()`, `setProxy()`, `setProxyPassword()`, Mudlet/Mudlet#1
 And the main window's size, or the console's columns and rows, given with the start, so a profile's scripts read it from
 their first line (`THeadlessSession::Options::mainWindowSize` and `screenSize`, Mudlet/Mudlet#12992).
 And the starter UI's chat welcome printed again at its window's width when the window grows, while it is all the chat
-window holds (`BaseUI.fitDock()`, `0044-starter-ui-chat-welcome-refit.patch`).
+window holds (`BaseUI.fitDock()`, Mudlet/Mudlet#12993).
 And the starter UI in a main window compact in width or height: only its bars along the top and a button for each
 chat tab along the bottom, no dock and no map, as the app's own map is a button away; a button opens its tab, a mini
-console over the console's text, and closes it (`BaseUI.compactWindow()`, `0050-starter-ui-compact-layout.patch`).
+console over the console's text, and closes it (`BaseUI.compactWindow()`, Mudlet/Mudlet#13023).
 A console a script made over all of the main console's text, as such a tab is, hides it from TalkBack
 (`WindowLayout.consoleCovered`), as a pane of the stacked layout does.
 [`c-device.md`](decisions/hosting-results/c-device.md) has the emulator run of the earlier build, which read Mudlet's console model
@@ -1507,7 +1507,7 @@ The engine has the Lua files read, and unpacked after an update, while no profil
 | `windowLines()`, the last 300 rows, at `profileLoaded` and at each `windowTextChanged` | `windowText`; any rows on request with `getWindowText` |
 | `Options::mainWindowSize` at the start (Mudlet/Mudlet#12992) and `setMainWindowSize()`, then `mainConsoleGrid()`, `mainConsoleTextRect()` and `mainBorderColor()` at `profileLoaded` and at each `mainConsoleAreaChanged` and `mainBorderColorChanged` | `setMainWindowSize`, kept and given to each profile as it starts, before its first script, and again as it loads; on the control socket, only kept, for the profiles opened after it; `mainArea` |
 | `Options::screenSize` at the start while it has no main window's size, `setScreenSize()` until the profile has the main window's size, then `setGameScreenSize()`, at `profileLoaded`, at the start's end and at each change | `setScreenSize`, kept and given to each profile as it starts and again as it loads; on the control socket, only kept, for the profiles opened after it |
-| `setMainWindowDevice()` (carried patch 0047), as a profile begins loading, and while it runs once no profile of the pool is loading; `adaptiveLayout()` with `mainArea`'s other fields and at each `adaptiveLayoutChanged` | `setMainWindowDevice`, kept and given to each profile as it starts; on the control socket, only kept, for the profiles opened after it; `adaptive` in `mainArea` |
+| `setMainWindowDevice()` (Mudlet/Mudlet#13023), as a profile begins loading, and while it runs once no profile of the pool is loading; `adaptiveLayout()` with `mainArea`'s other fields and at each `adaptiveLayoutChanged` | `setMainWindowDevice`, kept and given to each profile as it starts; on the control socket, only kept, for the profiles opened after it; `adaptive` in `mainArea` |
 | `setUserWindowGeometry()`, `closeUserWindow()` | `placeUserWindow`, `closeUserWindow` |
 | `submitWindowCommandLine()`; `windowCommandLineTextChanged` | `sendWindowCommandLine`; `windowCommandLine` |
 | `labelContent()` of each label, read with `scriptWindows()` | `label` after the `windows`, for each label whose content changed; every label to a UI that attaches |
@@ -1617,7 +1617,7 @@ Android options (`scripts/build-libmudlet-desktop.sh`) to run it. It checks:
   columns; the control socket refusing a size as a profile's socket does, and leaving an open profile its own;
 - the main window's info: `setMainWindowDevice` refused with a field out of place, kept from before a profile opens
   and read back by `getMainWindowInfo()` in dp, the landscape window given to a profile that is not adaptive and the
-  upright one given to the starter UI read as such, `sysMainWindowClassChangeEvent` raised for each change of class
+  upright one given to the starter UI read as such, `sysMainWindowClassChanged` raised for each change of class
   and not for one within a class, the starter UI in a compact main window, upright and on its side, with its bars
   along the top, no dock or map, and a button for each chat tab along the bottom that opens its tab over the text and
   closes it, named for TalkBack, and `adaptive` in `mainArea` while the starter UI is shown or a script has
@@ -1733,7 +1733,7 @@ for a running profile is the one kept for its restore.
   it keeps an output of its own, as Mudlet checks the media backend only then (`TMediaVoice`), not `TAudioMixer`'s; Qt's
   FFmpeg backend closes that and opens another at each pass of a loop, so the tone (30 s) outlasts the check;
 - that the first `ttsSpeak()` a script makes is spoken and raises `ttsSpeechStarted`, on a device with a text to
-  speech engine: Android's engine binds to the TTS service after it is built, and Mudlet patch 0035 keeps what is
+  speech engine: Android's engine binds to the TTS service after it is built, and Mudlet/Mudlet#13123 keeps what is
   said until then;
 - that two more profiles open beside the first, recording the engine's PSS (`dumpsys meminfo`) with one, two and
   three open in `memory.json` among its output, which "Memory per profile" below takes its figures from;
@@ -2337,7 +2337,7 @@ name; a certificate that fails ends the connection, the reasons are printed in t
 got disconnected", then reasons such as "The certificate is self-signed, and untrusted"), status `connection`
 becomes `disconnected`, and the profile does not reconnect. A profile that accepts expired or self-signed certificates, or any error (the GUI's three boxes, saved
 with the profile), connects anyway; the app has them as the three switches of the game's Security settings. The
-engine then passes on the certificate refused (`certificateRefused`, `0024-headless-refused-certificate.patch`): its
+engine then passes on the certificate refused (`certificateRefused`, Mudlet/Mudlet#13123): its
 names, expiry, serial number and the errors, and whether only "Ignore all certificate errors" would let it past. The
 game screen shows them in a dialog. "Accept and connect" turns on the switch for each error ("Accept an expired
 certificate", "Accept a self-signed certificate") and connects again; a certificate with any other error, such as one

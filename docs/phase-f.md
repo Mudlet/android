@@ -180,15 +180,15 @@ everything at one scale `s` (screen pixels per Mudlet pixel):
   `adaptive` on `mainArea`) is drawn fitted in the automatic layout at any width, as the stacked layout's landscape
   size would hide the shape it lays out for. The player's choice of stacked still stands.
 - In a main window compact in width or height, the starter UI shows only its bars, along the top, and a button for each
-  chat tab, along the bottom, whose tab opens over the console's text (patch 0050); no map, as the app's own is a
+  chat tab, along the bottom, whose tab opens over the console's text (Mudlet/Mudlet#13023); no map, as the app's own is a
   button away. The size class is Mudlet's, from the main window, so it is the same on any device or platform.
-- Scripts read the main window with `getMainWindowInfo()` (Mudlet's, carried as patch 0047): the window
+- Scripts read the main window with `getMainWindowInfo()` (Mudlet's, Mudlet/Mudlet#13023): the window
   `getMainWindowSize()` measures, divided by the `pixelScale` the app sends in `setMainWindowDevice` on the profile's
   socket, so in dp. Stacked, that is the landscape window Mudlet is given, as its scripts are drawn into it; fitted,
   the profile's own. `pointer` is fine and `hover` true while a mouse or touchpad is connected (`InputManager`),
   `dpr` is the density and `pixelScale` is Mudlet's pixels per dp (the density over `s`, rounded to three places, as
   the measured character width wavers). The device is kept with the start sizes, so the profile opened next reads it
-  from its first line, and size classes, orientation and `sysMainWindowClassChangeEvent` come from Mudlet, as on the
+  from its first line, and size classes, orientation and `sysMainWindowClassChanged` come from Mudlet, as on the
   desktop.
 - In either, the borders are drawn in the colour `setBorderColor()` gave them (`borderColor`) where no window covers
   them, as the desktop paints its main frame; black, as there, until a script sets one. Only the main window's area,

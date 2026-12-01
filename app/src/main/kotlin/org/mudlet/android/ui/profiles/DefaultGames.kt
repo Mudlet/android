@@ -61,5 +61,12 @@ object DefaultGames {
     /** The [games] the player has no profile for yet, which the profile list offers below their profiles. */
     fun offered(games: List<DefaultGame>, profiles: List<Profile>): List<DefaultGame> = games.filter { profileFor(it, profiles) == null }
 
+    /**
+     * The names in [hidden] whose game the player now has a profile for, which [HiddenGames] forgets: hiding is only
+     * about the offer, so a game whose profile is deleted later is offered again in view, as desktop's list forgets a
+     * removed game once a profile of its name is saved.
+     */
+    fun hiddenWithProfile(games: List<DefaultGame>, profiles: List<Profile>, hidden: Set<String>): Set<String> = games.filter { it.name in hidden && profileFor(it, profiles) != null }.mapTo(HashSet()) { it.name }
+
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
 }

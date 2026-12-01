@@ -304,6 +304,18 @@ its own package. The engine's profiles take a port from 1 to 65535 (`ControlBrid
 connects when it opens one, so the tutorial would take a profile kind and an offline open of its own, for a lesson
 that points at the desktop's menus and windows, which the app does not have.
 
+## Hiding a game of More games
+
+The desktop's connection dialog has no way to hide one of Mudlet's games: its "My games" tab lists only the games the
+player has profiles for, and its list of games the player removed (`deletedDefaultMuds`) serves only the self-test and
+is cleared once a profile of that name is saved. The app's one list holds the player's profiles and below them every
+game of Mudlet's, more than forty, so a player scrolls past the same games each time to reach the end. A swipe either
+way on a game of "More games", or the action TalkBack offers on it, hides it, with an Undo; "Show N hidden games" at the
+end lists those hidden, each still able to connect and tell of itself, with a button that shows it again. The names are
+kept in the `ui` preferences, which stay on the phone, as the other choices of what the screen shows do. A hidden game
+the player then has a profile for, of its name or at its address, is forgotten, as `deletedDefaultMuds` forgets a name,
+so a game whose profile is deleted later is offered again in view rather than lost under the button.
+
 ## Deleting a profile
 
 Desktop's Remove deletes any profile with nothing to lose at once, and asks for the profile's name, typed, before it
@@ -715,5 +727,7 @@ Differences the app chose rather than had to, which the user may decide otherwis
   asks for ("A script opens a web page").
 - A game's profile with nothing to lose deleted without asking, but the player's own asked about first, where the
   desktop deletes any profile with nothing to lose at once ("Deleting a profile").
+- Hidden games kept on the phone alone, not in the backup or on a new phone, and forgotten once the game has a
+  profile, where the desktop has no hiding at all ("Hiding a game of More games").
 - No reinstall of a package the repository has at the version installed, and a Refresh button the desktop's Package
   Manager has not ("The package repository").

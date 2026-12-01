@@ -64,6 +64,7 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
   - the SharedPreferences `settings` (the keys in `data/Settings.kt`), `engine` (`qpaPlatform`, `lastProfile`,
     `startSizes`, `lastHost:`, `lastPort:` and `lastTls:` before a profile's name, and `mapAutoDownload:` before its
     lowercased name) and `ui` (with `callout:<id>:dismissed` and `callout:<id>:shown` for each feature callout);
+  - `hiddenGames` in `ui`: the names of the games of "More games" the player hid (`HiddenGames`);
   - `packageUiShown:` before a profile's lowercased name in `engine`: the names of the packages whose interface the
     player shows though it is made for larger screens (`ScriptWindowsClient.shownAnyway`);
   - the feature callouts' ids, `Feature`'s `id`s in `ui/FeatureCallout.kt`, such as `gameSwitching`;

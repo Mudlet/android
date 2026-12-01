@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,11 +21,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -34,9 +40,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.json.JSONException
@@ -68,20 +77,44 @@ fun rememberDefaultGamesRead(): List<DefaultGame>? {
     return games
 }
 
-/** A game of Mudlet's the player has no profile for: its logo, name and summary. A tap connects to it; ⓘ tells of it. */
+/**
+ * A game of Mudlet's the player has no profile for: its logo, name and summary. A tap connects to it; ⓘ tells of it.
+ * With [onHide], TalkBack offers it as an action, as the swipe of [SwipeToHide] is out of its reach. A hidden game
+ * has [onShow] instead, a button that puts it back, and no logo, for the room that button takes.
+ */
 @Composable
-fun DefaultGameItem(game: DefaultGame, index: Int, count: Int, enabled: Boolean, onConnect: () -> Unit, onInfo: () -> Unit) {
+fun DefaultGameItem(
+    game: DefaultGame,
+    index: Int,
+    count: Int,
+    enabled: Boolean,
+    onConnect: () -> Unit,
+    onInfo: () -> Unit,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+) {
     val summary = game.summary.ifEmpty { stringResource(R.string.profile_address, game.host, game.port) }
     val description = stringResource(R.string.default_game_description, game.name, summary)
+    val hideLabel = stringResource(R.string.default_game_hide, game.name)
     ListSegment(index, count) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp)
                 .clickable(enabled, onClickLabel = stringResource(R.string.profile_connect_to, game.name), role = Role.Button, onClick = onConnect)
+                .semantics {
+                    if (onHide != null) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(hideLabel) {
+                                onHide()
+                                true
+                            },
+                        )
+                    }
+                }
                 .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GameLogo(game.icon, Modifier.size(LOGO_WIDTH, LOGO_HEIGHT))
+            if (onShow == null) GameLogo(game.icon, Modifier.size(LOGO_WIDTH, LOGO_HEIGHT))
             // TalkBack reads the whole summary, which the row may cut short
             Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = description }) {
                 Text(game.name, style = MaterialTheme.typography.titleMedium)
@@ -96,11 +129,46 @@ fun DefaultGameItem(game: DefaultGame, index: Int, count: Int, enabled: Boolean,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (onShow != null) {
+                val showLabel = stringResource(R.string.default_game_show_label, game.name)
+                TextButton(onShow, Modifier.semantics { contentDescription = showLabel }) { Text(stringResource(R.string.default_game_show)) }
+            }
             IconButton(onInfo) {
                 Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.default_game_info, game.name))
             }
         }
     }
+}
+
+/**
+ * [content], which a swipe either way hides: [onHide] runs once it has gone off the screen, and "Hide" shows in the
+ * room it leaves behind.
+ */
+@Composable
+fun SwipeToHide(enabled: Boolean, onHide: () -> Unit, content: @Composable () -> Unit) {
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    // Not saved: a lazy list keeps a saved state by the row's key, so a game shown again would come back swiped away
+    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
+    SwipeToDismissBox(
+        state,
+        backgroundContent = {
+            val direction = state.dismissDirection
+            if (direction != SwipeToDismissBoxValue.Settled) {
+                val colour = MaterialTheme.colorScheme.onSurfaceVariant
+                // Drawn only, as the row's own action is what TalkBack offers
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp).clearAndSetSemantics {},
+                    horizontalArrangement = if (direction == SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_visibility_off), contentDescription = null, tint = colour)
+                    Text(stringResource(R.string.default_game_swipe_hide), Modifier.padding(start = 8.dp), color = colour)
+                }
+            }
+        },
+        gesturesEnabled = enabled,
+        onDismiss = { onHide() },
+    ) { content() }
 }
 
 /** What [game] is: its logo, address, description and links, with Connect. */

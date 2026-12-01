@@ -533,6 +533,13 @@ profile as that game, as it does a profile made from its dialog, and picks setti
 split lines (`Host::setupIreDriverBugfix`), which the app's "New games" defaults leave alone unless the player changed
 them (`ProfileSession.giveDefaults`).
 
+A swipe either way on a game of "More games" (`SwipeToHide` in `DefaultGameItem.kt`), or the row's TalkBack action,
+hides it: `HiddenGames` keeps its name in the `ui` preferences as `hiddenGames`, and a snackbar offers Undo. When any
+are hidden, "Show N hidden games" ends the section and lists them below itself when tapped, each with its info button, a
+tap that connects as any other, and Show. Once the profiles show a game hidden that now has a profile, of its name or at
+its address, its name is forgotten (`DefaultGames.hiddenWithProfile`), so a profile made from a telnet link, an import
+or the editor counts as a connect does.
+
 A `telnet://` or `telnets://` link opened in another app comes to `MainActivity` through its intent filter (a link
 started in the other app's task is sent on to the app's own, so one Activity talks to the engine), which reads it as
 Mudlet's `parseTelnetUri` does (`ui/profiles/TelnetLink.kt`: port 23 by default, 992 and TLS for `telnets://`, which
@@ -624,7 +631,7 @@ added later travels only once it is named there:
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no | desktop's secret files and sign-ins (`ProfileArchive.credential`); the engine does not write them here, and import, export and Copy drop them |
 | `files/engine-session.json`, `files/engine-stopped` | no | no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
 | SharedPreferences `engine` | no | no | `qpaPlatform` is the self-test's choice of platform for this device; `lastProfile` and `lastHost:` and the rest are where this device last went, and the profile list's own address stands in for them |
-| SharedPreferences `ui` | no | no | what this device asked and showed once: the notification permission (carried over, a new phone where it is not granted would never ask), the UI tour, an engine Android stopped, a crash report, the test build's update check, the feature callouts dismissed and how often each showed |
+| SharedPreferences `ui` | no | no | what this device asked and showed once: the notification permission (carried over, a new phone where it is not granted would never ask), the UI tour, an engine Android stopped, a crash report, the test build's update check, the feature callouts dismissed and how often each showed, the games hidden from "More games" |
 | the `root`, `database` and `external` domains, and the rest of `files/` | no | no | nothing of the player's is there |
 
 A cloud backup is made only when the transport encrypts it with the screen lock (`FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED`);

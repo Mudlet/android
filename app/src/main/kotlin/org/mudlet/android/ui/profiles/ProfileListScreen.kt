@@ -19,19 +19,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -40,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.data.PasswordStore
 import org.mudlet.android.protocol.Profile
@@ -66,7 +75,9 @@ import org.mudlet.android.update.PtbUpdates
  * profile of its name, then connects the same way. Its top bar opens the settings and the About screen. [selected] is
  * the profile whose editor is open beside the list, if one is. A PTB from GitHub tells of a newer one above the list
  * ([PtbUpdateNotice]). After a game's profile is deleted, a line above the list tells that the game stays offered, as
- * desktop's dialog does, since the list itself shows no sign of what was deleted ([DeletedProfile]).
+ * desktop's dialog does, since the list itself shows no sign of what was deleted ([DeletedProfile]). A swipe on one of
+ * Mudlet's games, or TalkBack's action, hides it ([HiddenGames]), with an Undo; "Show N hidden games" at the end lists
+ * those hidden, each with a button that shows it again.
  */
 @Composable
 fun ProfileListScreen(
@@ -83,6 +94,9 @@ fun ProfileListScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val games = EngineClient.sessions
     val defaultGames = rememberDefaultGames()
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val snackbars = remember { SnackbarHostState() }
     // The game whose details are shown, by name; whether one is being added, until the engine answers
     var info by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -103,6 +117,15 @@ fun ProfileListScreen(
     // Only once the profiles are known, as those already added are left out
     val offered = profiles?.let { DefaultGames.offered(defaultGames, it) }.orEmpty()
     val deletedGame = DeletedProfile.name?.let { name -> offered.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+    val hiddenNames = HiddenGames.names(context)
+    val (hidden, shown) = offered.partition { it.name in hiddenNames }
+    var showHidden by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hidden.isEmpty()) {
+        if (hidden.isEmpty()) showHidden = false
+    }
+    LaunchedEffect(profiles, defaultGames) {
+        profiles?.let { HiddenGames.show(context, DefaultGames.hiddenWithProfile(defaultGames, it, hiddenNames)) }
+    }
     fun edit(name: String?) {
         DeletedProfile.name = null
         onEditProfile(name)
@@ -115,6 +138,21 @@ fun ProfileListScreen(
         val open = if (games.isEmpty()) EngineClient::openProfile else EngineClient::openProfileAlongside
         open(name, passwords.get(name)) { refused ->
             if (refused == null) onOpenGame() else error = refused
+        }
+    }
+
+    fun hide(game: DefaultGame) {
+        // Also false when the swipe's settled state calls again as the row goes
+        if (!HiddenGames.hide(context, game.name)) return
+        snackbars.currentSnackbarData?.dismiss()
+        scope.launch {
+            val undone = snackbars.showSnackbar(
+                resources.getString(R.string.default_game_hidden, game.name),
+                resources.getString(R.string.default_game_hidden_undo),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            if (undone == SnackbarResult.ActionPerformed) HiddenGames.show(context, game.name)
         }
     }
 
@@ -147,6 +185,7 @@ fun ProfileListScreen(
                 text = { Text(add) },
             )
         },
+        snackbarHost = { SnackbarHost(snackbars) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             // Above the list, not in it: a lazy list keeps its first visible item in place when an item is put before
@@ -207,8 +246,47 @@ fun ProfileListScreen(
                 }
                 if (offered.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.default_games_title)) }
-                    itemsIndexed(offered, key = { _, game -> "default:" + game.name }) { i, game ->
-                        DefaultGameItem(game, i, offered.size, enabled = !adding, onConnect = { connectGame(game) }, onInfo = { info = game.name })
+                    itemsIndexed(shown, key = { _, game -> "default:" + game.name }) { i, game ->
+                        SwipeToHide(enabled = !adding, onHide = { hide(game) }) {
+                            DefaultGameItem(
+                                game,
+                                i,
+                                shown.size,
+                                enabled = !adding,
+                                onConnect = { connectGame(game) },
+                                onInfo = { info = game.name },
+                                onHide = { hide(game) },
+                            )
+                        }
+                    }
+                }
+                if (hidden.isNotEmpty()) {
+                    item(key = "hiddenGames") {
+                        val count = hidden.size
+                        TextButton(
+                            { showHidden = !showHidden },
+                            Modifier.padding(top = if (shown.isEmpty()) 0.dp else 8.dp, bottom = if (showHidden) 8.dp else 0.dp),
+                        ) {
+                            Text(if (showHidden) stringResource(R.string.default_games_show_fewer) else pluralStringResource(R.plurals.default_games_show_hidden, count, count))
+                            Icon(
+                                painterResource(if (showHidden) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                                contentDescription = null,
+                                Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                    if (showHidden) {
+                        itemsIndexed(hidden, key = { _, game -> "hidden:" + game.name }) { i, game ->
+                            DefaultGameItem(
+                                game,
+                                i,
+                                hidden.size,
+                                enabled = !adding,
+                                onConnect = { connectGame(game) },
+                                onInfo = { info = game.name },
+                                onShow = { HiddenGames.show(context, game.name) },
+                            )
+                        }
                     }
                 }
             }

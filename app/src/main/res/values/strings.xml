@@ -80,6 +80,30 @@
     <string name="default_game_address_secure">%1$s:%2$d, secure connection</string>
     <!-- The button that closes a known game's details without connecting -->
     <string name="default_game_close">Close</string>
+    <!-- The action TalkBack offers on one of Mudlet's known games in the "More games" list, which takes it out of the
+         list (a swipe sideways does the same); %1$s is the game's name -->
+    <string name="default_game_hide">Hide %1$s</string>
+    <!-- Shown beside an eye crossed out in the space a known game of the "More games" list leaves as the player swipes
+         it sideways to take it out of the list -->
+    <string name="default_game_swipe_hide">Hide</string>
+    <!-- Shown at the foot of the screen once the player has taken one of Mudlet's known games out of the "More games"
+         list; %1$s is the game's name -->
+    <string name="default_game_hidden">%1$s hidden</string>
+    <!-- The button beside "… hidden" that puts the game back into the "More games" list -->
+    <string name="default_game_hidden_undo">Undo</string>
+    <!-- The button at the end of the "More games" list that lists the games the player took out of it, below it; %d is
+         how many there are -->
+    <plurals name="default_games_show_hidden">
+        <item quantity="one">Show %d hidden game</item>
+        <item quantity="other">Show %d hidden games</item>
+    </plurals>
+    <!-- The same button while the hidden games are listed below it: a tap folds them away again -->
+    <string name="default_games_show_fewer">Show fewer games</string>
+    <!-- The button beside a hidden game, listed below "Show … hidden games", that puts it back into the "More games"
+         list -->
+    <string name="default_game_show">Show</string>
+    <!-- TalkBack's label for that button; %1$s is the game's name -->
+    <string name="default_game_show_label">Show %1$s in More games</string>
     <!-- Title of the question asked when a telnet:// link from outside the app (a game's website, a message) asks to
          connect to a game, as Mudlet desktop asks it -->
     <string name="game_link_title">Connect to a game</string>

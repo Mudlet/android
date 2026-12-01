@@ -67,4 +67,15 @@ class DefaultGamesTest {
         assertFalse(achaea in offered || aardwolf in offered)
         assertEquals(games, DefaultGames.offered(games, emptyList()))
     }
+
+    @Test
+    fun aHiddenGameIsForgottenOnceItHasAProfileOfItsNameOrAtItsAddress() {
+        val achaea = games.single { it.name == "Achaea" }
+        val aardwolf = games.single { it.name == "Aardwolf" }
+        val hidden = setOf("Achaea", "Aardwolf", "Aetolia", "A game Mudlet no longer lists")
+        val profiles = listOf(achaea.newProfile(), Profile("Aard", aardwolf.host, aardwolf.port, false, "", false), Profile("Mine", "m.example", 23, false, "", false))
+        assertEquals(setOf("Achaea", "Aardwolf"), DefaultGames.hiddenWithProfile(games, profiles, hidden))
+        assertEquals("none before the games are read", emptySet<String>(), DefaultGames.hiddenWithProfile(emptyList(), profiles, hidden))
+        assertEquals(emptySet<String>(), DefaultGames.hiddenWithProfile(games, profiles, emptySet()))
+    }
 }

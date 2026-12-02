@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
 import org.mudlet.android.R
 import org.mudlet.android.suggest.SuggestionSession
+import org.mudlet.android.ui.television
 
 /**
  * Where the up and down buttons have got to in the history, which is newest first: [position] is an index into it,
@@ -130,7 +132,8 @@ private class Placed {
  * As the map comes to the front, [mapInFront], the keyboard goes down so the map has the room, but the line keeps the
  * focus: a hardware keyboard still types in it and a tap opens the keyboard again. As the map goes back, the line takes
  * the keyboard back if it had it. With [focusOnStart] (as another game comes to the front), the line takes the focus when
- * it first shows, unless the map is in front, which would open the keyboard over it.
+ * it first shows, unless the map is in front, which would open the keyboard over it. On a TV the keyboard comes up only
+ * on the remote's centre, never with the focus.
  */
 @Composable
 fun InputLine(
@@ -273,6 +276,21 @@ fun InputLine(
         if (!hiddenInput && text.text.toString() == kept) text.edit { selection = TextRange(0, length) }
     }
     val keyboard = LocalSoftwareKeyboardController.current
+    // On a TV the keyboard covers much of the screen and takes the remote's D-pad while it shows: it comes up on the
+    // remote's centre, as in other TV apps, not on each focus the D-pad passes through
+    val television = LocalConfiguration.current.television
+    var keyboardAsked by remember { mutableStateOf(false) }
+    val keyboardOnCentre = if (!television) {
+        Modifier
+    } else {
+        Modifier.onFocusChanged { if (!it.isFocused) keyboardAsked = false }.onPreviewKeyEvent { event ->
+            (event.key == Key.DirectionCenter && event.type == KeyEventType.KeyDown).also {
+                // Without showKeyboardOnFocus the field has no input session for show() to show the keyboard in: the
+                // option's change starts one, which brings it up
+                if (it) if (keyboardAsked) keyboard?.show() else keyboardAsked = true
+            }
+        }
+    }
     // Saved, as the map stays in front across a rotation
     var refocus by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(mapInFront) {
@@ -283,7 +301,7 @@ fun InputLine(
         } else if (refocus) {
             refocus = false
             (if (hiddenInput) hiddenFocus else focus).requestFocus()
-            keyboard?.show()
+            if (!television) keyboard?.show()
         }
     }
     LaunchedEffect(Unit) {
@@ -337,13 +355,18 @@ fun InputLine(
             // Password semantics: TalkBack says "password", not what is typed
             OutlinedSecureTextField(
                 state = secret,
-                modifier = Modifier.weight(1f).focusRequester(hiddenFocus).then(trackFocus),
+                modifier = Modifier.weight(1f).focusRequester(hiddenFocus).then(trackFocus).then(keyboardOnCentre),
                 label = { Text(stringResource(R.string.input_password_label)) },
                 supportingText = supportingText,
                 isError = notice == Notice.NOT_SENT,
                 inputTransformation = clearsNotice,
                 textObfuscationMode = TextObfuscationMode.Hidden,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Send),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Send,
+                    showKeyboardOnFocus = !television || keyboardAsked,
+                ),
                 onKeyboardAction = { submitHidden() },
             )
             IconButton({ if (!onDismissHidden()) notice = Notice.NOT_SENT }) {
@@ -360,7 +383,7 @@ fun InputLine(
                 state = text,
                 ghost = ghost,
                 errorMessage = stringResource(R.string.input_not_sent),
-                modifier = Modifier.weight(1f).focusRequester(focus).then(trackFocus).keptCommand(selectedWhole(kept) || selectedWhole(recalled), line.length, if (selectedWhole(kept)) keptState else recalledState).semantics {
+                modifier = Modifier.weight(1f).focusRequester(focus).then(trackFocus).then(keyboardOnCentre).keptCommand(selectedWhole(kept) || selectedWhole(recalled), line.length, if (selectedWhole(kept)) keptState else recalledState).semantics {
                     if (acceptLabel == null || suggestionState == null) return@semantics
                     stateDescription = suggestionState
                     customActions = listOf(
@@ -408,6 +431,7 @@ fun InputLine(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Send,
+                    showKeyboardOnFocus = !television || keyboardAsked,
                 ),
                 onKeyboardAction = { submit() },
                 lineLimits = TextFieldLineLimits.SingleLine,

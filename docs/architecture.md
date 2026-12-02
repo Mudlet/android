@@ -1347,6 +1347,8 @@ kept by `ScriptItemsClient`:
   line puts the caret on the last line, as the caret key does; its Up above the first line moves the focus on up, its
   Down below the last, or Back, goes back to the input line. In the caret, centre or Enter opens a menu of the line's
   actions (`LineActionsMenu`, those TalkBack offers on it), as a long press or a right click is not there to be made.
+  On a TV the input line's on-screen keyboard comes up on the remote's centre only, not with the focus, as it takes
+  the D-pad while it shows (`showKeyboardOnFocus`).
 
 ### The script editor's designs
 Settings' Experimental section has "Script editor design" (`Settings.scriptEditorDesign`): Current, the script

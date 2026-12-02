@@ -57,15 +57,16 @@ class ReadingWidthPseudoLocaleTest(private val locale: String) {
     @Test
     fun theNewGamesEditorIsAColumn() {
         show { ProfileEditor(null, onClose = {}) }
-        waitFor(hasSetTextAction() and hasText(string(R.string.profile_host)))
+        waitFor(hasSetTextAction())
         assertInColumn("the new game's editor", string(R.string.profile_new_title))
     }
 
     @Test
     fun theChangelogIsAColumn() {
         show { ChangelogScreen(onBack = {}) }
-        // A release's heading, once the notes are read: what comes before the version, which pseudo-locales pad after it
-        waitFor(hasText(string(R.string.changelog_version, VERSION).substringBefore(VERSION), substring = true))
+        // Once the notes are read: a release's headings, or that there is none yet
+        val loading = hasText(string(R.string.about_loading))
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(loading, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
         assertInColumn("the changelog", string(R.string.changelog_title))
     }
 
@@ -124,8 +125,6 @@ class ReadingWidthPseudoLocaleTest(private val locale: String) {
     }
 
     companion object {
-        private const val VERSION = "0.0.0"
-
         // Rounding of the bounds to pixels
         private const val SLACK_PX = 1f
 

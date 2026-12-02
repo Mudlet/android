@@ -2337,8 +2337,8 @@ The cost is 6.6 MB of `lib/arm64-v8a`, stored uncompressed: `libcrypto_3.so` 5.5
 job summary gives the size of each APK with them.
 
 **Certificates.** The engine checks a game's certificate as Mudlet's GUI does. Qt verifies the chain and the host
-name; a certificate that fails ends the connection, the reasons are printed in the main console ("[ ALERT ] - Socket
-got disconnected", then reasons such as "The certificate is self-signed, and untrusted"), status `connection`
+name; a certificate that fails ends the connection, the reasons are printed in the main console ("[ ALERT ] - Disconnected
+from the game", then reasons such as "The certificate is self-signed, and untrusted"), status `connection`
 becomes `disconnected`, and the profile does not reconnect. A profile that accepts expired or self-signed certificates, or any error (the GUI's three boxes, saved
 with the profile), connects anyway; the app has them as the three switches of the game's Security settings. The
 engine then passes on the certificate refused (`certificateRefused`, Mudlet/Mudlet#13123): its

@@ -290,16 +290,21 @@ class EngineLinkJvmTest {
         link.send(Requests.send("tell"))
         assertEquals("showNotification() reached the JVM client", "Tell", next<EngineMessage.Notify>().title)
 
-        // Mudlet tells the game a new size once it has held for 0.3 s
+        // Mudlet tells the game a new size once it has held for 0.3 s, and no more columns than the main console wraps
+        // at, which the starter UI fits to what its dock leaves of the main window (Mudlet/Mudlet#13124)
         link.send(Requests.send("naws"))
         shown { it == "NAWS asked" }
         val deadline = System.nanoTime() + 5_000_000_000
         var size: String
+        var expected: String
         do {
+            link.send(Requests.runLua("echo(\"WRAP: \" .. getWindowWrap(\"main\") .. \"\\n\")", 100))
+            val wrap = text(shown { it.startsWith("WRAP: ") }).removePrefix("WRAP: ").toInt()
+            expected = "SIZE: ${minOf(100, wrap)}x30"
             link.send(Requests.send("size"))
             size = text(shown { it.startsWith("SIZE:") })
-        } while (size != "SIZE: 100x30" && System.nanoTime() < deadline)
-        assertEquals("the game was told the console's size, not what the dock leaves of the main window", "SIZE: 100x30", size)
+        } while (size != expected && System.nanoTime() < deadline)
+        assertEquals("the game was told the console's size up to the main console's wrap, not the main window's grid", expected, size)
 
         // Ping round trips through the app's EngineLink
         val rtts = (0 until 3000).map { link.ping()!! / 1000 }.drop(300).sorted()

@@ -21,12 +21,12 @@ internal class ProfileFileDrop(private val activity: Activity) : DragAndDropTarg
     var over by mutableStateOf(false)
         private set
 
-    fun accepts(event: DragAndDropEvent) = event.mimeTypes().any { it in ProfileArchive.MIME_TYPES }
+    fun accepts(event: DragAndDropEvent) = event.mimeTypes().any { it in ProfileArchive.MIME_TYPES && it != ProfileArchive.MIME_TYPE }
 
     override fun onDrop(event: DragAndDropEvent): Boolean {
         over = false
         val drag = event.toAndroidDragEvent()
-        val uri = drag.clipData?.takeIf { it.itemCount == 1 }?.getItemAt(0)?.uri ?: return false
+        val uri = drag.clipData?.getItemAt(0)?.uri ?: return false
         // Kept for as long as the Activity lives: the import reads the file again once the player confirms
         activity.requestDragAndDropPermissions(drag)
         if (Imports.open(activity.applicationContext, uri)) return true

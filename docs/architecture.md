@@ -1224,6 +1224,11 @@ installed package (`docs/protocol.md`).
 - Once a package the player shows anyway made a window or a border, `ScriptWindows.drawn` leaves out the starter UI's
   (`STARTER_UI`, `mudlet-base-ui`) windows and borders, and what they hold, its map too, as the desktop's starter UI
   stands aside for a game's interface.
+- On a large window, where Mudlet's main window as scripts read it (`getMainWindowInfo()`) is compact in neither width
+  nor height (`compactMainWindow`: 600 by 480 dp), every package's interface is drawn as on the desktop, whatever the
+  switches say, and the starter UI stands aside for it; that is where the starter UI lays out its desktop dock, so the
+  two change together as a foldable folds or a window is resized. `ScriptWindowsClient.largeWindow` follows the size
+  and device the game screen gives Mudlet, and the package manager says above the switch that it shows now.
 
 ### The script library
 The game screen's title bar has a Scripts button, before the map's, that opens the front profile's script library

@@ -167,7 +167,7 @@ internal fun PackagesScreen(packages: PackagesClient, repository: PackageReposit
                             // Only for a package whose interface is left out now, or that the player already shows
                             val shown = item.name in windows.shownAnyway
                             val larger = !item.mobile && (shown || item.name in undeclared)
-                            InstalledRow(item, if (larger) shown else null, { windows.showAnyway(item.name, it) }) { removing = item.name }
+                            InstalledRow(item, if (larger) shown else null, windows.largeWindow, { windows.showAnyway(item.name, it) }) { removing = item.name }
                         }
                     }
                 }
@@ -292,24 +292,26 @@ private fun Note(text: String, live: Boolean = false) {
 
 /**
  * An installed package; [shownAnyway], for one whose interface is made for larger screens, whether the player shows it
- * anyway, which a switch below the row changes with [onShownAnyway]; null for the others.
+ * anyway, which a switch below the row changes with [onShownAnyway]; null for the others. On a [largeWindow] that
+ * interface shows whatever the switch says, and a line says so.
  */
 @Composable
-private fun InstalledRow(item: InstalledPackage, shownAnyway: Boolean?, onShownAnyway: (Boolean) -> Unit, onRemove: () -> Unit) {
+private fun InstalledRow(item: InstalledPackage, shownAnyway: Boolean?, largeWindow: Boolean, onShownAnyway: (Boolean) -> Unit, onRemove: () -> Unit) {
     val icon = engineImage(item.icon.takeIf { it.isNotEmpty() }?.let { ImageRequest(it, ICON_PX, ICON_PX) })
     val version = item.version.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.packages_version, it) }
     PackageRow(item.name, item.title, version, item.author, item.description, icon, note = null) {
         IconButton(onRemove) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.packages_remove_named, item.name)) }
     }
-    if (shownAnyway != null) LargerScreensRow(item.name, shownAnyway, onShownAnyway)
+    if (shownAnyway != null) LargerScreensRow(item.name, shownAnyway, largeWindow, onShownAnyway)
 }
 
 // Under the package's text, past its icon; the switch is read with the package's name, as the list has a switch for each
 @Composable
-private fun LargerScreensRow(name: String, shown: Boolean, onShown: (Boolean) -> Unit) {
+private fun LargerScreensRow(name: String, shown: Boolean, largeWindow: Boolean, onShown: (Boolean) -> Unit) {
     val named = stringResource(R.string.packages_ui_show_anyway_named, name)
     Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(start = 72.dp, end = 16.dp, bottom = 8.dp)) {
         Text(stringResource(R.string.packages_ui_larger_screens), style = MaterialTheme.typography.bodySmall)
+        if (largeWindow) Text(stringResource(R.string.packages_ui_large_window), style = MaterialTheme.typography.bodySmall)
         Row(
             Modifier
                 .fillMaxWidth()

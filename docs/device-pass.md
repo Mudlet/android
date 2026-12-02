@@ -16,7 +16,6 @@ parts matter most on your kind of phone. A part you skip is fine; say so in your
 | A Samsung, Xiaomi, Redmi, Poco, OnePlus, Oppo, Vivo, Realme, Huawei or Honor phone | 1 to 8 | These makers add their own battery savers, which may stop the app (parts 5 and 6 matter most). |
 | A Google Pixel, ideally on Android 16 | All parts, 1 to 14 | The plain Android every other phone starts from. |
 | A tablet, a foldable or a Chromebook | 1 to 4, 10, 11, 13 to 17 | Bigger screens show windows side by side, and often have a keyboard, a mouse or a touchpad. |
-| An Android TV or Google TV (a TV, or a box or stick plugged into one) | 1 to 4, 8, 10, 18 | The app is used with the remote alone, from across the room. |
 
 Your Android version is in the phone's Settings, under "About phone" (on some phones "Software information").
 
@@ -288,22 +287,6 @@ top of the screen and pick the desktop view), with a game connected:
 4. Unplug or fold away the keyboard, and plug it back in: the screen does not start again, and the input line keeps
    what you typed.
 5. Snap the window to half the screen, then maximise it again: the same as step 2.
-
-## Part 18. A TV and its remote
-
-On an Android TV or Google TV, with the remote alone (no keyboard), from where you would sit:
-
-1. Mudlet is in the TV's list of apps with its banner, and opens from it.
-2. Nothing is cut off at the edges of the screen, on the profile list, the game screen or the settings.
-3. You can always see which control the remote is on.
-4. With the arrows and the centre button, open a game. Choose the input line: the TV's keyboard comes up, and what
-   you type is sent.
-5. From the input line, with the TV's keyboard put away (Back), Up goes to the game's last line, Up again to the line
-   before, and Down past the last line back to the input line. On a line, the centre button opens a menu with "Copy line"; Back closes it.
-6. Reach the game's menu, the settings and the scripts with the remote, and come back with Back.
-7. Leave the game running, go to the TV's home screen for ten minutes, and come back: the game is still connected.
-8. Open the TV's notifications, if it has any (on Google TV, in the settings panel): write down whether "Keeping
-   <your game> connected" is there. Many TVs show no notifications at all, and the game stays connected either way.
 
 ## Sending your report
 

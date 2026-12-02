@@ -132,6 +132,8 @@ there gets `error`, as a control request sent on a profile socket does.
 - **Closing a game** asks first when it is connected ("Close Achaea? This disconnects from the game and saves the
   profile."), then sends `closeProfile`. Disconnect leaves the profile open with its scrollback and scripts. With the
   last game closed, the engine leaves the foreground until something opens.
+  The sheet's rows, the profile list's "Open games" and the profile editor's "Close game" all close a game this way, so a
+  disconnected game can be closed, then deleted, from the list without going back to the game screen.
 - **Per-profile state:** `EngineClient` becomes a registry of `ProfileSession`s by name, each with its `EngineLink`,
   lines, statuses, history, input draft, scroll position, script windows and map. While the Activity is started the
   UI attaches to every open profile's socket, so switching is instant. Text size and the other settings stay global.

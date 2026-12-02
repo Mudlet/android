@@ -55,9 +55,6 @@ fun ProfileExport(name: String, open: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (open) {
-            Text(stringResource(R.string.profile_export_close_first), style = MaterialTheme.typography.bodyMedium)
-        }
         OutlinedButton(
             { launcher.launch(ProfileArchive.fileName(name, LocalDate.now())) },
             enabled = !open && state !is ExportState.Running,

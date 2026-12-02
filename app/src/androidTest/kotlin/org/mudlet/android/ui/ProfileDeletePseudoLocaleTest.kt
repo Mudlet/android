@@ -90,7 +90,7 @@ class ProfileDeletePseudoLocaleTest(private val locale: String) {
         compose.waitUntil(10_000) { compose.runOnIdle { EngineClient.session(NAME)?.settingsAvailable == true } }
         openManage(NAME)
         game.proxy(false, "", 0, "", game.receive("getProxy").get("id"))
-        val why = string(R.string.profile_delete_while_open, NAME)
+        val why = string(R.string.profile_open_close_first, NAME)
         waitFor(hasText(why))
         compose.onNode(hasText(string(R.string.profile_delete)) and hasClickAction()).performScrollTo()
         compose.onRoot().tryPerformAccessibilityChecks()

@@ -419,7 +419,7 @@ class ProfilesTest {
         scrollIntoView(hasText(string(R.string.profile_export)) and hasClickAction())
         compose.onNodeWithText(string(R.string.profile_export_text)).assertIsDisplayed()
         compose.onNode(hasText(string(R.string.profile_export)) and hasClickAction()).assertIsDisplayed().assertIsEnabled()
-        compose.onNodeWithText(string(R.string.profile_export_close_first)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.profile_open_close_first, "Alpha")).assertDoesNotExist()
         compose.onRoot().tryPerformAccessibilityChecks()
     }
 
@@ -432,7 +432,7 @@ class ProfilesTest {
         activate(hasContentDescription(string(R.string.profile_edit, "Alpha")))
         unfold(R.string.profile_manage_section)
         scrollIntoView(hasText(string(R.string.profile_export)) and hasClickAction())
-        compose.onNodeWithText(string(R.string.profile_export_close_first)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.profile_open_close_first, "Alpha")).assertExists()
         compose.onNode(hasText(string(R.string.profile_export)) and hasClickAction()).assertIsNotEnabled()
         compose.onRoot().tryPerformAccessibilityChecks()
     }
@@ -493,7 +493,7 @@ class ProfilesTest {
         compose.onNodeWithText(string(R.string.profile_copy_text)).assertIsDisplayed()
         compose.onNode(hasText(string(R.string.profile_copy)) and hasClickAction()).assertIsDisplayed().assertIsEnabled()
         compose.onNode(hasText(string(R.string.profile_copy_settings)) and hasClickAction()).assertIsDisplayed().assertIsEnabled()
-        compose.onNodeWithText(string(R.string.profile_copy_close_first)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.profile_open_close_first, "Alpha")).assertDoesNotExist()
         compose.onRoot().tryPerformAccessibilityChecks()
     }
 
@@ -506,7 +506,7 @@ class ProfilesTest {
         activate(hasContentDescription(string(R.string.profile_edit, "Alpha")))
         unfold(R.string.profile_manage_section)
         scrollIntoView(hasText(string(R.string.profile_copy_settings)) and hasClickAction())
-        compose.onNodeWithText(string(R.string.profile_copy_close_first)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.profile_open_close_first, "Alpha")).assertExists()
         compose.onNode(hasText(string(R.string.profile_copy)) and hasClickAction()).assertIsNotEnabled()
         compose.onNode(hasText(string(R.string.profile_copy_settings)) and hasClickAction()).assertIsNotEnabled()
         compose.onRoot().tryPerformAccessibilityChecks()
@@ -951,7 +951,7 @@ class ProfilesTest {
         editOpenGame("Alpha")
         alpha.proxy(false, "", 0, "", alpha.receive("getProxy").get("id"))
         unfold(R.string.profile_manage_section)
-        val why = hasText(string(R.string.profile_delete_while_open, "Alpha"))
+        val why = hasText(string(R.string.profile_open_close_first, "Alpha"))
         scrollIntoView(why)
         compose.onNode(why).assertIsDisplayed()
         compose.onNode(hasText(string(R.string.profile_delete)) and hasClickAction()).performScrollTo().assertIsNotEnabled()

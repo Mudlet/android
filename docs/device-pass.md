@@ -246,7 +246,8 @@ On a tablet, an unfolded foldable, or a Chromebook:
 1. Turn it sideways: on "Profiles", Edit opens the game's editor beside the list, and Back closes it.
 2. On a Chromebook, resize the app's window: the game's text fits the new width.
 3. If your game has its own screen layout with chat windows or gauges (many do), they show where the game put them,
-   beside the text.
+   beside the text, without turning anything on. On a foldable, folded, they go and the text has the screen (unless
+   "Show its interface anyway" is on for it in the packages); unfolded, they come back.
 4. Fold and unfold a foldable while a game is connected: the game stays connected and nothing is shown twice.
 
 ## Part 16. A mouse and a touchpad

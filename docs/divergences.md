@@ -366,6 +366,9 @@ Once the player shows a package's interface anyway, the app leaves out the start
 all, as the desktop has it stand aside for a game's interface; the starter UI cannot see the player's choice, and both
 drawn would cover each other. The desktop keeps the starter UI beside a package it does not stand aside for, as one
 the player installed: the app cannot tell such a package from a game's interface.
+On a large window, a tablet, an unfolded foldable or a Chromebook, where Mudlet's main window is compact in neither
+width nor height, the app draws every package's interface as the desktop does, and the starter UI stands aside for
+it; folded or made narrow, it leaves them out again.
 
 ## A telnet:// link from another app
 

@@ -10,19 +10,32 @@ import kotlin.math.min
  * name in [shownAnyway]. A mapper, and each window that holds a mapper or a window drawn for a package of its own, stays.
  * A window left out takes the windows in it with it. A border left out gives its strip to the console, unless a window
  * drawn lies in it. Once the player shows such a package anyway, the starter UI's windows and borders are left out, map
- * and all, as on the desktop, where it stands aside for a game's own interface.
+ * and all, as on the desktop, where it stands aside for a game's own interface. On a [largeWindow] every package's
+ * interface is drawn, as on the desktop, and the starter UI stands aside for them.
  *
  * The engine is told nothing of this: what scripts see comes from the state as it is ([ScriptWindows]), for which the
  * app lays out what Mudlet is told, as though every window were drawn. Itself when nothing is left out.
  */
-fun ScriptWindows.drawn(shownAnyway: Set<String>): ScriptWindows {
-    val starterUiAside = shownAnyway.isNotEmpty() && undeclaredUi.any { it in shownAnyway }
-    val hidden = hiddenWindows(shownAnyway, starterUiAside)
+fun ScriptWindows.drawn(shownAnyway: Set<String>, largeWindow: Boolean = false): ScriptWindows {
+    val undeclared = undeclaredUi
+    val shown = if (largeWindow) shownAnyway + undeclared else shownAnyway
+    val starterUiAside = undeclared.any { it in shown }
+    val hidden = hiddenWindows(shown, starterUiAside)
     val kept = if (hidden.isEmpty()) windows else windows.filter { it.key !in hidden }
-    val area = mainArea?.let { borderless(it, kept, shownAnyway, starterUiAside) }
+    val area = mainArea?.let { borderless(it, kept, shown, starterUiAside) }
     if (hidden.isEmpty() && area === mainArea) return this
     return copy(windows = kept, mainArea = area)
 }
+
+/**
+ * Whether Mudlet reads a main window of [size], at [pixelScale] of its pixels to the dp, as compact in width or height
+ * (`TMainWindowInfo`'s size classes, which scripts read with `getMainWindowInfo()`): where the starter UI lays itself out
+ * for a phone, and the app leaves out the interfaces made for larger screens.
+ */
+fun compactMainWindow(size: MudletSize, pixelScale: Double): Boolean = size.w / pixelScale < COMPACT_BELOW_WIDTH_DP || size.h / pixelScale < COMPACT_BELOW_HEIGHT_DP
+
+private const val COMPACT_BELOW_WIDTH_DP = 600
+private const val COMPACT_BELOW_HEIGHT_DP = 480
 
 /** Mudlet's starter UI, which stands in for a game's own interface. */
 const val STARTER_UI = "mudlet-base-ui"

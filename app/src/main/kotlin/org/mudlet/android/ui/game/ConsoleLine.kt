@@ -153,7 +153,7 @@ internal fun ConsoleLine(
         }
     }
     if (spans.isEmpty() && !offersTrigger && !offersCopy && !offersSelect) {
-        LineText(text, modifier.then(read(listOfNotNull(selectToAction) + selectionActions)), color, style, singleLine)
+        LineText(text, modifier.then(read(listOfNotNull(selectToAction) + selectionActions)).pointerHoverIcon(PointerIcon.Text), color, style, singleLine)
         return
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -203,7 +203,7 @@ internal fun ConsoleLine(
     }
 
     val mouse = Modifier.pointerInput(spans, offersSelect) { mouseOnLine({ spanAt(it)?.link }, ::rightClickAt) { hovered = it } }
-        .pointerHoverIcon(if (hovered != null) PointerIcon.Hand else PointerIcon.Default)
+        .pointerHoverIcon(if (hovered != null) PointerIcon.Hand else PointerIcon.Text)
     val touches = mouse.pointerInput(spans, offersSelect) {
         detectTapGestures(
             onTap = { position ->

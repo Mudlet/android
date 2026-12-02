@@ -54,6 +54,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onInterceptKeyBeforeSoftKeyboard
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
@@ -415,7 +417,14 @@ private fun ProfileGameScreen(
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().onSizeChanged { screen = it }.padding(padding).consumeWindowInsets(padding).imePadding().onPreviewKeyEvent { event ->
+            Modifier.fillMaxSize().onSizeChanged { screen = it }.padding(padding).consumeWindowInsets(padding).imePadding().onPreInterceptKeyBeforeSoftKeyboard {
+                org.mudlet.android.ui.diag.DiagKeys.add("preIme:${it.nativeKeyEvent.keyCode}/${it.nativeKeyEvent.action}")
+                false
+            }.onInterceptKeyBeforeSoftKeyboard {
+                org.mudlet.android.ui.diag.DiagKeys.add("preImeBubbled:${it.nativeKeyEvent.keyCode}/${it.nativeKeyEvent.action}")
+                false
+            }.onPreviewKeyEvent { event ->
+                org.mudlet.android.ui.diag.DiagKeys.add("preview:${event.nativeKeyEvent.keyCode}/${event.nativeKeyEvent.action}")
                 // First, as desktop's beats the profile-switching shortcuts and a key binding on the same key
                 if (!mapOpen && HardwareKeys.caretKeyMatches(c.setting(Settings.caretKey), qtKey(event.nativeKeyEvent))) {
                     if (event.type == KeyEventType.KeyDown) if (caret) leaveCaret("") else caret = true

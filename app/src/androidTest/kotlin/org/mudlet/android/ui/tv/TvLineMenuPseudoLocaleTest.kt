@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.ImeAction
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,7 +57,10 @@ class TvLineMenuPseudoLocaleTest(private val locale: String) {
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(AppLocaleRule(locale)).around(compose)
 
     private val game = Profile("line menu pseudo ${System.nanoTime()}", "127.0.0.1", 4000, false, "", false)
-    private val input = hasSetTextAction() and !SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+
+    // Not the map's search field, which a TV's wide screen shows beside the text
+    private val input = hasSetTextAction() and !SemanticsMatcher.keyIsDefined(SemanticsProperties.Password) and
+        SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Send)
 
     @Before
     fun openTheGame() {

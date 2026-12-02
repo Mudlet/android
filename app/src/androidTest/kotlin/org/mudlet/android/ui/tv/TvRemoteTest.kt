@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONArray
@@ -67,7 +68,9 @@ class TvRemoteTest {
     private var nextSeq = 1L
 
     private val password = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
-    private val input = hasSetTextAction() and !password
+
+    // Not the map's search field, which a TV's wide screen shows beside the text
+    private val input = hasSetTextAction() and !password and SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Send)
 
     @Before
     fun showTheProfiles() {

@@ -40,9 +40,10 @@ private val GROUP_TITLES = mapOf(
 /**
  * The app's version and engine, where the source of both is, how Qt's LGPL is met, and the licence of everything
  * the APK bundles (docs/licences.md); a component opens its licence texts through [onOpenComponent]. [selected] is the
- * component whose licence is open beside the list, if one is. [onReportProblem] opens the problem report screen. Its
- * Help links open in the browser the pages desktop's Help menu does ([Help]), "Take a UI tour" ([onTakeTour]) the
- * game screen's tour again and "Show changelog" the app's release notes ([onShowChangelog]).
+ * component whose licence is open beside the list, if one is. Under the version it says where updates come from
+ * ([UpdateCheck]). [onReportProblem] opens the problem report screen. Its Help links open in the browser the pages
+ * desktop's Help menu does ([Help]), "Take a UI tour" ([onTakeTour]) the game screen's tour again and "Show changelog"
+ * the app's release notes ([onShowChangelog]).
  */
 @Composable
 fun AboutScreen(
@@ -71,6 +72,7 @@ fun AboutScreen(
                         stringResource(R.string.about_engine_commit, engine.commit.take(12))
                     },
                 )
+                UpdateCheck(open)
                 LinkButton(stringResource(R.string.about_report), onReportProblem)
             }
             item {

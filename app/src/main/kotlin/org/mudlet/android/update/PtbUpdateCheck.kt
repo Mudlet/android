@@ -42,8 +42,18 @@ class PtbUpdateCheck(
      * answer had none. The time is kept before it asks, so a failed or odd answer is not asked again until the next day
      * either.
      */
-    fun runIfDue(fetch: () -> String?): Long? {
-        if (!due()) return null
+    fun runIfDue(fetch: () -> String?): Long? = if (due()) ask(fetch) else null
+
+    /**
+     * Asks [fetch] at once, as the player asked to, whether or not it is [due] or [wanted]; the next daily check counts
+     * from now.
+     */
+    fun runNow(fetch: () -> String?): Answer {
+        val version = ask(fetch) ?: return Answer.Failed
+        return if (version > installedVersion) Answer.Newer(version) else Answer.Newest
+    }
+
+    private fun ask(fetch: () -> String?): Long? {
         store.lastCheckMs = nowMs()
         val version = fetch()?.let(::versionCode) ?: return null
         if (version > store.newestVersion) store.newestVersion = version
@@ -52,6 +62,18 @@ class PtbUpdateCheck(
 
     /** The versionCode the notice offers: GitHub's newest, if it is above this copy's and was not dismissed. */
     val offered: Long? get() = store.newestVersion.takeIf { it > installedVersion && it != store.dismissedVersion }
+
+    /** What [runNow] found. */
+    sealed interface Answer {
+        /** GitHub's newest test build is this copy's, or older. */
+        data object Newest : Answer
+
+        /** GitHub has [version], above this copy's. */
+        data class Newer(val version: Long) : Answer
+
+        /** No answer, or one with no versionCode. */
+        data object Failed : Answer
+    }
 
     /** The player dismissed the notice: that version is not offered again. */
     fun dismiss() {

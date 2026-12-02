@@ -265,6 +265,11 @@ player when a newer one is out (`app/src/main/kotlin/org/mudlet/android/update/`
   does not ask for `REQUEST_INSTALL_PACKAGES`.
 - **Turning it off.** Settings, "Test builds", "Check for new test builds" (`checkTestBuilds`, on by default): while
   it is off the app asks nothing and shows no notice. The page is there only in a copy that checks.
+- **Asking now.** About's "Check for updates" (desktop's "Check for updates...") asks GitHub at once, even within the
+  day or with the setting off, and says "This is the newest test build", offers Download as the notice does, or says
+  it could not reach GitHub; the daily check then counts from it (`PtbUpdateCheck.runNow`). A copy Google Play
+  installed says instead that Play updates it and opens its page there; any other copy, such as the stable app from
+  GitHub's releases or a build of one's own, opens the releases page (`ui/about/UpdateCheck.kt`).
 
 A rollback's rebuild (below) gets a higher versionCode, so it is offered as well.
 

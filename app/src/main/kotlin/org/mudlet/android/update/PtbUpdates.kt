@@ -43,6 +43,22 @@ object PtbUpdates {
     var applies by mutableStateOf(false)
         @VisibleForTesting internal set
 
+    /** Whether Google Play installed this copy, which Play then updates. */
+    var installedByPlay by mutableStateOf(false)
+        @VisibleForTesting internal set
+
+    /** Whether the check the player asked for in About is waiting for GitHub. */
+    var checkingNow by mutableStateOf(false)
+        private set
+
+    /** What the last check the player asked for found, while the app runs; null before one. */
+    var checkedNow by mutableStateOf<PtbUpdateCheck.Answer?>(null)
+        private set
+
+    /** GitHub's answer in place of GitHub's, for the check the player asks for. */
+    @VisibleForTesting
+    internal var answerForTest: (() -> String?)? = null
+
     private var newest by mutableStateOf<Long?>(null)
 
     /** The versionCode of the newer build to tell the player of, or null for none. */
@@ -61,7 +77,9 @@ object PtbUpdates {
         val kept = PrefsStore(prefs)
         store = kept
         check = PtbUpdateCheck(kept, BuildConfig.VERSION_CODE.toLong(), System::currentTimeMillis, wanted = { checking })
-        if (BuildConfig.PTB_UPDATE_CHECK) applies = PtbUpdateCheck.checksFor(installer(context))
+        val installer = installer(context)
+        installedByPlay = installer == PtbUpdateCheck.PLAY_STORE
+        if (BuildConfig.PTB_UPDATE_CHECK) applies = PtbUpdateCheck.checksFor(installer)
         refresh()
     }
 
@@ -84,6 +102,25 @@ object PtbUpdates {
         }
     }
 
+    /** Asks GitHub at once, off the main thread, as the player asked to in About, if this copy checks: see [checkedNow]. */
+    fun checkNow() {
+        val check = check ?: return
+        if (!applies || checkingNow) return
+        // A constant: R8 drops fetchRelease, and the network code with it, from the stable app
+        val fetch = answerForTest ?: if (BuildConfig.PTB_UPDATE_CHECK) ::fetchRelease else return
+        checkingNow = true
+        checkedNow = null
+        val main = Handler(Looper.getMainLooper())
+        thread(name = TAG, isDaemon = true) {
+            val answer = check.runNow(fetch)
+            main.post {
+                checkingNow = false
+                checkedNow = answer
+                refresh()
+            }
+        }
+    }
+
     /** The player dismissed the notice: not shown again for that version. */
     fun dismiss() {
         check?.dismiss()
@@ -97,7 +134,7 @@ object PtbUpdates {
         refresh()
     }
 
-    /** Forgets every check, dismissal and version found. */
+    /** Forgets every check, dismissal and version found, and the answer that stood in for GitHub's. */
     @VisibleForTesting
     internal fun resetForTest(context: Context) {
         context.applicationContext.getSharedPreferences(MainActivity.PREFS_UI, Context.MODE_PRIVATE).edit {
@@ -105,6 +142,8 @@ object PtbUpdates {
             remove(PREF_NEWEST)
             remove(PREF_DISMISSED)
         }
+        checkedNow = null
+        answerForTest = null
         refresh()
     }
 

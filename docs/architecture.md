@@ -757,6 +757,12 @@ desktop's console does (`TTextEdit`), in every `ConsoleLine`, the main console's
   link it does nothing; off a link it selects the line, as a long press does.
 - Over a link the pointer is a hand, and the link's tool tip shows below it until it leaves the link; it takes no
   focus. TalkBack names a link by its tool tip, so it misses nothing of it.
+- Elsewhere on the text the pointer is an I-beam, as over desktop's console. On the main console a drag with the left
+  button selects the lines it crosses, from the line it started on, and scrolls near the top or bottom as a handle's
+  drag does; a click without a drag is the line's own, so a link is still followed and a selection ends. Ctrl+C copies
+  the selection and ends it, as the toolbar's Copy does, from the lines with the caret on them or from the input line,
+  ahead of what is selected in the line, as desktop's `TCommandLine` does (`ConsoleCopy`); with no selection in the
+  console, the input line copies its own.
 - The wheel scrolls the main console and a script's console three rows a notch, one with Shift and half the rows shown
   with Control, a turn of less than a row kept for the next (`ConsoleWheel` in `:protocol`), not the platform's
   distance. A touchpad's pinch sets the text size, as two fingers do.

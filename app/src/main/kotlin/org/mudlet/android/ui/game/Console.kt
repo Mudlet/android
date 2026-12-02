@@ -25,6 +25,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -59,7 +60,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -119,6 +122,11 @@ import kotlin.math.roundToInt
 
 private const val TAIL_KEY = "tail"
 
+/** Where an input line's Ctrl+C reaches the [Console]'s selection, which it copies ahead of the line's own. */
+class ConsoleCopy {
+    internal var copySelection: () -> Boolean = { false }
+}
+
 // Desktop Mudlet's timestamps' colour, QColor(200, 150, 0), on the console's background
 private val TIME_STAMP_COLOR = Color(0xFFC89600)
 private val CONSOLE_SIDE_PADDING = 4.dp
@@ -132,7 +140,7 @@ private const val SCREEN_SIZE_SETTLE_MS = 200L
 // A run of characters, shaped as a line of game text is, rather than one on its own
 private const val CELLS_MEASURED = 100
 
-// A handle dragged this near the console's top or bottom scrolls it, up to this far a frame
+// A handle or a mouse dragged this near the console's top or bottom scrolls it, up to this far a frame
 private val EDGE_SCROLL_ZONE = 32.dp
 private val EDGE_SCROLL_MOST = 12.dp
 private const val EDGE_SCROLL_FRAME_MS = 16L
@@ -164,7 +172,9 @@ private const val EDGE_SCROLL_FRAME_MS = 16L
  * Each match of [searchQuery] is drawn as desktop's search draws it, and the list goes to [searchFound], the number of
  * the line a search found, each time a search finds one.
  *
- * A mouse wheel scrolls it as far as desktop's console scrolls ([ConsoleWheel]).
+ * A mouse wheel scrolls it as far as desktop's console scrolls ([ConsoleWheel]). A drag with a mouse's left button selects
+ * the lines it crosses, as a drag selects on the desktop; a click without a drag is the line's own. Ctrl+C copies the
+ * selection, from the lines or, through [copy], from an input line, ahead of the line's own selection.
  *
  * A two-finger pinch hands [onTextSize] a new size. [onScreenSize] gets the columns and rows that fit, once they have
  * held for a moment. [behindText] draws between the background and the text: the map, when it is behind the text.
@@ -195,6 +205,7 @@ fun Console(
     caret: Boolean = false,
     onCaretLeft: (typed: String?) -> Unit = {},
     obscured: Boolean = false,
+    copy: ConsoleCopy? = null,
 ) {
     val listState = rememberLazyListState()
     val measurer = rememberTextMeasurer()
@@ -355,14 +366,22 @@ fun Console(
         selectionState.value = null
         to(text)
     }
+    fun copySelected(): Boolean {
+        if (selectionState.value == null) return false
+        handOver { copyText(context, resources.getString(R.string.app_name), it, resources.getString(R.string.console_selection_copied)) }
+        return true
+    }
+    val copyKey = Modifier.onKeyEvent { event -> event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.C && copySelected() }
+    if (copy != null) {
+        SideEffect { copy.copySelection = ::copySelected }
+        DisposableEffect(copy) { onDispose { copy.copySelection = { false } } }
+    }
     val selectionActions = remember(processors) {
         derivedStateOf(SameSelectionActions) {
             val s = selectionState.value ?: return@derivedStateOf emptyList()
             selectionItems(s, latestFirstLine, latestItemCount, latestTriggerLineOf(s) != null).map { item ->
                 when (item) {
-                    SelectionItem.COPY -> SelectionAction(resources.getString(R.string.console_selection_copy)) {
-                        handOver { copyText(context, resources.getString(R.string.app_name), it, resources.getString(R.string.console_selection_copied)) }
-                    }
+                    SelectionItem.COPY -> SelectionAction(resources.getString(R.string.console_selection_copy)) { copySelected() }
 
                     SelectionItem.SHARE -> SelectionAction(resources.getString(R.string.console_selection_share)) {
                         handOver { shareText(context, it, resources.getString(R.string.console_selection_share_title), resources.getString(R.string.console_selection_no_share)) }
@@ -454,6 +473,36 @@ fun Console(
             }
         }
     }
+    // At the Initial pass, as a handle's drag, so a drag past the slop neither scrolls the list nor follows a link
+    val mouseSelect = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val press = awaitPointerEvent(PointerEventPass.Initial)
+            val down = press.changes.singleOrNull() ?: return@awaitEachGesture
+            if (press.type != PointerEventType.Press || down.type != PointerType.Mouse || !press.buttons.isPrimaryPressed || down.isConsumed) return@awaitEachGesture
+            val from = lineUnder(down.position.y.roundToInt(), latestDrawnLines()) ?: return@awaitEachGesture
+            val anchor = latestFirstLine + from
+            var dragging = false
+            var y = down.position.y
+            while (true) {
+                val event = if (dragging) withTimeoutOrNull(EDGE_SCROLL_FRAME_MS) { awaitPointerEvent(PointerEventPass.Initial) } else awaitPointerEvent(PointerEventPass.Initial)
+                if (event != null) {
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        if (dragging) change.consume()
+                        break
+                    }
+                    if (!dragging && (change.position - down.position).getDistance() < viewConfiguration.touchSlop) continue
+                    dragging = true
+                    change.consume()
+                    y = change.position.y
+                }
+                val scroll = edgeScroll(y, consoleSize.height.toFloat(), edgeZone, edgeMost)
+                if (scroll != 0f) listState.dispatchRawDelta(scroll)
+                val at = lineUnder(y.roundToInt(), latestDrawnLines()) ?: continue
+                selectionState.value = LineSelection(anchor, latestFirstLine + at)
+            }
+        }
+    }
     // While selecting, a tap on the text ends the selection, as on Android's own, rather than following a link, and a
     // long press starts another
     val selectionTaps = if (selecting) {
@@ -475,12 +524,12 @@ fun Console(
         listState.dispatchRawDelta(rows * cell.height.toFloat())
     }
     Box(
-        modifier.background(colors.background).pinchToZoom({ latestTextSize }, { latestOnTextSize(it) }).then(wheelScroll).then(handleDrag)
+        modifier.background(colors.background).pinchToZoom({ latestTextSize }, { latestOnTextSize(it) }).then(wheelScroll).then(handleDrag).then(mouseSelect)
             .onGloballyPositioned { consoleBounds = it.boundsInWindow() },
     ) {
         behindText()
         LazyColumn(
-            Modifier.fillMaxSize().onSizeChanged { consoleSize = it }.then(caretKeys).then(selectionTaps).onFocusChanged {
+            Modifier.fillMaxSize().onSizeChanged { consoleSize = it }.then(caretKeys).then(copyKey).then(selectionTaps).onFocusChanged {
                 linesFocused = it.hasFocus
                 if (caret && !it.hasFocus) {
                     caretScope.launch {

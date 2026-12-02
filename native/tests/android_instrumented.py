@@ -14,9 +14,9 @@ hung process's threads. The screenshots the app's ScreenshotTest takes (API 31 a
 <out>/screenshots. From API 31 it then backs the app up through bmgr's local transport, once as a cloud backup and once
 as a transfer to a new phone, restores it, and has BackupRestoreTest check what came back.
 
-With --only-package, after NotificationPermissionTest it runs only the app's tests in that package, with no backup
-rounds and no engine-service tests: CI's TV emulator runs the TV tests (org.mudlet.android.ui.tv) so, as the others
-assume a phone's touch screen.
+With --only-package it runs only the app's tests in that package, with no NotificationPermissionTest, no backup rounds
+and no engine-service tests: CI's TV emulator runs the TV tests (org.mudlet.android.ui.tv) so, as the others assume a
+phone's touch screen, and Android TV grants POST_NOTIFICATIONS at install, which that test needs not granted.
 
 usage: android_instrumented.py --app <app-debug.apk> --app-tests <app-debug-androidTest.apk>
                                --engine-tests <engine-service-debug-androidTest.apk> --out <dir> [--symbols <dir>]
@@ -271,13 +271,13 @@ def run(dev, args):
     failures = []
     install(args.app)
     install(args.app_tests)
-    failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",
-                           480, "-e", "class", PERMISSION_TEST)
     if args.only_package:
         failures += instrument(dev, "app", APP_TESTS, APP, f"the app's tests in {args.only_package}", 2400,
                                "-e", "package", args.only_package)
         pull_screenshots(dev)
         return failures
+    failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",
+                           480, "-e", "class", PERMISSION_TEST)
     failures += instrument(dev, "app", APP_TESTS, APP, "the app's other tests", 2400,
                            "-e", "notClass", f"{PERMISSION_TEST},{BACKUP_TEST}")
     pull_screenshots(dev)
@@ -295,7 +295,7 @@ def main():
     parser.add_argument("--engine-tests", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--symbols", help="directory with the unstripped engine library, for ndk-stack")
-    parser.add_argument("--only-package", help="run only the app's tests in this package, after the permission test")
+    parser.add_argument("--only-package", help="run only the app's tests in this package")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     global LOG

@@ -25,6 +25,9 @@ name: CI
 #                                 emulator suite (smoke test and the instrumented tests, on minSdk and the newest API),
 #                                 libmudlet from its cache; protocol/ also the real engine on the host, which runs its
 #                                 tests; app/ and engine-service/ also the strings check (scripts/check-strings.py)
+#   the app's own code and resources (app/src/main, app/src/debug), its TV tests, the emulator scripts
+#                                 the TV emulator too (smoke test and the TV tests): the engine and the rest are the
+#                                 same on a TV as on the newest API's phone, which runs them
 #   native/, the shared actions   their lint check (clang-format, actionlint), the arm64 APK, the emulator suite and
 #                                 the real engine on the host
 #   Mudlet's build scripts, the Gradle build, the APK scripts
@@ -71,6 +74,7 @@ jobs:
       libmudlet-android: ${{ steps.decide.outputs.libmudlet-android }}
       desktop-engine: ${{ steps.decide.outputs.desktop-engine }}
       emulator: ${{ steps.decide.outputs.emulator }}
+      tv: ${{ steps.decide.outputs.tv }}
     steps:
       # a push is compared, in git, with the newest ancestor whose CI push run succeeded (scripts/ci-push-base.sh says
       # why not the commit before it); with none, it runs everything
@@ -211,6 +215,17 @@ jobs:
               - *shared
               - .github/workflows/libmudlet.yml
               - *everything
+            tv:
+              - app/src/main/**
+              - app/src/debug/**
+              - app/src/androidTest/kotlin/org/mudlet/android/ui/tv/**
+              - app/build.gradle.kts
+              - native/tests/android_smoke.py
+              - native/tests/android_instrumented.py
+              - *apk-scripts
+              - *shared
+              - .github/workflows/libmudlet.yml
+              - *everything
 
       # The nightly runs what builds Mudlet's development; a manual run, and a push with no base, run everything
       - name: Decide
@@ -223,7 +238,7 @@ jobs:
           wanted() {
             case "$EVENT:$FILTERED" in
               push:true | pull_request:*) jq -r --arg k "$1" '.[$k] // "false"' <<< "$CHANGES" ;;
-              schedule:*) case "$1" in libmudlet-android | desktop-engine | emulator) echo true ;; *) echo false ;; esac ;;
+              schedule:*) case "$1" in libmudlet-android | desktop-engine | emulator | tv) echo true ;; *) echo false ;; esac ;;
               *) echo true ;;
             esac
           }
@@ -232,7 +247,7 @@ jobs:
             if [ "$(wanted "$check")" = true ]; then checks+=("\"$check\""); fi
           done
           {
-            for job in ktlint libmudlet-android desktop-engine emulator; do echo "$job=$(wanted "$job")"; done
+            for job in ktlint libmudlet-android desktop-engine emulator tv; do echo "$job=$(wanted "$job")"; done
             echo "lint-checks=[$(IFS=,; echo "${checks[*]}")]"
           } | tee -a "$GITHUB_OUTPUT"
           echo "Filters the changed files matched: ${{ steps.filter.outputs.changes || 'none applied (a nightly or manual run, or a push with no earlier green run)' }}" \
@@ -259,6 +274,7 @@ jobs:
       android: ${{ needs.changes.outputs.libmudlet-android == 'true' }}
       desktop-engine: ${{ needs.changes.outputs.desktop-engine == 'true' }}
       emulator: ${{ needs.changes.outputs.emulator == 'true' }}
+      tv: ${{ needs.changes.outputs.tv == 'true' }}
 
   # The check to require: it passes when every job ran that the changes call for, and passed
   result:

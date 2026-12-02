@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV launcher's banner, 320 by 180dp: the launcher icon's arch on its background, from the release channel's own
+     layers, as ic_launcher.xml takes them (docs/launcher-icon.md) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ic_launcher_background" />
+            <size
+                android:width="320dp"
+                android:height="180dp" />
+        </shape>
+    </item>
+    <!-- The foreground's 108dp layer keeps the arch inside its middle 66dp, so at 180dp the arch is 110dp tall -->
+    <item
+        android:width="180dp"
+        android:height="180dp"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center" />
+</layer-list>

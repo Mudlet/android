@@ -375,10 +375,12 @@ fun InputLine(
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     // The arrow pointing at the ghost takes it: the ghost is only there with the cursor at the end, where that
                     // arrow does nothing else
+                    // A remote's up and down leave the field, as it has the buttons beside it for the history
+                    val remote = fromRemote(event.nativeKeyEvent)
                     when {
                         tab -> complete()
-                        event.key == Key.DirectionUp && at.canGoBack(history) -> back()
-                        event.key == Key.DirectionDown && at.canGoForward -> move(at.forward())
+                        event.key == Key.DirectionUp && !remote && at.canGoBack(history) -> back()
+                        event.key == Key.DirectionDown && !remote && at.canGoForward -> move(at.forward())
                         event.key == towardsGhost && ghost != null -> accept()
                         else -> return@onPreviewKeyEvent false
                     }

@@ -702,8 +702,11 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     return true
 }
 
-/** [native] as Qt names it, as the key bindings do. */
-private fun qtKey(native: android.view.KeyEvent): KeyBinding? = HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))
+/** [native] as Qt names it, as the key bindings do; null for a remote's D-pad, which moves the focus. */
+private fun qtKey(native: android.view.KeyEvent): KeyBinding? = if (fromRemote(native)) null else HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))
+
+/** Whether [native] is a D-pad key of a TV remote or a game controller ([HardwareKeys.fromRemote]). */
+internal fun fromRemote(native: android.view.KeyEvent): Boolean = HardwareKeys.fromRemote(native.keyCode, native.source, native.device?.keyboardType ?: android.view.InputDevice.KEYBOARD_TYPE_NONE)
 
 private enum class DesktopShortcut { SCRIPTS, SETTINGS, MAP, CONNECT, DISCONNECT, RECONNECT, CLOSE }
 

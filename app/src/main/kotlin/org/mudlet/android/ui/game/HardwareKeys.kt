@@ -1,5 +1,6 @@
 package org.mudlet.android.ui.game
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import org.mudlet.android.data.Settings
 import org.mudlet.android.protocol.KeyBinding
@@ -68,6 +69,23 @@ internal object HardwareKeys {
 
     private const val F6 = F1 + 5
     private val anyModifier = KeyModifier.entries.fold(0) { bits, modifier -> bits or modifier.bit }
+
+    private val dpad = setOf(
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+        KeyEvent.KEYCODE_DPAD_CENTER,
+    )
+
+    /**
+     * Whether [keyCode] is a D-pad key from a TV remote or a game controller, which moves the focus, rather than a
+     * keyboard's arrow, which key bindings and the input line's history take as on the desktop: [source] and
+     * [keyboardType] are the event's and its device's. A remote often reports itself as a keyboard too, but never an
+     * alphabetic one, and a remote's events need not carry the keyboard source at all.
+     */
+    fun fromRemote(keyCode: Int, source: Int, keyboardType: Int): Boolean = keyCode in dpad &&
+        (source and InputDevice.SOURCE_KEYBOARD != InputDevice.SOURCE_KEYBOARD || keyboardType != InputDevice.KEYBOARD_TYPE_ALPHABETIC)
 
     /** Whether [key] is the one [caretKey] names, as desktop's `Host::caretShortcutMatches` has it. */
     fun caretKeyMatches(caretKey: Settings.CaretKey, key: KeyBinding?): Boolean = key != null && when (caretKey) {

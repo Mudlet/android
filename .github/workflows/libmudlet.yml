@@ -419,6 +419,11 @@ jobs:
           cores: 4
           ram-size: 4096M
           disk-size: 6G
+          # A TV has no keyboard but the tv_1080p profile gives one, with which Gboard keeps a bar that takes the
+          # remote's D-pad; grep fails the step if the profile stops setting it
+          pre-emulator-launch-script: >-
+            ${{ matrix.device == 'tv' && 'sed -i s/^hw.keyboard=yes$/hw.keyboard=no/ ~/.android/avd/test.avd/config.ini
+            && grep -x hw.keyboard=no ~/.android/avd/test.avd/config.ini' || '' }}
           # one line: the action runs each line of a script in a shell of its own
           script: >-
             python3 native/tests/android_smoke.py --apk app/build/outputs/apk/debug/app-debug.apk --out device-tests

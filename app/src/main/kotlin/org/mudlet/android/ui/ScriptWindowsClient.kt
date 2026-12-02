@@ -40,6 +40,7 @@ import org.mudlet.android.protocol.Requests
 import org.mudlet.android.protocol.RichText
 import org.mudlet.android.protocol.ScriptWindows
 import org.mudlet.android.protocol.TextBoxContent
+import org.mudlet.android.protocol.compactMainWindow
 import org.mudlet.android.protocol.drawn
 
 /**
@@ -59,10 +60,17 @@ class ScriptWindowsClient internal constructor(private val session: ProfileSessi
         private set
 
     /**
-     * What of [state] the game screen draws: less the windows and borders of packages made for larger screens that
-     * [shownAnyway] does not name, and the starter UI's once a package it names made one.
+     * Whether Mudlet's main window, as the game screen last gave it, is not compact ([compactMainWindow]): there the app
+     * draws every package's interface, as the desktop does, whatever [shownAnyway] holds.
      */
-    val drawn by derivedStateOf { state.drawn(shownAnyway) }
+    var largeWindow by mutableStateOf(false)
+        private set
+
+    /**
+     * What of [state] the game screen draws: less the windows and borders of packages made for larger screens that
+     * [shownAnyway] does not name, unless the window is large, and the starter UI's once such a package is drawn.
+     */
+    val drawn by derivedStateOf { state.drawn(shownAnyway, largeWindow) }
 
     fun showAnyway(packageName: String, shown: Boolean) {
         shownAnyway = if (shown) shownAnyway + packageName else shownAnyway - packageName
@@ -330,6 +338,7 @@ class ScriptWindowsClient internal constructor(private val session: ProfileSessi
     /** Gives Mudlet's main window [size], unless this engine instance has it already; again to a new one. */
     fun setMainWindowSize(size: MudletSize) {
         wantedSize = size
+        updateLargeWindow()
         if (size == sentSize) return
         sentSize = if (session.send(Requests.setMainWindowSize(size.w, size.h))) size else null
     }
@@ -337,8 +346,15 @@ class ScriptWindowsClient internal constructor(private val session: ProfileSessi
     /** Tells Mudlet what its main window is drawn on, unless this engine instance has it already; again to a new one. */
     fun setMainWindowDevice(device: MainWindowDevice) {
         wantedDevice = device
+        updateLargeWindow()
         if (device == sentDevice) return
         sentDevice = if (session.send(Requests.setMainWindowDevice(device))) device else null
+    }
+
+    private fun updateLargeWindow() {
+        val size = wantedSize
+        val device = wantedDevice
+        largeWindow = size != null && device != null && !compactMainWindow(size, device.pixelScale)
     }
 
     /**

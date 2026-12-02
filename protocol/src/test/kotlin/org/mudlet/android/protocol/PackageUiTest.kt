@@ -100,6 +100,43 @@ class PackageUiTest {
     }
 
     @Test
+    fun onALargeWindowEveryPackagesInterfaceIsDrawnAndTheStarterUiStandsAsideForIt() {
+        val looks = arrayOf(border(ProfileLook.BORDER_RIGHT, STARTER_UI, mobile = true), border(ProfileLook.BORDER_TOP, "GUI"))
+        val state = ScriptWindows(
+            windows = listOf(
+                window("dock", WindowKind.LABEL, x = 600, y = 0, w = 200, h = 600).by(STARTER_UI, mobile = true),
+                window("top", WindowKind.LABEL, x = 0, y = 0, w = 600, h = 40).by("GUI"),
+                window("chat", WindowKind.LABEL).by("Chat", mobile = true),
+                window("mine", WindowKind.LABEL),
+            ),
+            mainArea = area(0, 40, 600, 560, *looks),
+        )
+        val large = state.drawn(emptySet(), largeWindow = true)
+        assertEquals(listOf("top", "chat", "mine"), names(large))
+        assertEquals(area(0, 40, 800, 560, *looks), large.mainArea)
+        // What the player chose for a smaller window changes nothing on a large one
+        assertEquals(large, state.drawn(setOf("GUI"), largeWindow = true))
+        assertEquals(listOf("dock", "chat", "mine"), names(state.drawn(emptySet(), largeWindow = false)))
+    }
+
+    @Test
+    fun aLargeWindowWithOnlyDeclaredInterfacesKeepsTheStarterUi() {
+        val state = ScriptWindows(windows = listOf(window("dock", WindowKind.LABEL).by(STARTER_UI, mobile = true), window("chat").by("Chat", mobile = true)))
+        assertSame(state, state.drawn(emptySet(), largeWindow = true))
+    }
+
+    @Test
+    fun aMainWindowIsCompactAsMudletReadsItsSizeClassesInDp() {
+        assertEquals(false, compactMainWindow(MudletSize(600, 480), 1.0))
+        assertEquals(true, compactMainWindow(MudletSize(599, 900), 1.0))
+        assertEquals(true, compactMainWindow(MudletSize(1200, 479), 1.0))
+        // Mudlet's pixels over its pixels per dp
+        assertEquals(false, compactMainWindow(MudletSize(1200, 960), 2.0))
+        assertEquals(true, compactMainWindow(MudletSize(1199, 960), 2.0))
+        assertEquals(true, compactMainWindow(MudletSize(600, 480), 1.25))
+    }
+
+    @Test
     fun theUndeclaredUiNamesThePackagesOfWhatIsLeftOut() {
         val state = ScriptWindows(
             windows = listOf(window("hp", WindowKind.LABEL).by("GUI", "Lib"), window("chat").by("Chat", mobile = true), window("mine")),

@@ -34,9 +34,11 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.mudlet.android.R
+import org.mudlet.android.data.Settings
 import org.mudlet.android.engine.EngineService
 import org.mudlet.android.protocol.LayoutMode
 import org.mudlet.android.protocol.Profile
+import org.mudlet.android.protocol.STARTER_UI
 import org.mudlet.android.ui.packages.PACKAGES_TAG
 
 /**
@@ -44,17 +46,20 @@ import org.mudlet.android.ui.packages.PACKAGES_TAG
  * engine: the label and the dock of a package that does not declare one that fits a phone are neither drawn nor read,
  * while a label of a package that does, and the profile's own, are; the package manager offers that package, and only
  * it, a switch that shows its interface anyway, kept for the profile; and Mudlet is told the main window's size with
- * everything drawn either way. Controls are found by the labels TalkBack reads and activated
- * through their accessibility actions.
+ * everything drawn either way. On a tablet's screen ([TabletScreen]) that package's interface is drawn as on the
+ * desktop, the starter UI standing aside, until a fold makes Mudlet's main window compact. Controls are found by the
+ * labels TalkBack reads and activated through their accessibility actions.
  */
 @RunWith(AndroidJUnit4::class)
 class MobileUiTest {
     private val fake = FakeEngineRule()
     private val compose = createAndroidComposeRule<MainActivity>()
+    private val tablet = TabletScreen { it.methodName == ON_A_TABLET }
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake)
         .around(if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS) else RuleChain.emptyRuleChain())
+        .around(tablet)
         .around(compose)
 
     private lateinit var session: FakeEngine.Session
@@ -99,7 +104,10 @@ class MobileUiTest {
     @After
     fun forgetTheChoice() {
         ScriptWindowsClient.forgetShownAnyway(compose.activity.applicationContext, game.name)
-        compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.AUTO }
+        compose.runOnIdle {
+            ScriptWindowsClient.layoutMode = LayoutMode.AUTO
+            Settings.mapBesideText.reset()
+        }
     }
 
     @Test
@@ -144,6 +152,51 @@ class MobileUiTest {
         assertEquals("Mudlet's main window", told.getInt("w") to told.getInt("h"), size.getInt("w") to size.getInt("h"))
     }
 
+    @Test
+    fun onALargeWindowAPackagesInterfaceIsDrawnAsOnTheDesktopAndFoldedItIsLeftOutAgain() {
+        // The map beside the text would narrow Mudlet's main window; the window's own size is what this is about
+        compose.runOnIdle { Settings.mapBesideText.set(false) }
+        session.windows(
+            listOf(
+                label("big", y = 0).by("Big GUI", mobile = false),
+                label("phone", y = 200).by("Phone GUI", mobile = true),
+                label("mine", y = 400),
+                FakeEngine.window("bigDock", kind = "userWindow", w = 200, h = 600, dockArea = "right").by("Big GUI", mobile = false),
+                label("starter", y = 500).by(STARTER_UI, mobile = true),
+            ),
+            full = true,
+        )
+        session.label("starter", text = STARTER)
+        waitFor(hasText(BIG))
+        waitFor(hasText(DOCK))
+        gone(hasText(STARTER))
+        val reading = TalkBackReading(compose)
+        assertTrue("TalkBack reads ${reading.read}", reading.reads(hasText(BIG)))
+        assertFalse("TalkBack reads ${reading.read}", reading.read.any { STARTER in it })
+
+        // The switch keeps the player's choice for a smaller window, and says it is not needed on this one
+        compose.pickFromGameMenu(string(R.string.packages_open, game.name))
+        compose.waitForIdle()
+        val listed = session.receive("packages")
+        session.send(JSONObject().put("t", "packages").put("packages", JSONArray(listOf(pack("Big GUI", mobile = false)))).put("re", listed.get("id")))
+        val big = switchFor("Big GUI")
+        waitFor(big)
+        compose.onNode(big).assert(isOff())
+        waitFor(hasText(string(R.string.packages_ui_large_window)) and hasAnyAncestor(list))
+        activate(hasContentDescription(string(R.string.navigate_back)))
+        waitFor(hasText(BIG))
+
+        tablet.fold()
+        gone(hasText(BIG))
+        gone(hasText(DOCK))
+        waitFor(hasText(STARTER))
+        waitFor(hasText(PHONE))
+
+        tablet.unfold()
+        waitFor(hasText(BIG))
+        gone(hasText(STARTER))
+    }
+
     private fun label(name: String, y: Int) = FakeEngine.window(name, kind = "label", x = 0, y = y, w = 400, h = 100)
 
     private fun JSONObject.by(packageName: String, mobile: Boolean) = put("packages", JSONArray(listOf(packageName))).put("mobile", mobile)
@@ -156,6 +209,8 @@ class MobileUiTest {
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
     private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun gone(matcher: SemanticsMatcher) = compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
     /** What a double tap does under TalkBack: the node's accessibility click, after the checks on every window. */
     private fun activate(label: SemanticsMatcher) {
@@ -173,6 +228,8 @@ class MobileUiTest {
         const val PHONE = "Made for a phone"
         const val MINE = "The profile's own"
         const val DOCK = "In the big screen's dock"
+        const val STARTER = "The starter UI's"
+        const val ON_A_TABLET = "onALargeWindowAPackagesInterfaceIsDrawnAsOnTheDesktopAndFoldedItIsLeftOutAgain"
         const val WAIT_MS = 10_000L
 
         // Below the per-test timeout native/tests/android_instrumented.py gives the runner, so this one reports first

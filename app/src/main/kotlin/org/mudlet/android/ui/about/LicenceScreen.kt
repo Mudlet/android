@@ -1,24 +1,20 @@
 package org.mudlet.android.ui.about
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.about.Component
 import org.mudlet.android.about.Licences
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.inBackground
+import org.mudlet.android.ui.settings.ReadingList
 
 /**
  * One component of the About screen's list: its version, copyright, links, and the full text of each licence its
@@ -38,7 +34,7 @@ fun LicenceScreen(componentId: String, onBack: () -> Unit) {
         }
     }
     MudletScaffold(component?.name ?: stringResource(R.string.about_title), onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
+        ReadingList(padding) {
             when {
                 licences == null -> item { Paragraph(stringResource(R.string.about_loading)) }
 

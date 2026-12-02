@@ -459,7 +459,9 @@ scales; text sizes are in sp, so the system font size scales them.
 - Every screen but the game's is a `MudletScaffold`: the same top bar, tinted while the content under it is scrolled.
   Lists are groups of `ListSegment`s, Material 3 Expressive's look: each item on a container of its own, 2 dp apart,
   the group's ends rounder, under a `SectionHeader` that TalkBack reads as a heading. The settings are at most 640 dp
-  wide.
+  wide (`MAX_WIDTH`), centred on a wider screen, and so are a game's editor, About, a licence, the changelog and the
+  problem report (`ReadingList` for a list, its margins still scrolling it); `ReadingWidthPseudoLocaleTest` checks
+  three of them on a tablet's screen in en-XA and ar-XB. The error console keeps the whole width for its long lines.
 - Motion is Material 3 Expressive's springs (`MudletMotion`): screens slide a little and fade, forward from the end,
   Back the other way, and a predictive back gesture (`android:enableOnBackInvokedCallback`) seeks it as it goes.
 - On an expanded screen (840 dp wide and more, Material's window size classes, measured from the space the app has), a

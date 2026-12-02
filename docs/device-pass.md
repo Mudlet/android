@@ -287,6 +287,10 @@ top of the screen and pick the desktop view), with a game connected:
 4. Unplug or fold away the keyboard, and plug it back in: the screen does not start again, and the input line keeps
    what you typed.
 5. Snap the window to half the screen, then maximise it again: the same as step 2.
+6. Go back to "Profiles". Save a game's profile as a `.zip` (its Edit, then "Export to a file"), open the Files app
+   beside the app, and drag the `.zip` onto the list: the list is outlined while the file is over it, and once you let
+   go the app shows what the file holds and asks for a name, as opening the file with Mudlet does. Cancel writes
+   nothing.
 
 ## Sending your report
 

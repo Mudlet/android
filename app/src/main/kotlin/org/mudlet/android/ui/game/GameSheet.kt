@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -30,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -145,17 +143,13 @@ fun GameSheet(
         }
     }
     closing?.let { game ->
-        AlertDialog(
-            onDismissRequest = { closing = null },
-            confirmButton = {
-                TextButton({
-                    closing = null
-                    onClose(game)
-                }) { Text(stringResource(R.string.game_close_confirm)) }
+        CloseGameQuestion(
+            game,
+            onClose = {
+                closing = null
+                onClose(game)
             },
-            dismissButton = { TextButton({ closing = null }) { Text(stringResource(R.string.game_close_cancel)) } },
-            title = { Text(stringResource(R.string.game_close_title, game)) },
-            text = { Text(stringResource(R.string.game_close_text)) },
+            onDismiss = { closing = null },
         )
     }
 }

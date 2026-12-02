@@ -25,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,12 +36,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -58,6 +62,10 @@ import org.mudlet.android.protocol.Profile
 import org.mudlet.android.protocol.ProxySettings
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.MudletScaffold
+import org.mudlet.android.ui.game.CloseGameQuestion
+import org.mudlet.android.ui.game.ConnectionState
+import org.mudlet.android.ui.game.closeGame
+import org.mudlet.android.ui.game.live
 
 /**
  * Adds a profile ([name] null) or edits the one named [name], whose name cannot change, as the engine keeps the name a
@@ -65,8 +73,10 @@ import org.mudlet.android.ui.MudletScaffold
  * it, and its Forget button removes it. The proxy itself is Mudlet's setting, read and changed only while the game is
  * open, as desktop's profile preferences are. [onClose] leaves, as Back does, once the engine has saved or deleted the
  * profile. A new profile can start [fromLink], a telnet:// link's, which the editor says to check. A saved one can be
- * opened without connecting, as desktop's Offline, to work on its scripts: [onOpenGame] then shows it. Only what
- * connecting needs shows at first; the rest is folded under headings that say what they hold ([FoldedSection]).
+ * opened without connecting, as desktop's Offline, to work on its scripts: [onOpenGame] then shows it. While its game
+ * is open, Delete, Export and Copy wait for it to close, which the editor offers, asking first while it is connected,
+ * as the game sheet does. Only what connecting needs shows at first; the rest is folded under headings that say what
+ * they hold ([FoldedSection]).
  */
 @Composable
 fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null, onOpenGame: () -> Unit = {}) {
@@ -86,6 +96,11 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     var error by remember { mutableStateOf<String?>(null) }
     var waiting by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // The open game, by the engine's name for it, whose close waits for the player to confirm it
+    var closing by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val snackbars = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     val passwordNotStored = stringResource(R.string.profile_password_not_stored)
     val passwordNotForgotten = stringResource(R.string.profile_password_not_forgotten)
     val proxyPasswordNotStored = stringResource(R.string.profile_proxy_password_not_stored)
@@ -211,6 +226,11 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
         }
     }
 
+    fun closeTheGame(game: String) {
+        waiting = true
+        closeGame(game, scope, snackbars, resources) { waiting = false }
+    }
+
     fun openOffline(name: String) {
         error = null
         // One open already only comes to the front, as it is, connected or not
@@ -234,7 +254,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
         if (proxySummary == ProxySummary.NEEDS_FIX) advancedOpen = true
     }
 
-    MudletScaffold(name ?: stringResource(R.string.profile_new_title), onBack = onClose) { padding ->
+    MudletScaffold(name ?: stringResource(R.string.profile_new_title), onBack = onClose, snackbarHost = { SnackbarHost(snackbars) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -390,19 +410,26 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
             if (name != null) {
                 Spacer(Modifier.height(8.dp))
                 FoldedSection(stringResource(R.string.profile_manage_section), stringResource(R.string.profile_manage_summary), manageOpen, { manageOpen = !manageOpen }) {
+                    // As desktop's Remove, the engine refuses to delete a profile in use; nor are Export and Copy whole
+                    // until the game has closed and saved
+                    val open = session != null
+                    if (session != null) {
+                        Text(stringResource(R.string.profile_open_close_first, name), style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(
+                            { if (ConnectionState.of(session).live) closing = session.name else closeTheGame(session.name) },
+                            enabled = !waiting,
+                        ) { Text(stringResource(R.string.profile_close_game)) }
+                    }
                     // What is typed is saved first, as desktop's dialog keeps each change, or leaving would lose it
                     val unsaved = edited != existing || password.isNotEmpty() || proxyPassword.isNotEmpty() || (proxyShown && proxy != proxyHeld)
                     OutlinedButton(
                         { if (unsaved) save { openOffline(name) } else openOffline(name) },
                         enabled = !waiting && (!unsaved || canSave),
                     ) { Text(stringResource(R.string.profile_open_offline)) }
-                    val open = EngineClient.session(name) != null
                     ProfileExport(name, open)
                     ProfileCopy(name, open, passwordStored)
                     ProfileLogs(name)
                     HorizontalDivider(Modifier.padding(top = 16.dp))
-                    // As desktop's Remove: the engine refuses to delete a profile in use
-                    if (open) Text(stringResource(R.string.profile_delete_while_open, name), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(
                         { delete(name) },
                         Modifier.padding(top = 8.dp),
@@ -412,6 +439,17 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                 }
             }
         }
+    }
+
+    closing?.let { game ->
+        CloseGameQuestion(
+            game,
+            onClose = {
+                closing = null
+                closeTheGame(game)
+            },
+            onDismiss = { closing = null },
+        )
     }
 
     if (confirmDelete && name != null) {

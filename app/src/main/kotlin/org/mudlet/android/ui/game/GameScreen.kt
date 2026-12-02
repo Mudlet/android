@@ -300,12 +300,8 @@ private fun ProfileGameScreen(
     val commandsShown = scriptCommandsShown()
     val onDisconnect = if (canDisconnect) ::disconnect else null
 
-    fun close(game: String) = EngineClient.closeProfile(game) { error ->
-        if (error != null) {
-            scope.launch { snackbars.showSnackbar(resources.getString(R.string.game_close_refused, error), withDismissAction = true) }
-        } else if (EngineClient.sessions.isEmpty()) {
-            onBack()
-        }
+    fun close(game: String) = closeGame(game, scope, snackbars, resources) { closed ->
+        if (closed && EngineClient.sessions.isEmpty()) onBack()
     }
 
     val cornerHidden = stringResource(R.string.app_map_corner_hidden, stringResource(R.string.settings_map_in_corner))

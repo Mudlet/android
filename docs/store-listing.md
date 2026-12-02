@@ -175,6 +175,24 @@ adb shell settings delete secure enabled_accessibility_services
 adb shell am broadcast -a com.android.systemui.demo -e command exit
 ```
 
+### Android TV and Google TV
+
+The app is offered to TVs as well as phones and tablets: the manifest declares `android.software.leanback` as not
+required, gives `MainActivity` the TV launcher's `LEANBACK_LAUNCHER` category and the application a banner
+(`app/src/main/res/drawable/tv_banner.xml`, the launcher icon's arch on its background, 320 × 180 dp), and requires no
+hardware feature; `scripts/check-apk.sh` fails a build that loses any of them. Play still offers the app to TVs only
+once the listing has opted in, and reviews it against its TV app quality guidelines first:
+
+- **Opt in**: Play Console, Test and release, Advanced settings, Form factors: add Android TV, then send the release
+  for review.
+- **TV banner**: 1280 × 720, JPEG or 24-bit PNG without alpha. The in-launcher banner scaled up, with Mudlet's name
+  beside the arch, as Play shows it among other apps' banners.
+- **TV screenshots**: 1 to 8, landscape 16:9, 1920 × 1080 (an `Android TV (1080p)` AVD gives it). Take, in dark:
+  the game screen connected to the demo server after `flood 40`, with the input line focused; the profile list with
+  the remote's focus on the demo server's profile; and the game menu open. The commands above work on a TV AVD made
+  from an Android TV system image, but for the status bar ones (a TV has no status bar) and TalkBack, which the
+  image does not have.
+
 
 ## Accessibility
 

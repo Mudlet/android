@@ -6,7 +6,9 @@ name: libmudlet for Android
 # against the fake game server through the socket protocol, from Python and from :protocol's Kotlin client.
 # The emulator jobs build it all for x86_64 once, then run the APK on an emulator at the app's minSdk (28) and at the
 # newest API (36), one boot each: first the smoke test (native/tests/android_smoke.py), then the instrumented tests
-# (native/tests/android_instrumented.py). They are the only jobs that run the real engine on Android.
+# (native/tests/android_instrumented.py). They are the only jobs that run the real engine on Android. A third, on an
+# Android TV image (API 36, the only TV image for x86_64), runs the smoke test and the TV tests (ui/tv in the app's
+# androidTest) when the TV job is asked for.
 # ci.yml calls it with the jobs the changes need, and nightly against Mudlet's latest development; a manual run builds
 # all of it on any branch. Mudlet's build comes from the cache (.github/actions/libmudlet) when the same Mudlet commit
 # was built with the same scripts before.
@@ -33,6 +35,10 @@ on:
         default: true
       emulator:
         description: The x86_64 APK on the emulators
+        type: boolean
+        default: true
+      tv:
+        description: With the emulators, the x86_64 APK on an Android TV emulator too
         type: boolean
         default: true
     # Each "true" once its job has built and tested what it is for, so that ci.yml's "CI result" fails when a job it
@@ -351,9 +357,10 @@ jobs:
   # One emulator boot per API level runs the smoke test and then the instrumented tests. minSdk 28 runs on every pull
   # request that runs these at all, not only nightly: the code that differs by API level (ServiceCompat's
   # startForeground, the notification permission from 33, the foreground service type from 34) is in the same files
-  # whose changes start these jobs, so a nightly-only run would let a crash on Android 9 merge
+  # whose changes start these jobs, so a nightly-only run would let a crash on Android 9 merge. The TV boot runs the
+  # smoke test and only the TV tests: the rest assume a phone's touch screen and are the phone jobs' to run
   emulator:
-    name: emulator (API ${{ matrix.api }})
+    name: emulator (API ${{ matrix.api }}${{ matrix.device == 'tv' && ', TV' || '' }})
     needs: emulator-build
     runs-on: ubuntu-24.04
     # android_instrumented.py stops a hung suite itself, with its threads' stacks, within its suites' limits (up to
@@ -363,8 +370,14 @@ jobs:
       fail-fast: false
       matrix:
         api: [28, 36]
+        device: [phone, tv]
+        exclude:
+          - api: 28
+            device: tv
+          - device: ${{ inputs.tv && 'none' || 'tv' }}
     env:
       EMULATOR_API: ${{ matrix.api }}
+      EMULATOR_TARGET: ${{ matrix.device == 'tv' && 'android-tv' || 'google_apis' }}
       LUA_FORTIFY_FIX: ${{ inputs.lua-fortify-fix && '1' || '0' }}
     outputs:
       done: ${{ steps.done.outputs.done }}
@@ -391,8 +404,8 @@ jobs:
         id: image-cache
         uses: actions/cache/restore@v6
         with:
-          path: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/google_apis/x86_64
-          key: system-image-${{ env.EMULATOR_API }}-google_apis-x86_64-v2
+          path: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/${{ env.EMULATOR_TARGET }}/x86_64
+          key: system-image-${{ env.EMULATOR_API }}-${{ env.EMULATOR_TARGET }}-x86_64-v2
 
       # The smoke test, then the instrumented tests, on one boot; both run whatever the other did, and the step fails
       # if either failed
@@ -400,8 +413,9 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.EMULATOR_API }}
-          target: google_apis
+          target: ${{ env.EMULATOR_TARGET }}
           arch: x86_64
+          profile: ${{ matrix.device == 'tv' && 'tv_1080p' || '' }}
           cores: 4
           ram-size: 4096M
           disk-size: 6G
@@ -412,7 +426,8 @@ jobs:
             python3 native/tests/android_instrumented.py --app app/build/outputs/apk/debug/app-debug.apk
             --app-tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             --engine-tests engine-service/build/outputs/apk/androidTest/debug/engine-service-debug-androidTest.apk
-            --out device-tests --symbols native/build-android-x86_64-mudlet/enginehost && exit $smoke
+            --out device-tests --symbols native/build-android-x86_64-mudlet/enginehost
+            ${{ matrix.device == 'tv' && '--only-package org.mudlet.android.ui.tv' || '' }} && exit $smoke
 
       - id: done
         run: echo "done=true" >> "$GITHUB_OUTPUT"
@@ -422,7 +437,7 @@ jobs:
         id: image-installed
         if: ${{ !cancelled() && steps.image-cache.outputs.cache-hit != 'true' }}
         env:
-          IMAGE_DIR: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/google_apis/x86_64
+          IMAGE_DIR: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/${{ env.EMULATOR_TARGET }}/x86_64
         run: |
           if [ -s "$IMAGE_DIR/package.xml" ] && [ -s "$IMAGE_DIR/system.img" ]; then
             echo "installed=true" >> "$GITHUB_OUTPUT"
@@ -434,13 +449,13 @@ jobs:
         if: ${{ !cancelled() && steps.image-installed.outputs.installed == 'true' }}
         uses: actions/cache/save@v6
         with:
-          path: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/google_apis/x86_64
+          path: ${{ env.ANDROID_SDK_ROOT }}/system-images/android-${{ env.EMULATOR_API }}/${{ env.EMULATOR_TARGET }}/x86_64
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: emulator-tests-api${{ matrix.api }}${{ env.LUA_FORTIFY_FIX == '0' && '-without-lua-fortify-fix' || '' }}
+          name: emulator-tests-api${{ matrix.api }}${{ matrix.device == 'tv' && '-tv' || '' }}${{ env.LUA_FORTIFY_FIX == '0' && '-without-lua-fortify-fix' || '' }}
           path: device-tests
           if-no-files-found: warn
           retention-days: 14
@@ -451,7 +466,7 @@ jobs:
           MUDLET_COMMIT: ${{ needs.emulator-build.outputs.mudlet-commit }}
         run: |
           {
-            echo "### Emulator (x86_64, API $EMULATOR_API)"
+            echo "### Emulator (x86_64, API $EMULATOR_API, $EMULATOR_TARGET)"
             echo
             echo "Mudlet/Mudlet \`$MUDLET_REF\` at [${MUDLET_COMMIT:0:9}](https://github.com/Mudlet/Mudlet/commit/$MUDLET_COMMIT)"
             echo

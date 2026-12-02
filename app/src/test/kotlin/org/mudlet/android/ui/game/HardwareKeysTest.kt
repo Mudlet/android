@@ -1,5 +1,6 @@
 package org.mudlet.android.ui.game
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +51,21 @@ class HardwareKeysTest {
         assertEquals("Shift+Tab is Qt's Backtab", KeyBinding(0x01000002, shift), HardwareKeys.of(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON, '\t'.code))
         assertEquals(KeyBinding(0x01000013, 0), HardwareKeys.of(KeyEvent.KEYCODE_DPAD_UP, 0, 0))
         assertEquals(KeyBinding(0x01000017, 0), HardwareKeys.of(KeyEvent.KEYCODE_PAGE_DOWN, 0, 0))
+    }
+
+    @Test
+    fun aRemotesDPadMovesTheFocusAndAKeyboardsArrowsAreKeys() {
+        val alphabetic = InputDevice.KEYBOARD_TYPE_ALPHABETIC
+        val nonAlphabetic = InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC
+        val remote = InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_DPAD
+        assertTrue("a remote that says it is a keyboard", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_UP, remote, nonAlphabetic))
+        assertTrue("an event with no keyboard source", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_LEFT, InputDevice.SOURCE_DPAD, alphabetic))
+        assertTrue("a game controller", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_DOWN, InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_DPAD, InputDevice.KEYBOARD_TYPE_NONE))
+        assertTrue("the centre", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_CENTER, remote, nonAlphabetic))
+        assertFalse("a keyboard's arrow", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_RIGHT, InputDevice.SOURCE_KEYBOARD, alphabetic))
+        assertFalse("a keyboard that has a D-pad source too", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_UP, remote, alphabetic))
+        assertFalse("not a D-pad key", HardwareKeys.fromRemote(KeyEvent.KEYCODE_ENTER, InputDevice.SOURCE_DPAD, nonAlphabetic))
+        assertFalse("a key made up in code, as a test's", HardwareKeys.fromRemote(KeyEvent.KEYCODE_DPAD_UP, 0, alphabetic))
     }
 
     @Test

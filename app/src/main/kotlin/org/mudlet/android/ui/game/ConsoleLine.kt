@@ -100,7 +100,8 @@ internal class LineLinks(
  * With [onSelectFrom], a long press on a line that is not blank, anywhere but on a link with a menu, or a right click
  * there, starts a selection of lines at this one, as TalkBack's action "Select from here" does; [onSelectTo] is
  * TalkBack's action that takes a selection to this line, and [selectionActions] are TalkBack's actions on the selection
- * the line is in. A [selected] line says so.
+ * the line is in. A [selected] line says so. With [actionsMenu], the line shows those actions of TalkBack's as a menu,
+ * for a keyboard or a TV remote, until one is picked or it is dismissed, which calls [onActionsMenuClosed].
  */
 @Composable
 internal fun ConsoleLine(
@@ -119,6 +120,8 @@ internal fun ConsoleLine(
     onSelectFrom: (() -> Unit)? = null,
     onSelectTo: (() -> Unit)? = null,
     selectionActions: List<CustomAccessibilityAction> = emptyList(),
+    actionsMenu: Boolean = false,
+    onActionsMenuClosed: () -> Unit = {},
 ) {
     val space = stringResource(R.string.console_blank_line_space)
 
@@ -153,7 +156,10 @@ internal fun ConsoleLine(
         }
     }
     if (spans.isEmpty() && !offersTrigger && !offersCopy && !offersSelect) {
-        LineText(text, modifier.then(read(listOfNotNull(selectToAction) + selectionActions)).pointerHoverIcon(PointerIcon.Text), color, style, singleLine)
+        val actions = listOfNotNull(selectToAction) + selectionActions
+        LineText(text, modifier.then(read(actions)).pointerHoverIcon(PointerIcon.Text), color, style, singleLine)
+        // After the text, so the text keeps its place as the menu comes and goes; the menu takes its place from the parent
+        if (actionsMenu) LineActionsMenu(actions, onActionsMenuClosed)
         return
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -227,8 +233,10 @@ internal fun ConsoleLine(
     val openSpan = open?.let { m -> spans.firstOrNull { it.link == m.link } }
     val openInfo = open?.let { links?.info(it.link) }?.takeIf { it.menu }
     if (open != null && (openSpan == null || openInfo == null)) SideEffect { menu = null }
+    val actions = linkActions + listOfNotNull(triggerAction, copyAction, selectFromAction, selectToAction) + selectionActions
     Box(modifier) {
-        LineText(text, Modifier.fillMaxWidth().then(touches).then(read(linkActions + listOfNotNull(triggerAction, copyAction, selectFromAction, selectToAction) + selectionActions)), color, style, singleLine) { layout = it }
+        LineText(text, Modifier.fillMaxWidth().then(touches).then(read(actions)), color, style, singleLine) { layout = it }
+        if (actionsMenu) LineActionsMenu(actions, onActionsMenuClosed)
         if (open != null && openSpan != null && openInfo != null) {
             LinkMenuView(openInfo, open.x, linkLabel(openInfo, plain.substring(openSpan.start, openSpan.end)), ::follow) { menu = null }
         }
@@ -403,6 +411,26 @@ private fun LinkMenuView(link: EngineMessage.Link, x: Float, label: String, foll
                     enabled = item.enabled,
                 )
             }
+        }
+    }
+}
+
+/** [actions], those TalkBack offers on a line, as a menu under it; with none there is no menu, and [onClose] is called. */
+@Composable
+private fun LineActionsMenu(actions: List<CustomAccessibilityAction>, onClose: () -> Unit) {
+    if (actions.isEmpty()) {
+        SideEffect(onClose)
+        return
+    }
+    DropdownMenu(expanded = true, onDismissRequest = onClose) {
+        for (action in actions) {
+            DropdownMenuItem(
+                text = { Text(action.label) },
+                onClick = {
+                    onClose()
+                    action.action()
+                },
+            )
         }
     }
 }

@@ -48,7 +48,7 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * checks the screens: each item's text is whole and within the menu.
  */
 @RunWith(Parameterized::class)
-class TvLineMenuPseudoLocaleTest(private val locale: String) {
+class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: Boolean, private val run: Int) {
     private val fake = FakeEngineRule()
     private val compose = createAndroidComposeRule<MainActivity>()
 
@@ -82,17 +82,41 @@ class TvLineMenuPseudoLocaleTest(private val locale: String) {
         waitFor(hasText(LINE))
     }
 
+    private val delivered = java.util.Collections.synchronizedList(ArrayList<String>())
+
+    private fun state(): String {
+        val windowFocus = compose.runOnIdle { compose.activity.hasWindowFocus() }
+        val ime = compose.runOnIdle { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) }
+        val win = shell("dumpsys window").lines().filter { it.contains("mCurrentFocus") || it.contains("mFocusedApp") || it.contains("mFocusedWindow") }.joinToString(" | ") { it.trim() }
+        val im = shell("dumpsys input_method").lines().filter { l -> listOf("mInputShown", "mCurFocusedWindow=", "mCurFocusedWindowSoftInputMode", "mServedView", "mCurId", "isInputViewShown", "mImeWindowVis", "mCurClient").any { l.contains(it) } }.take(12).joinToString(" | ") { it.trim() }
+        return "DIAG[$locale gate=$gate run=$run] windowFocus=$windowFocus ime=$ime delivered=$delivered win=<$win> im=<$im>"
+    }
+
+    private fun shell(command: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        .let { fd -> android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() } }
+
     @Test
     fun eachItemFits() {
+        compose.runOnUiThread {
+            val window = compose.activity.window
+            val original = window.callback
+            window.callback = object : android.view.Window.Callback by original {
+                override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                    delivered += "${event.keyCode}/${event.action}"
+                    return original.dispatchKeyEvent(event)
+                }
+            }
+        }
         compose.onNode(input).requestFocus()
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(input and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        if (gate) compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } }
+        val before = state()
+        android.util.Log.i("TvDiag", "before: $before")
         remote(KeyEvent.KEYCODE_DPAD_UP)
         try {
             waitFor(hasText(LINE) and isFocused())
         } catch (e: Throwable) {
-            val focus = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes()
-                .joinToString { "${it.config} at ${it.boundsInWindow}" }.ifEmpty { "nothing" }
-            throw AssertionError("$locale: the remote's up did not put the caret on the line; the focus is on $focus", e)
+            throw AssertionError("$locale: the remote's up did not put the caret on the line. BEFORE: $before AFTER: ${state()}", e)
         }
         remote(KeyEvent.KEYCODE_DPAD_CENTER)
         val copy = string(R.string.console_copy_line)
@@ -118,6 +142,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String) {
         // Closed, as a menu's window left open would take the next test's keys
         remote(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(copy)).fetchSemanticsNodes().isEmpty() }
+        throw AssertionError("DIAG-OK BEFORE: $before")
     }
 
     // As the system injects a remote's key: from the D-pad source
@@ -144,7 +169,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String) {
         private const val SLACK_PX = 1f
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}")
-        fun locales() = listOf("en-XA", "ar-XB")
+        @Parameterized.Parameters(name = "{0}-gate{1}-{2}")
+        fun locales() = listOf(arrayOf("en-XA", false, 1), arrayOf("ar-XB", false, 1), arrayOf("ar-XB", true, 2), arrayOf("ar-XB", false, 3), arrayOf("en-XA", false, 4), arrayOf("ar-XB", true, 5), arrayOf("ar-XB", false, 6))
     }
 }

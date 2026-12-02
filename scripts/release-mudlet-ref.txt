@@ -1,4 +1,4 @@
 # The Mudlet/Mudlet commit a stable release builds its engine from (docs/release.md, "The Mudlet it builds"): a full
 # commit SHA, or a release tag Mudlet-x.y.z once a Mudlet release has the headless engine and the patches in
 # scripts/mudlet-patches apply to it. Move it to a commit the PTB has built and tested before tagging a release.
-d87094eaf05bd4a628764c7bfcf89ba74566f9cf
+e27207123cd5f803b9f844f54de7308dc8a41d56

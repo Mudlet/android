@@ -1325,6 +1325,10 @@ kept by `ScriptItemsClient`:
   again, or a key that types, goes back to the input line with what it typed, or to its binding if it has one. The
   caret's own keys run no binding. Not yet: desktop's caret within a line, its links (Ctrl+] and Ctrl+[, Return) and
   its selection.
+- Android's list of keyboard shortcuts (Meta+/, `MainActivity.onProvideKeyboardShortcuts`) has the game screen's keys
+  under "In a game" (`gameShortcuts()` in `ui/game/KeyboardShortcuts.kt`): the desktop shortcuts from the same
+  `DesktopShortcut` table the game screen reads, Ctrl+F, Ctrl+R, Ctrl+Tab and Ctrl+Shift+Tab, Tab's completion, Up and
+  Down's history, and the front game's caret key, listed alone for a key it takes from Tab or Ctrl+Tab.
 
 ### The script editor's designs
 Settings' Experimental section has "Script editor design" (`Settings.scriptEditorDesign`): Current, the script

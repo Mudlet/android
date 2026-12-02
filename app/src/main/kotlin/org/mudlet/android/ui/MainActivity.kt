@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,6 +37,7 @@ import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.CommandSuggestions
 import org.mudlet.android.ui.game.ScriptFileRequest
 import org.mudlet.android.ui.game.ScriptWebPages
+import org.mudlet.android.ui.game.gameShortcuts
 import org.mudlet.android.ui.profiles.GameLinkRefused
 import org.mudlet.android.ui.profiles.Imports
 import org.mudlet.android.ui.profiles.OpenWith
@@ -174,6 +177,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         showProfileOf(intent)
         takeOpened(intent)
+    }
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>?, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data?.add(gameShortcuts(this, EngineClient.front.setting(Settings.caretKey)))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -35,6 +35,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +44,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -58,6 +60,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.mudlet.android.R
 import org.mudlet.android.suggest.SuggestionSession
 import org.mudlet.android.ui.television
@@ -276,6 +280,7 @@ fun InputLine(
         if (!hiddenInput && text.text.toString() == kept) text.edit { selection = TextRange(0, length) }
     }
     val keyboard = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
     // On a TV the keyboard covers much of the screen and takes the remote's D-pad while it shows: it comes up on the
     // remote's centre, as in other TV apps, not on each focus the D-pad passes through
     val television = LocalConfiguration.current.television
@@ -397,6 +402,11 @@ fun InputLine(
                     detectTapsAfterTheField(armed = { focused && !placed.onButton(it) }) {
                         if (text.text.toString() == line && text.selection == TextRange(line.length)) accept()
                     }
+                }.onPreInterceptKeyBeforeSoftKeyboard { event ->
+                    // Ahead of a hidden keyboard, which can take a remote's key before the window sees it; a shown one's
+                    // keys are walked with the remote
+                    event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && fromRemote(event.nativeKeyEvent) &&
+                        ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) != true && onRemoteUp()
                 }.onPreviewKeyEvent { event ->
                     val tab = event.key == Key.Tab && !event.isShiftPressed
                     // Both halves of Tab's press, so neither the field nor the focus acts on it

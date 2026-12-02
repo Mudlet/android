@@ -230,6 +230,7 @@ private fun ProfileGameScreen(
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
+    val consoleCopy = remember { ConsoleCopy() }
 
     // Null: the focus went elsewhere, a tapped text box say, which keeps it
     fun leaveCaret(typed: String?) {
@@ -507,6 +508,7 @@ private fun ProfileGameScreen(
                             caret = caret,
                             onCaretLeft = ::leaveCaret,
                             obscured = mapOpen,
+                            copy = consoleCopy,
                         )
                     }
                     if (mapOpen) {
@@ -546,6 +548,7 @@ private fun ProfileGameScreen(
                     onHistory = { historyOpen = true },
                     typed = typedInCaret,
                     onTypedShown = { typedInCaret = null },
+                    onCopyConsole = { consoleCopy.copySelection() },
                 )
             }
             if (c.replay.playing) {

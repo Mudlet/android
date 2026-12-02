@@ -262,12 +262,17 @@ The app should take the mouse as desktop Mudlet does.
 3. Right-click a link that offers a menu (a long press on it opens one): the menu opens. Right-click the text away from
    links: the line is selected, with Android's text toolbar (Copy, Share) beside it. Neither follows the link, and the
    screen does not go back.
-4. If your game's screen layout has chat windows, do steps 1 and 3 in one of them too.
-5. Open the map (part 14). Roll the wheel over it: it zooms about the pointer, faster with Ctrl held. A touchpad's pinch
+4. Rest the pointer on the game's text away from links: it is an I-beam, as over text you can type in. Hold the left
+   button on a line and drag down over two more lines: the three are selected, with the toolbar beside them; dragging
+   to the bottom edge scrolls. Click the input line and press Ctrl+C: the selection ends, and pasting in another app
+   gives the three lines. Type a word in the input line, select it and press Ctrl+C: with nothing selected in the
+   game's text, the word is copied. A click on a link without a drag still follows it.
+5. If your game's screen layout has chat windows, do steps 1 and 3 in one of them too.
+6. Open the map (part 14). Roll the wheel over it: it zooms about the pointer, faster with Ctrl held. A touchpad's pinch
    zooms it too. Right-click a room: it is picked and its card shows. Right-click empty space: nothing changes.
-6. If your game's screen layout has buttons or gauges, rest the pointer on one: a hint shows if the game gave it one.
+7. If your game's screen layout has buttons or gauges, rest the pointer on one: a hint shows if the game gave it one.
    Right-click one that has a right-click menu on desktop Mudlet: the same menu opens.
-7. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
+8. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
 
 ## Part 17. A window you resize
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -107,6 +108,8 @@ private class Placed {
  * too and takes the focus, and then calls [onPickedShown]. [takeFocus] gives the line the focus, as after a `prompt:`
  * link in a label, and then calls [onFocusTaken]. [typed], what a hardware key typed while the console's caret had the
  * focus, goes in at the cursor as it would have there, the line taking the focus, and then calls [onTypedShown].
+ * Ctrl+C first calls [onCopyConsole], which copies the console's selection if there is one, ahead of the line's own, as
+ * desktop's command line does.
  *
  * While [hiddenInput] holds, a masked password field takes the line's place and sends with [onSendHidden]; its close
  * button calls [onDismissHidden]. What is typed there is not saved across a rotation, to keep it out of saved state.
@@ -152,6 +155,7 @@ fun InputLine(
     clearAfterSend: Boolean = true,
     highlightHistory: Boolean = true,
     onHistory: (() -> Unit)? = null,
+    onCopyConsole: () -> Boolean = { false },
 ) {
     // State-based fields: what the keyboard edits is this state itself, so a clear holds against an edit the
     // keyboard sends before the next frame, which a value and onValueChange field would apply to the old text
@@ -380,6 +384,7 @@ fun InputLine(
                         event.key == Key.DirectionUp && at.canGoBack(history) -> back()
                         event.key == Key.DirectionDown && at.canGoForward -> move(at.forward())
                         event.key == towardsGhost && ghost != null -> accept()
+                        event.key == Key.C && event.isCtrlPressed && !event.isShiftPressed && onCopyConsole() -> Unit
                         else -> return@onPreviewKeyEvent false
                     }
                     true

@@ -84,7 +84,7 @@ internal val MAX_WIDTH = 640.dp
 @Composable
 internal fun ReadingList(padding: PaddingValues, content: LazyListScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-        val margin = ((maxWidth - MAX_WIDTH) / 2).coerceAtLeast(0.dp)
+        val margin = ((maxWidth - maxWidth) / 2).coerceAtLeast(0.dp)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = margin, vertical = 8.dp), content = content)
     }
 }

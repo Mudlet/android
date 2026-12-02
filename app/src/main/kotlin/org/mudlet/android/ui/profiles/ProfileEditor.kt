@@ -240,7 +240,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     MudletScaffold(name ?: stringResource(R.string.profile_new_title), onBack = onClose) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
-                .wrapContentWidth().widthIn(max = MAX_WIDTH).padding(16.dp),
+                .wrapContentWidth().widthIn(max = 10_000.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (fromLink != null) {

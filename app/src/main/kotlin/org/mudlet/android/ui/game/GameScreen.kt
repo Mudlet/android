@@ -1,5 +1,8 @@
 package org.mudlet.android.ui.game
 
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -242,6 +245,7 @@ private fun ProfileGameScreen(
     LaunchedEffect(hidden) { if (hidden) historyOpen = false }
     // The map in front covers the text, which no keyboard focus then reaches
     LaunchedEffect(mapOpen) { if (mapOpen) caret = false }
+    BackHandler(enabled = caret) { leaveCaret("") }
     // The map behind the text is not there to be moved or picked in: once the map in front or beside the text closes, not
     // on a rotation, it shows no room and follows the player again
     LaunchedEffect(mapOpen || mapBeside) {
@@ -542,6 +546,8 @@ private fun ProfileGameScreen(
                     clearAfterSend = c.setting(Settings.clearInputAfterSend),
                     highlightHistory = c.setting(Settings.highlightHistory),
                     onHistory = { historyOpen = true },
+                    // A remote reads the text in the caret's mode, the one way it has to reach a line
+                    onRemoteUp = { (!mapOpen && (c.lines.isNotEmpty() || c.tail != null)).also { if (it) caret = true } },
                     typed = typedInCaret,
                     onTypedShown = { typedInCaret = null },
                     onCopyConsole = { consoleCopy.copySelection() },
@@ -700,5 +706,12 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     return true
 }
 
-/** [native] as Qt names it, as the key bindings do. */
-private fun qtKey(native: android.view.KeyEvent): KeyBinding? = HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))
+/** [native] as Qt names it, as the key bindings do; null for a remote's D-pad, which moves the focus. */
+private fun qtKey(native: android.view.KeyEvent): KeyBinding? = if (fromRemote(native)) null else HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))
+
+/** Whether [native] is a D-pad key of a TV remote or a game controller ([HardwareKeys.fromRemote]). */
+internal fun fromRemote(native: android.view.KeyEvent): Boolean {
+    // The virtual keyboard, as keys made up in code come from, is alphabetic, whether or not its device can be looked up
+    val keyboardType = if (native.deviceId == KeyCharacterMap.VIRTUAL_KEYBOARD) InputDevice.KEYBOARD_TYPE_ALPHABETIC else native.device?.keyboardType ?: InputDevice.KEYBOARD_TYPE_NONE
+    return HardwareKeys.fromRemote(native.keyCode, native.source, keyboardType)
+}

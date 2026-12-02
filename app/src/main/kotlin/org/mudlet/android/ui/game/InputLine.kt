@@ -31,17 +31,21 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -57,8 +61,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.mudlet.android.R
 import org.mudlet.android.suggest.SuggestionSession
+import org.mudlet.android.ui.television
 
 /**
  * Where the up and down buttons have got to in the history, which is newest first: [position] is an index into it,
@@ -109,7 +116,8 @@ private class Placed {
  * link in a label, and then calls [onFocusTaken]. [typed], what a hardware key typed while the console's caret had the
  * focus, goes in at the cursor as it would have there, the line taking the focus, and then calls [onTypedShown].
  * Ctrl+C first calls [onCopyConsole], which copies the console's selection if there is one, ahead of the line's own, as
- * desktop's command line does.
+ * desktop's command line does. A TV remote's up and down move the focus instead of stepping through the history
+ * ([fromRemote]); its up goes to [onRemoteUp] first, which takes it by returning true.
  *
  * While [hiddenInput] holds, a masked password field takes the line's place and sends with [onSendHidden]; its close
  * button calls [onDismissHidden]. What is typed there is not saved across a rotation, to keep it out of saved state.
@@ -129,7 +137,8 @@ private class Placed {
  * As the map comes to the front, [mapInFront], the keyboard goes down so the map has the room, but the line keeps the
  * focus: a hardware keyboard still types in it and a tap opens the keyboard again. As the map goes back, the line takes
  * the keyboard back if it had it. With [focusOnStart] (as another game comes to the front), the line takes the focus when
- * it first shows, unless the map is in front, which would open the keyboard over it.
+ * it first shows, unless the map is in front, which would open the keyboard over it. On a TV the keyboard comes up only
+ * on the remote's centre, never with the focus.
  */
 @Composable
 fun InputLine(
@@ -156,6 +165,7 @@ fun InputLine(
     highlightHistory: Boolean = true,
     onHistory: (() -> Unit)? = null,
     onCopyConsole: () -> Boolean = { false },
+    onRemoteUp: () -> Boolean = { false },
 ) {
     // State-based fields: what the keyboard edits is this state itself, so a clear holds against an edit the
     // keyboard sends before the next frame, which a value and onValueChange field would apply to the old text
@@ -271,6 +281,28 @@ fun InputLine(
         if (!hiddenInput && text.text.toString() == kept) text.edit { selection = TextRange(0, length) }
     }
     val keyboard = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+    // A hidden keyboard can still take a remote's key, slowly, before the window sees it; a shown one's keys are
+    // walked with the remote
+    val keyboardHidden = { ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) != true }
+    // On a TV the keyboard covers much of the screen and takes the remote's D-pad while it shows: it comes up on the
+    // remote's centre, as in other TV apps, not on each focus the D-pad passes through
+    val television = LocalConfiguration.current.television
+    var keyboardAsked by remember { mutableStateOf(false) }
+    val keyboardOnCentre = if (!television) {
+        Modifier
+    } else {
+        val centre = { event: KeyEvent ->
+            (event.key == Key.DirectionCenter && event.type == KeyEventType.KeyDown).also {
+                // Without showKeyboardOnFocus the field has no input session for show() to show the keyboard in: the
+                // option's change starts one, which brings it up
+                if (it) if (keyboardAsked) keyboard?.show() else keyboardAsked = true
+            }
+        }
+        Modifier.onFocusChanged { if (!it.isFocused) keyboardAsked = false }.onPreInterceptKeyBeforeSoftKeyboard { event ->
+            keyboardHidden() && centre(event)
+        }.onPreviewKeyEvent(centre)
+    }
     // Saved, as the map stays in front across a rotation
     var refocus by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(mapInFront) {
@@ -281,7 +313,7 @@ fun InputLine(
         } else if (refocus) {
             refocus = false
             (if (hiddenInput) hiddenFocus else focus).requestFocus()
-            keyboard?.show()
+            if (!television) keyboard?.show()
         }
     }
     LaunchedEffect(Unit) {
@@ -335,13 +367,18 @@ fun InputLine(
             // Password semantics: TalkBack says "password", not what is typed
             OutlinedSecureTextField(
                 state = secret,
-                modifier = Modifier.weight(1f).focusRequester(hiddenFocus).then(trackFocus),
+                modifier = Modifier.weight(1f).focusRequester(hiddenFocus).then(trackFocus).then(keyboardOnCentre),
                 label = { Text(stringResource(R.string.input_password_label)) },
                 supportingText = supportingText,
                 isError = notice == Notice.NOT_SENT,
                 inputTransformation = clearsNotice,
                 textObfuscationMode = TextObfuscationMode.Hidden,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Send),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Send,
+                    showKeyboardOnFocus = !television || keyboardAsked,
+                ),
                 onKeyboardAction = { submitHidden() },
             )
             IconButton({ if (!onDismissHidden()) notice = Notice.NOT_SENT }) {
@@ -358,7 +395,7 @@ fun InputLine(
                 state = text,
                 ghost = ghost,
                 errorMessage = stringResource(R.string.input_not_sent),
-                modifier = Modifier.weight(1f).focusRequester(focus).then(trackFocus).keptCommand(selectedWhole(kept) || selectedWhole(recalled), line.length, if (selectedWhole(kept)) keptState else recalledState).semantics {
+                modifier = Modifier.weight(1f).focusRequester(focus).then(trackFocus).then(keyboardOnCentre).keptCommand(selectedWhole(kept) || selectedWhole(recalled), line.length, if (selectedWhole(kept)) keptState else recalledState).semantics {
                     if (acceptLabel == null || suggestionState == null) return@semantics
                     stateDescription = suggestionState
                     customActions = listOf(
@@ -372,17 +409,23 @@ fun InputLine(
                     detectTapsAfterTheField(armed = { focused && !placed.onButton(it) }) {
                         if (text.text.toString() == line && text.selection == TextRange(line.length)) accept()
                     }
+                }.onPreInterceptKeyBeforeSoftKeyboard { event ->
+                    event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && fromRemote(event.nativeKeyEvent) &&
+                        keyboardHidden() && onRemoteUp()
                 }.onPreviewKeyEvent { event ->
                     val tab = event.key == Key.Tab && !event.isShiftPressed
                     // Both halves of Tab's press, so neither the field nor the focus acts on it
                     if (tab && event.type == KeyEventType.KeyUp) return@onPreviewKeyEvent true
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    // A remote's up and down leave the field, as it has the buttons beside it for the history
+                    val remote = fromRemote(event.nativeKeyEvent)
                     // The arrow pointing at the ghost takes it: the ghost is only there with the cursor at the end, where that
                     // arrow does nothing else
                     when {
                         tab -> complete()
-                        event.key == Key.DirectionUp && at.canGoBack(history) -> back()
-                        event.key == Key.DirectionDown && at.canGoForward -> move(at.forward())
+                        event.key == Key.DirectionUp && remote && onRemoteUp() -> Unit
+                        event.key == Key.DirectionUp && !remote && at.canGoBack(history) -> back()
+                        event.key == Key.DirectionDown && !remote && at.canGoForward -> move(at.forward())
                         event.key == towardsGhost && ghost != null -> accept()
                         event.key == Key.C && event.isCtrlPressed && !event.isShiftPressed && onCopyConsole() -> Unit
                         else -> return@onPreviewKeyEvent false
@@ -403,6 +446,7 @@ fun InputLine(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Send,
+                    showKeyboardOnFocus = !television || keyboardAsked,
                 ),
                 onKeyboardAction = { submit() },
                 lineLimits = TextFieldLineLimits.SingleLine,

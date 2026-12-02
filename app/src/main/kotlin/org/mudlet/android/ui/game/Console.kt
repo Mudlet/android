@@ -182,7 +182,9 @@ private const val EDGE_SCROLL_FRAME_MS = 16L
  * With [caret], desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last at first, which TalkBack
  * reads: Up and Down move it a line, Page Up and Page Down a screen, Ctrl+Home and Ctrl+End to the first and the last.
  * [onCaretLeft] gets a key that types, which goes to the input line, or null when there is no line or the focus went
- * elsewhere, where it stays.
+ * elsewhere, where it stays. Centre, or Enter, opens a menu of the line's actions, those TalkBack offers on it, as a
+ * long press or right click is not there to be made. A TV remote ([fromRemote]) has no other way out: its down below the
+ * last line gives [onCaretLeft] an empty string, for the input line, and its up above the first moves the focus on up.
  */
 @Composable
 fun Console(
@@ -288,10 +290,13 @@ fun Console(
     // The line the caret leaves loses its focus node, or scrolls out, which drops the focus until the next line takes it
     var caretMoving by remember { mutableStateOf(false) }
     var linesFocused by remember { mutableStateOf(false) }
+    // The caret's line shows its actions' menu, which closes as the caret moves
+    var lineMenu by remember { mutableStateOf(false) }
     val caretScope = rememberCoroutineScope()
     val latestOnCaretLeft by rememberUpdatedState(onCaretLeft)
     val latestCaret by rememberUpdatedState(caret)
     LaunchedEffect(caret) { if (!caret) caretAt = -1L }
+    LaunchedEffect(caret, caretIndex) { lineMenu = false }
     LaunchedEffect(caret, caretIndex, itemCount > 0) {
         if (!caret) return@LaunchedEffect
         // No line to read: the input line keeps the keys, the bindings' among them
@@ -310,7 +315,13 @@ fun Console(
         }
     }
     val caretKeys = Modifier.onKeyEvent { event ->
-        if (!caret || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+        if (!caret) return@onKeyEvent false
+        if (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter) {
+            // On the key's release: the menu opened on its press would take the release as a choice
+            if (event.type == KeyEventType.KeyUp) lineMenu = true
+            return@onKeyEvent true
+        }
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
         val page = (listState.layoutInfo.visibleItemsInfo.size - 1).coerceAtLeast(1)
         val to = when {
             event.key == Key.DirectionUp -> caretIndex - 1
@@ -322,7 +333,13 @@ fun Console(
             else -> null
         }
         if (to != null) {
-            caretAt = firstLine + HardwareKeys.caretStop(caretIndex, to, lastIndex, notDrawn)
+            val stop = HardwareKeys.caretStop(caretIndex, to, lastIndex, notDrawn)
+            if (stop == caretIndex && fromRemote(event.nativeKeyEvent)) {
+                if (event.key != Key.DirectionDown) return@onKeyEvent false
+                latestOnCaretLeft("")
+                return@onKeyEvent true
+            }
+            caretAt = firstLine + stop
             return@onKeyEvent true
         }
         val typed = event.nativeKeyEvent.unicodeChar
@@ -535,7 +552,8 @@ fun Console(
                     caretScope.launch {
                         withFrameNanos {}
                         withFrameNanos {}
-                        if (latestCaret && !linesFocused && !caretMoving) latestOnCaretLeft(null)
+                        // The line's menu is a window of its own, which takes the focus while it shows
+                        if (latestCaret && !linesFocused && !caretMoving && !lineMenu) latestOnCaretLeft(null)
                     }
                 }
             },
@@ -576,6 +594,7 @@ fun Console(
                 val makeTrigger = remember(line, onMakeTrigger) { onMakeTrigger?.takeUnless { line.marker }?.let { make -> { make(line.text) } } }
                 val stamp = if (timeStamps && line.time > 0) remember(line.time) { timeStamp(line.time) } else null
                 val selectionLook = if (selecting) Modifier.background(if (selected) selectedBackground else Color.Transparent) else Modifier
+                val menuHere = caret && i == caretIndex && lineMenu
                 val caretHere = if (caret && i == caretIndex) {
                     // One node for TalkBack with the line's text and actions, which sit on a child of a line with a menu
                     Modifier.focusRequester(caretFocus).focusable().semantics(mergeDescendants = true) {}.border(1.dp, colors.foreground)
@@ -597,6 +616,11 @@ fun Console(
                         onSelectFrom = selectFrom.takeUnless { selecting },
                         onSelectTo = selectTo.takeIf { selecting },
                         selectionActions = if (selecting) lineSelectionActions else emptyList(),
+                        actionsMenu = menuHere,
+                        onActionsMenuClosed = {
+                            lineMenu = false
+                            if (latestCaret) caretFocus.requestFocus()
+                        },
                     )
                 }
                 if (stamp == null) {

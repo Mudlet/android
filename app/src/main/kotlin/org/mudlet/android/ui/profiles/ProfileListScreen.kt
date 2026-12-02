@@ -1,6 +1,9 @@
 package org.mudlet.android.ui.profiles
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -101,6 +104,8 @@ fun ProfileListScreen(
     var info by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
+    val activity = LocalActivity.current
+    val drop = remember(activity) { activity?.let(::ProfileFileDrop) }
     // The list keeps its first row where it is when rows come above it, as the games do when the engine tells of them
     // after its profiles are shown: bring them into view
     val hasGames = games.isNotEmpty()
@@ -187,7 +192,9 @@ fun ProfileListScreen(
         },
         snackbarHost = { SnackbarHost(snackbars) },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        val dropTarget = drop?.let { Modifier.dragAndDropTarget(it::accepts, it) } ?: Modifier
+        val dropOutline = if (drop?.over == true) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier
+        Column(Modifier.fillMaxSize().padding(padding).then(dropTarget).then(dropOutline)) {
             // Above the list, not in it: a lazy list keeps its first visible item in place when an item is put before
             // it, so a notice that comes while the list shows would be out of sight
             if (PtbUpdates.notice != null) PtbUpdateNotice(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))

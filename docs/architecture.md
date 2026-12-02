@@ -592,6 +592,11 @@ opened in another app's task is passed on to the app's own with the grant to rea
 contents are logged: a refusal logs only its kind. `OpenZipTest` sends both as a file manager does and
 `OpenZipPseudoLocaleTest` checks the dialogs in en-XA and ar-XB.
 
+A `.zip` dragged onto the profile list from another app, the Files app on a Chromebook or in a desktop window, takes
+the same path (`ProfileFileDrop`): a drag of one of those types outlines the list, the grant to read the dropped file is
+kept while the Activity lives, as the import reads it again once the player confirms, and a drop of more than one file
+takes none. `ProfileDropTest` drags one with Android's own drag and drop.
+
 Import and export also leave out the rest of a desktop profile's sign-ins, which its folder holds when desktop's
 keychain is off: the credential store (`encryption_key`, `passwords/`) and the GMCP sign-in record `reconnect`, and so
 do Copy and the backup (`ProfileArchive.credential`). Each unpacked file takes its entry's time, as an unzip

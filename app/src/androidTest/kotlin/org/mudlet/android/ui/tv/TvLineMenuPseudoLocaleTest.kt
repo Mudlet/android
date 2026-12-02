@@ -89,7 +89,13 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         val ime = compose.runOnIdle { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) }
         val win = shell("dumpsys window").lines().filter { it.contains("mCurrentFocus") || it.contains("mFocusedApp") || it.contains("mFocusedWindow") }.joinToString(" | ") { it.trim() }
         val im = shell("dumpsys input_method").lines().filter { l -> listOf("mInputShown", "mCurFocusedWindow=", "mCurFocusedWindowSoftInputMode", "mServedView", "mCurId", "isInputViewShown", "mImeWindowVis", "mCurClient").any { l.contains(it) } }.take(12).joinToString(" | ") { it.trim() }
-        return "DIAG[$locale gate=$gate run=$run] windowFocus=$windowFocus ime=$ime delivered=$delivered win=<$win> im=<$im>"
+        val view = compose.runOnIdle {
+            val decor = compose.activity.window.decorView
+            val focused = decor.findFocus()
+            "touchMode=${decor.isInTouchMode} decorHasFocus=${decor.hasFocus()} focused=${focused?.javaClass?.simpleName} focusedDescendantFocusability=${(focused as? android.view.ViewGroup)?.descendantFocusability} focusableInTouchMode=${focused?.isFocusableInTouchMode}"
+        }
+        val touch = shell("dumpsys window").lines().filter { it.contains("TouchMode", ignoreCase = true) }.take(4).joinToString(" | ") { it.trim() }
+        return "DIAG[$locale notTouch=$gate run=$run] $view wmTouch=<$touch> windowFocus=$windowFocus ime=$ime delivered=$delivered win=<$win> im=<$im>"
     }
 
     private fun shell(command: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
@@ -109,7 +115,8 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         }
         compose.onNode(input).requestFocus()
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(input and isFocused()).fetchSemanticsNodes().isNotEmpty() }
-        if (gate) compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } }
+        if (gate) InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        compose.waitForIdle()
         val before = state()
         android.util.Log.i("TvDiag", "before: $before")
         remote(KeyEvent.KEYCODE_DPAD_UP)
@@ -169,7 +176,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         private const val SLACK_PX = 1f
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}-gate{1}-{2}")
-        fun locales() = listOf(arrayOf<Any>("en-XA", false, 1), arrayOf<Any>("ar-XB", false, 1), arrayOf<Any>("ar-XB", true, 2), arrayOf<Any>("ar-XB", false, 3), arrayOf<Any>("en-XA", false, 4), arrayOf<Any>("ar-XB", true, 5), arrayOf<Any>("ar-XB", false, 6))
+        @Parameterized.Parameters(name = "{0}-notTouch{1}-{2}")
+        fun locales() = listOf(arrayOf<Any>("en-XA", false, 1), arrayOf<Any>("ar-XB", false, 1), arrayOf<Any>("ar-XB", false, 2), arrayOf<Any>("ar-XB", true, 3), arrayOf<Any>("ar-XB", false, 4), arrayOf<Any>("en-XA", false, 5), arrayOf<Any>("ar-XB", true, 6), arrayOf<Any>("ar-XB", false, 7), arrayOf<Any>("ar-XB", false, 8))
     }
 }

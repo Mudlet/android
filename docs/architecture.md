@@ -501,6 +501,8 @@ sends `connect` with the front profile's address on its socket, and, while no pr
 last one's stored password, as on an engine started again after the notification's Quit, where a bare `connect` would
 have libmudlet make a profile named `MUDLET_PROFILE` with that address, a copy of the player's. A profile's name cannot
 change, as the engine keeps the name a profile was created with.
+Each of the list's "Open games" has the same close button as the sheet's rows, asking first while the game is
+connected (`closeGame` and `CloseGameQuestion` in `CloseGame.kt`, which the game screen, the list and the editor share).
 
 The editor shows first only what connecting needs: the name of a new game, the address with a hint of its form, the
 port (23 to start), TLS and Save. The rest is folded under headings (`FoldedSection` in `ProfileEditor.kt`), each a
@@ -524,6 +526,10 @@ desktop's Remove deletes one: Delete sends `deleteProfile` with `unused`, the en
 folder holds no more than its connection details, and a profile it keeps, as one that has been played, gets the
 confirmation as any other does. Only the engine sees the folder, and only at the delete itself: the profile list's
 details would not show a load that came after them. The player's own profiles always ask first.
+While the game is open, the line that says to close it first heads "Manage profile", for Export and Copy as well,
+with a "Close game" button under it (desktop's "Close profile") that closes the game as the game sheet's close button
+does: at once when it is not connected, after the same question when it is. Delete, Export and Copy then come on
+without leaving the editor (`CloseGameTest`).
 
 Below the profiles, under "More games", the list offers the games of Mudlet's connection dialog
 (`ui/profiles/DefaultGames.kt`, from `assets/games/games.json` and its logos, which `scripts/sync-mudlet-games.py`

@@ -69,9 +69,6 @@ fun ProfileCopy(name: String, open: Boolean, passwordStored: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (open) {
-            Text(stringResource(R.string.profile_copy_close_first), style = MaterialTheme.typography.bodyMedium)
-        }
         val enabled = !open && !Copies.busy
         OutlinedButton({ asking = CopyKind.WHOLE }, enabled = enabled) { Text(stringResource(R.string.profile_copy)) }
         OutlinedButton({ asking = CopyKind.SETTINGS }, enabled = enabled) { Text(stringResource(R.string.profile_copy_settings)) }

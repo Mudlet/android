@@ -59,25 +59,29 @@ import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ProfileSession
 import org.mudlet.android.ui.SectionHeader
+import org.mudlet.android.ui.game.CloseGameQuestion
 import org.mudlet.android.ui.game.ConnectionIcon
 import org.mudlet.android.ui.game.ConnectionState
 import org.mudlet.android.ui.game.GameBadges
+import org.mudlet.android.ui.game.closeGame
 import org.mudlet.android.ui.game.gameDescription
+import org.mudlet.android.ui.game.live
 import org.mudlet.android.ui.game.text
 import org.mudlet.android.update.PtbUpdates
 
 /**
- * The start screen: the games open, if any, then the engine's profiles, the last used first, each with Connect and
- * Edit, and Add; below them the games Mudlet offers that the player has no profile for, as its connection dialog does
- * ([DefaultGames]). Connect opens the profile with its stored password and goes to the game screen once the engine has
- * begun to open it; while games are open, it opens one beside them, and one already open just comes to the front, as
- * a tap on an open game does (docs/multi-profile.md, "The switcher"). A tap on one of Mudlet's games adds it as a
- * profile of its name, then connects the same way. Its top bar opens the settings and the About screen. [selected] is
- * the profile whose editor is open beside the list, if one is. A PTB from GitHub tells of a newer one above the list
- * ([PtbUpdateNotice]). After a game's profile is deleted, a line above the list tells that the game stays offered, as
- * desktop's dialog does, since the list itself shows no sign of what was deleted ([DeletedProfile]). A swipe on one of
- * Mudlet's games, or TalkBack's action, hides it ([HiddenGames]), with an Undo; "Show N hidden games" at the end lists
- * those hidden, each with a button that shows it again.
+ * The start screen: the games open, if any, each with a close button that asks first while the game is connected, as
+ * the game sheet's does; then the engine's profiles, the last used first, each with Connect and Edit, and Add; below
+ * them the games Mudlet offers that the player has no profile for, as its connection dialog does ([DefaultGames]).
+ * Connect opens the profile with its stored password and goes to the game screen once the engine has begun to open it;
+ * while games are open, it opens one beside them, and one already open just comes to the front, as a tap on an open
+ * game does (docs/multi-profile.md, "The switcher"). A tap on one of Mudlet's games adds it as a profile of its name,
+ * then connects the same way. Its top bar opens the settings and the About screen. [selected] is the profile whose
+ * editor is open beside the list, if one is. A PTB from GitHub tells of a newer one above the list ([PtbUpdateNotice]).
+ * After a game's profile is deleted, a line above the list tells that the game stays offered, as desktop's dialog does,
+ * since the list itself shows no sign of what was deleted ([DeletedProfile]). A swipe on one of Mudlet's games, or
+ * TalkBack's action, hides it ([HiddenGames]), with an Undo; "Show N hidden games" at the end lists those hidden, each
+ * with a button that shows it again.
  */
 @Composable
 fun ProfileListScreen(
@@ -120,6 +124,8 @@ fun ProfileListScreen(
     val hiddenNames = HiddenGames.names(context)
     val (hidden, shown) = offered.partition { it.name in hiddenNames }
     var showHidden by rememberSaveable { mutableStateOf(false) }
+    // The open game whose close waits for the player to confirm it
+    var closing by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(hidden.isEmpty()) {
         if (hidden.isEmpty()) showHidden = false
     }
@@ -140,6 +146,8 @@ fun ProfileListScreen(
             if (refused == null) onOpenGame() else error = refused
         }
     }
+
+    fun close(game: String) = closeGame(game, scope, snackbars, resources)
 
     fun hide(game: DefaultGame) {
         // Also false when the swipe's settled state calls again as the row goes
@@ -216,11 +224,17 @@ fun ProfileListScreen(
                 if (hasGames) {
                     item { SectionHeader(stringResource(R.string.games_title)) }
                     itemsIndexed(games, key = { _, game -> "game:" + game.name }) { i, game ->
-                        OpenGameItem(game, i, games.size) {
-                            val other = game.name != EngineClient.front.name
-                            if (EngineClient.setFront(game.name) && other) FeatureCallouts.dismiss(context, Feature.GAME_SWITCHING)
-                            onOpenGame()
-                        }
+                        OpenGameItem(
+                            game,
+                            i,
+                            games.size,
+                            onShow = {
+                                val other = game.name != EngineClient.front.name
+                                if (EngineClient.setFront(game.name) && other) FeatureCallouts.dismiss(context, Feature.GAME_SWITCHING)
+                                onOpenGame()
+                            },
+                            onClose = { if (ConnectionState.of(game).live) closing = game.name else close(game.name) },
+                        )
                     }
                     item { SectionHeader(stringResource(R.string.profiles_all)) }
                 }
@@ -293,6 +307,16 @@ fun ProfileListScreen(
         }
     }
     ProfileImportDialog()
+    closing?.let { game ->
+        CloseGameQuestion(
+            game,
+            onClose = {
+                closing = null
+                close(game)
+            },
+            onDismiss = { closing = null },
+        )
+    }
     defaultGames.firstOrNull { it.name == info }?.let { game ->
         DefaultGameInfo(game, onConnect = { connectGame(game) }, onDismiss = { info = null })
     }
@@ -327,26 +351,32 @@ private fun ProfileItem(profile: Profile, index: Int, count: Int, selected: Bool
     }
 }
 
-/** An open game, its name, connection state and badges, which a tap brings to the front. */
+/** An open game, its name, connection state and badges, which a tap brings to the front; then its close button. */
 @Composable
-private fun OpenGameItem(game: ProfileSession, index: Int, count: Int, onShow: () -> Unit) {
+private fun OpenGameItem(game: ProfileSession, index: Int, count: Int, onShow: () -> Unit, onClose: () -> Unit) {
     val state = ConnectionState.of(game)
     val stateText = state.text()
     val description = gameDescription(game.name, stateText, game.unread, game.attention)
     ListSegment(index, count) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .clickable(onClickLabel = stringResource(R.string.game_show), role = Role.Button, onClick = onShow)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ConnectionIcon(state, size = 20.dp)
-            Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = description }) {
-                Text(game.name, style = MaterialTheme.typography.titleMedium)
-                Text(stateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).heightIn(min = 56.dp)
+                    .clickable(onClickLabel = stringResource(R.string.game_show), role = Role.Button, onClick = onShow)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ConnectionIcon(state, size = 20.dp)
+                Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = description }) {
+                    Text(game.name, style = MaterialTheme.typography.titleMedium)
+                    Text(stateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                GameBadges(game.unread, game.attention)
             }
-            GameBadges(game.unread, game.attention)
+            // As ProfileItem's Edit, 48 dp laid out
+            IconButton(onClose, Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.game_close, game.name))
+            }
         }
     }
 }

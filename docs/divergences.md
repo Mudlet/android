@@ -712,6 +712,16 @@ app's own, shows for every game, and stays away with a hardware keyboard, with w
 The short word is the generic mapper's for the way while the mapper translates, read from its `map.configs` at each
 tap, so the pad walks in the game's language as the mapper's speedwalk does (`MapperDirections`).
 
+## A TV remote's arrows
+
+A TV remote's D-pad, or a game controller's, moves the focus between the game screen's controls and never presses a
+profile's key binding on an arrow, nor recalls the input line's history (`HardwareKeys.fromRemote`,
+`docs/architecture.md`). The desktop has no remote: its arrows are a keyboard's, which bind and recall as before, and
+still do with a keyboard on a TV. A remote's arrows are the only way it has around the screen, so a profile that binds
+them would leave the player stuck in the input line. Its Up from the input line reads the game's lines in desktop's
+caret mode instead, a line at a time, where its centre opens the line's actions that TalkBack and a long press offer
+elsewhere. Nothing a script or a game can see changes.
+
 ## The Sound button
 
 The game screen's Sound button, desktop Mudlet's toolbar "Mute all media", is there only once the game has played a

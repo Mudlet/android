@@ -109,7 +109,8 @@ private class Placed {
  * link in a label, and then calls [onFocusTaken]. [typed], what a hardware key typed while the console's caret had the
  * focus, goes in at the cursor as it would have there, the line taking the focus, and then calls [onTypedShown].
  * Ctrl+C first calls [onCopyConsole], which copies the console's selection if there is one, ahead of the line's own, as
- * desktop's command line does.
+ * desktop's command line does. A TV remote's up and down move the focus instead of stepping through the history
+ * ([fromRemote]); its up goes to [onRemoteUp] first, which takes it by returning true.
  *
  * While [hiddenInput] holds, a masked password field takes the line's place and sends with [onSendHidden]; its close
  * button calls [onDismissHidden]. What is typed there is not saved across a rotation, to keep it out of saved state.
@@ -156,6 +157,7 @@ fun InputLine(
     highlightHistory: Boolean = true,
     onHistory: (() -> Unit)? = null,
     onCopyConsole: () -> Boolean = { false },
+    onRemoteUp: () -> Boolean = { false },
 ) {
     // State-based fields: what the keyboard edits is this state itself, so a clear holds against an edit the
     // keyboard sends before the next frame, which a value and onValueChange field would apply to the old text
@@ -377,12 +379,15 @@ fun InputLine(
                     // Both halves of Tab's press, so neither the field nor the focus acts on it
                     if (tab && event.type == KeyEventType.KeyUp) return@onPreviewKeyEvent true
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    // A remote's up and down leave the field, as it has the buttons beside it for the history
+                    val remote = fromRemote(event.nativeKeyEvent)
                     // The arrow pointing at the ghost takes it: the ghost is only there with the cursor at the end, where that
                     // arrow does nothing else
                     when {
                         tab -> complete()
-                        event.key == Key.DirectionUp && at.canGoBack(history) -> back()
-                        event.key == Key.DirectionDown && at.canGoForward -> move(at.forward())
+                        event.key == Key.DirectionUp && remote && onRemoteUp() -> Unit
+                        event.key == Key.DirectionUp && !remote && at.canGoBack(history) -> back()
+                        event.key == Key.DirectionDown && !remote && at.canGoForward -> move(at.forward())
                         event.key == towardsGhost && ghost != null -> accept()
                         event.key == Key.C && event.isCtrlPressed && !event.isShiftPressed && onCopyConsole() -> Unit
                         else -> return@onPreviewKeyEvent false

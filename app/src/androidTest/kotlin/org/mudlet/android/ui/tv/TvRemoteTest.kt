@@ -65,12 +65,7 @@ class TvRemoteTest {
 
     // No notification permission to grant: Android TV grants it at install
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(object : org.junit.rules.ExternalResource() {
-        override fun before() {
-            val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("am force-stop com.google.android.inputmethod.latin")
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
-        }
-    }).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(compose)
 
     private lateinit var session: FakeEngine.Session
     private var nextSeq = 1L

@@ -8,6 +8,12 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Android TV and Google TV: a remote's D-pad, or a keyboard, does all a finger does, so Play offers the app to a TV
+         as well, through the TV launcher's entry and banner below; a phone needs no leanback -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
     <!-- The apps that take selected text, a translator say, which the game text's selection offers as Android's own does -->
     <queries>
         <intent>
@@ -21,6 +27,7 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:banner="@drawable/tv_banner"
         android:theme="@style/Theme.Mudlet"
         android:allowBackup="true"
         android:backupAgent=".data.MudletBackupAgent"
@@ -45,6 +52,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- A game's telnet:// link, as desktop Mudlet registers itself for: MainActivity asks before it connects -->
             <intent-filter>

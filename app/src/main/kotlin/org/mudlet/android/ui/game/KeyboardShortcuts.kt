@@ -50,14 +50,14 @@ internal fun gameShortcuts(context: Context, caretKey: Settings.CaretKey): Keybo
         items += item(R.string.shortcut_next_game, tab, ctrl)
         items += item(R.string.shortcut_previous_game, tab, ctrl or AndroidKeyEvent.META_SHIFT_ON)
     }
-    if (caretKey != Settings.CaretKey.TAB) items += item(R.string.shortcut_complete, tab)
+    items += item(R.string.shortcut_complete, tab)
     items += item(R.string.shortcut_earlier_command, AndroidKeyEvent.KEYCODE_DPAD_UP)
     items += item(R.string.shortcut_later_command, AndroidKeyEvent.KEYCODE_DPAD_DOWN)
     when (caretKey) {
         Settings.CaretKey.NONE -> Unit
         Settings.CaretKey.TAB -> items += item(R.string.shortcut_caret, tab)
         Settings.CaretKey.CTRL_TAB -> items += item(R.string.shortcut_caret, tab, ctrl)
-        Settings.CaretKey.F6 -> items += item(R.string.shortcut_caret, AndroidKeyEvent.KEYCODE_F6)
+        Settings.CaretKey.F6 -> Unit
     }
     return KeyboardShortcutGroup(context.getString(R.string.shortcuts_game), items)
 }

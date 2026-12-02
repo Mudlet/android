@@ -170,6 +170,6 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}-gate{1}-{2}")
-        fun locales() = listOf(arrayOf("en-XA", false, 1), arrayOf("ar-XB", false, 1), arrayOf("ar-XB", true, 2), arrayOf("ar-XB", false, 3), arrayOf("en-XA", false, 4), arrayOf("ar-XB", true, 5), arrayOf("ar-XB", false, 6))
+        fun locales() = listOf(arrayOf<Any>("en-XA", false, 1), arrayOf<Any>("ar-XB", false, 1), arrayOf<Any>("ar-XB", true, 2), arrayOf<Any>("ar-XB", false, 3), arrayOf<Any>("en-XA", false, 4), arrayOf<Any>("ar-XB", true, 5), arrayOf<Any>("ar-XB", false, 6))
     }
 }

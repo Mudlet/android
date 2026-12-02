@@ -70,7 +70,7 @@ class ScriptWindowsClient internal constructor(private val session: ProfileSessi
      * What of [state] the game screen draws: less the windows and borders of packages made for larger screens that
      * [shownAnyway] does not name, unless the window is large, and the starter UI's once such a package is drawn.
      */
-    val drawn by derivedStateOf { state.drawn(shownAnyway, largeWindow) }
+    val drawn by derivedStateOf { state.drawn(shownAnyway, false) }
 
     fun showAnyway(packageName: String, shown: Boolean) {
         shownAnyway = if (shown) shownAnyway + packageName else shownAnyway - packageName

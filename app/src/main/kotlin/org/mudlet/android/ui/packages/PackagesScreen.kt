@@ -311,7 +311,7 @@ private fun LargerScreensRow(name: String, shown: Boolean, largeWindow: Boolean,
     val named = stringResource(R.string.packages_ui_show_anyway_named, name)
     Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(start = 72.dp, end = 16.dp, bottom = 8.dp)) {
         Text(stringResource(R.string.packages_ui_larger_screens), style = MaterialTheme.typography.bodySmall)
-        if (largeWindow) Text(stringResource(R.string.packages_ui_large_window), style = MaterialTheme.typography.bodySmall)
+        if (!largeWindow) Text(stringResource(R.string.packages_ui_large_window), style = MaterialTheme.typography.bodySmall)
         Row(
             Modifier
                 .fillMaxWidth()

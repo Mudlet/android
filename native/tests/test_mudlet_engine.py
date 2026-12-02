@@ -126,7 +126,7 @@ def main():
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
                        clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, key_bindings, scripts_stopped,
-                       replay_recording, time_stamps, line_updates, replay_playback):
+                       replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
         checks = secure_offer
         checks(port)
@@ -6901,6 +6901,46 @@ def replay_playback():
     c.send({"t": "closeProfile", "name": profile})
     c.wait_for(lambda m: m["t"] == "replay" and not m["playing"], timeout=30, collect=seen)
     check(last_of(seen, "replay") == none, f"a profile that closes plays no replay: {seen[since:]}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def main_console_drop():
+    """drop, files and text dropped on the main console: refused with no profile and for arguments of the wrong kind;
+    sysDropEvent with desktop's arguments (the path, its suffix, x, y and main) for each file that exists and none for
+    one that does not, and sysDropUrlEvent for text that is a URL (not http, which Mudlet's packageUrlDrop would
+    download)."""
+    game = fake_telnet.start_in_thread()
+    proc, c = start_engine("Drop Test")
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    m = c.ask({"t": "drop", "paths": ["/x.txt"], "x": 1, "y": 1}, answers=("error",), collect=seen)
+    check(m["message"] == "drop: no profile running", f"drop with no profile open is refused: {m}")
+
+    c.send({"t": "connect", "host": "127.0.0.1", "port": game})
+    wait_status(c, "connection", lambda v: v == "connected", seen, timeout=30)
+    for request, reason in (({"t": "drop", "paths": "/x.txt", "x": 1, "y": 1}, "paths must be a list of files' paths"),
+                            ({"t": "drop", "paths": [""], "x": 1, "y": 1}, "paths must be a list of files' paths"),
+                            ({"t": "drop", "text": 5, "x": 1, "y": 1}, "text must be a string"),
+                            ({"t": "drop", "text": "https://mudlet.org", "x": 1.5, "y": 1}, "x and y must be whole numbers"),
+                            ({"t": "drop", "text": "https://mudlet.org", "x": 1}, "x and y must be whole numbers")):
+        m = c.ask(request, answers=("error",), collect=seen)
+        check(m["message"] == f"drop: {reason}", f"{request} is refused: {m}")
+    m = c.ask({"t": "drop", "x": 1, "y": 1}, answers=("error",), collect=seen)
+    check(m["message"].startswith("drop: ") and m["message"] != "drop: ", f"a drop of nothing is refused with why: {m}")
+
+    c.send({"t": "runLua", "code": 'for _, name in ipairs({"sysDropEvent", "sysDropUrlEvent"}) do '
+            'registerAnonymousEventHandler(name, function(...) echo("dropped " .. table.concat({...}, "|") .. "\\n") end) end'})
+    folder = tempfile.mkdtemp(prefix="dropped-", dir=TMP)
+    notes = os.path.join(folder, "notes.txt")
+    with open(notes, "w") as f:
+        f.write("a note")
+    since = len(seen)
+    c.send({"t": "drop", "paths": [notes, os.path.join(folder, "gone.xml")], "text": "telnet://game.invalid:23", "x": 12, "y": 30})
+    c.wait_for(lambda m: m["t"] == "line" and m["text"].startswith("dropped sysDropUrlEvent"), collect=seen)
+    dropped = [m["text"] for m in seen[since:] if m["t"] == "line" and m["text"].startswith("dropped ")]
+    check(dropped == [f"dropped sysDropEvent|{notes}|txt|12|30|main", "dropped sysDropUrlEvent|telnet://game.invalid:23|telnet|12|30|main"],
+          f"the drop raises desktop's events, for the file that exists only: {dropped}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

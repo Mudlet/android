@@ -5,7 +5,7 @@ import socket
 import struct
 import time
 
-PROTOCOL_VERSION = 53
+PROTOCOL_VERSION = 54
 
 
 class Closed(Exception):

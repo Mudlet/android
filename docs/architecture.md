@@ -350,6 +350,17 @@ libmudlet tells no change of it, and asking for it every second would wake the e
 `ReplayPlaybackTest` tries the bar, the button and the copy against the fake engine, and `replay_playback` in the host
 test the engine against Mudlet.
 
+### Files dropped on the game's text
+On a Chromebook or in a desktop window, a file or link dragged from another app onto the main console is taken as
+desktop Mudlet's `TConsole::dropEvent()` takes it (`ConsoleFileDrop.kt`): the console is outlined while the drag is
+over it; each document dropped is copied into the cache under its own name (`DroppedFiles`, each in a folder of its
+own, the copies of the drop before deleted first), as the engine can read no `content:` URI, and `packageDrop` and the
+packages that take a drop know a file by its suffix; then `drop` carries the copies' paths, a link's text, and the
+point in the main window's pixels, and the engine raises `sysDropEvent` (path, suffix, x, y, `main`) for each file and
+`sysDropUrlEvent` for a URL with `THeadlessSession::dropOnMainConsole()`. So a package's file dropped there installs,
+as on the desktop. The drag's grant to read the documents is released once they are copied. `main_console_drop` in
+the host test checks the events' arguments against Mudlet.
+
 ### Log files
 Mudlet writes a profile's logs in its `log` folder, where desktop Mudlet's own definition of a log is a `.html` or
 `.txt` file beside its replays (`.dat`). The profile's editor, and its game's Logging page while the game is open, list

@@ -620,6 +620,13 @@ class ProfileSession internal constructor(
      */
     fun playReplay(path: String): Boolean = settingsAvailable && link?.send(Requests.playReplay(path)) == true
 
+    /**
+     * Files at the whole [paths] and [text] dropped on the main console at [x], [y] in the main window's pixels, as on
+     * desktop Mudlet's, for the profile's `sysDropEvent` and `sysDropUrlEvent`. False, sending nothing, while its profile
+     * has not loaded or the link is down.
+     */
+    fun drop(paths: List<String>, text: String, x: Int, y: Int): Boolean = settingsAvailable && link?.send(Requests.drop(paths, text, x, y)) == true
+
     /** The replay toolbar's pause, stop, and faster or slower buttons; [replay] follows. False, sending nothing, as for [playReplay]. */
     fun setReplayPaused(paused: Boolean): Boolean = settingsAvailable && link?.send(Requests.setReplayPaused(paused)) == true
 

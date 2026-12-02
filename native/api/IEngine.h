@@ -10,6 +10,7 @@
 #include <QRect>
 #include <QSize>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 #include <array>
@@ -205,6 +206,9 @@ public:
     virtual QString setReplayPaused(bool paused) = 0;
     virtual QString stopReplay() = 0;
     virtual QString changeReplaySpeed(bool faster) = 0;
+    // Files and text dropped on the main console at that point in the main window's pixels, as desktop's TConsole takes
+    // a drop: sysDropEvent for each file that exists, sysDropUrlEvent for text that is a URL. Else why not.
+    virtual QString dropOnMainConsole(const QStringList& paths, const QString& text, int x, int y) = 0;
 
     // Loads the map file at that whole path in place of the profile's map, or saves the map to it, as the Mapper tab of
     // Mudlet's preferences does, within the call, with IFrontend::mapFile() saying how it goes and how it ended; at

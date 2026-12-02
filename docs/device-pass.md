@@ -274,6 +274,8 @@ The app should take the mouse as desktop Mudlet does.
 7. If your game's screen layout has buttons or gauges, rest the pointer on one: a hint shows if the game gave it one.
    Right-click one that has a right-click menu on desktop Mudlet: the same menu opens.
 8. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
+9. Drag a package's `.mpackage` or `.xml` file from the Files app onto the game's text: the text is outlined while the
+   file is over it, and on the drop the package installs, as on desktop Mudlet, which the game's text says.
 
 ## Part 17. A window you resize
 

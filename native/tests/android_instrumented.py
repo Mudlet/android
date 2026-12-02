@@ -275,6 +275,10 @@ def run(dev, args):
     install(args.app)
     install(args.app_tests)
     if args.only_package:
+        failures += instrument(dev, "app", APP_TESTS, APP, "BISECT alone", 600, "-e", "class", "org.mudlet.android.ui.tv.TvRemoteTest")
+        failures += instrument(dev, "app", APP_TESTS, APP, "BISECT after keyboard", 600, "-e", "class", "org.mudlet.android.ui.tv.TvKeyboardTest,org.mudlet.android.ui.tv.TvRemoteTest")
+        failures += instrument(dev, "app", APP_TESTS, APP, "BISECT after menu", 600, "-e", "class", "org.mudlet.android.ui.tv.TvLineMenuPseudoLocaleTest,org.mudlet.android.ui.tv.TvRemoteTest")
+        failures += instrument(dev, "app", APP_TESTS, APP, "BISECT after overscan", 600, "-e", "class", "org.mudlet.android.ui.tv.TvOverscanTest,org.mudlet.android.ui.tv.TvRemoteTest")
         failures += instrument(dev, "app", APP_TESTS, APP, f"the app's tests in {args.only_package}", 2400,
                                "-e", "package", args.only_package)
         pull_screenshots(dev)

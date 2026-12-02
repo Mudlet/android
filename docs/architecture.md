@@ -1216,11 +1216,11 @@ installed package (`docs/protocol.md`).
   installed package whose interface is left out now or that the player shows anyway. The switch's packages are kept
   for each profile in the `engine` preferences (`packageUiShown:` before its lowercased name), forgotten with the
   profile. Nothing asks the player.
-- `MudletEngine` calls `THeadlessSession::setMobileLayout(true)` as it starts (patch 0055, Mudlet/Mudlet#13062), so
+- `MudletEngine` calls `THeadlessSession::setMobileLayout(true)` as it starts (Mudlet/Mudlet#13062), so
   scripts read `getConfig("mobileLayout")` as true and the starter UI, which declares that it fits a phone, stays when
   a game's interface that does not is installed.
-  With it, a new profile for a game Mudlet knows to bring its own interface gets the starter UI too (patch 0056,
-  Mudlet/Mudlet#13136).
+  With it, a new profile for a game Mudlet knows to bring its own interface gets the starter UI too
+  (Mudlet/Mudlet#13136).
 - Once a package the player shows anyway made a window or a border, `ScriptWindows.drawn` leaves out the starter UI's
   (`STARTER_UI`, `mudlet-base-ui`) windows and borders, and what they hold, its map too, as the desktop's starter UI
   stands aside for a game's interface.

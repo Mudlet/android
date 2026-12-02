@@ -423,7 +423,7 @@ What `label` carries, from libmudlet's `THeadlessSession::labelContent()`, which
   callback, so a screen reader is told it is a button.
 - `liveRegion` is `polite` or `assertive` once `setLabelLiveRegion()` asked for its changes to be announced, as ARIA's
   `aria-live` does: after what the screen reader is saying, or at once; absent for `off`. The UI takes a value it does
-  not know as `off`. libmudlet has it from `scripts/mudlet-patches/` until Mudlet does.
+  not know as `off`.
 - `value`, `valueMin` and `valueMax` are the label's accessible value once `setLabelAccessibleValue()` gave it one, as
   `Geyser.Gauge:setValue()` gives its gauge's back label the gauge's value: a screen reader reads the label as a
   progress bar at `value`, from `valueMin` to `valueMax`. `valueMin` is less than `valueMax` and `value` between them;

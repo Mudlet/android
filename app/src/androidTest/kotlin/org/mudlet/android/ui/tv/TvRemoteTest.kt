@@ -65,7 +65,12 @@ class TvRemoteTest {
 
     // No notification permission to grant: Android TV grants it at install
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("am force-stop com.google.android.inputmethod.latin")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
+        }
+    }).around(compose)
 
     private lateinit var session: FakeEngine.Session
     private var nextSeq = 1L
@@ -181,7 +186,7 @@ class TvRemoteTest {
     private fun key(code: Int, source: Int) {
         keys
         // A key injected before the window has the input focus, as while it opens, goes nowhere
-        compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } }
+        compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } || compose.onAllNodes(androidx.compose.ui.test.isPopup()).fetchSemanticsNodes().isNotEmpty() }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val now = SystemClock.uptimeMillis()
         for ((action, time) in listOf(KeyEvent.ACTION_DOWN to now, KeyEvent.ACTION_UP to now + 50)) {

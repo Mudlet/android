@@ -1175,7 +1175,7 @@ QString SocketBridge::drop(const QJsonObject& message)
     if (!x || !y) {
         return QStringLiteral("x and y must be whole numbers");
     }
-    return mEngine->dropOnMainConsole(paths, textValue.toString(), *x, *y);
+    return mEngine->dropOnMainConsole(paths, textValue.toString(), *y, *x);
 }
 
 QString SocketBridge::mapPointer(const QJsonObject& message)

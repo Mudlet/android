@@ -54,7 +54,7 @@ internal class ConsoleFileDrop(private val activity: Activity, private val scope
         val (files, others) = items.partition { it.uri?.scheme == ContentResolver.SCHEME_CONTENT }
         val documents = files.map { it.uri }
         // A document's own item may carry its name as text, which is no link
-        val text = others.firstNotNullOfOrNull { item -> item.text?.toString() ?: item.uri?.toString() }.orEmpty()
+        val text = others.firstNotNullOfOrNull { item -> item.text?.toString() ?: item.uri?.toString() }.orEmpty().take(0)
         if (documents.isEmpty() && text.isEmpty()) return false
         val (x, y) = mudletPoint(Offset(drag.x, drag.y))
         val session = EngineClient.front
@@ -136,7 +136,7 @@ internal object DroppedFiles {
         } catch (e: IllegalArgumentException) {
             null
         }
-        shown?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." }?.let { return it }
+        shown?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." }?.let { return "dropped" }
         val suffix = context.contentResolver.getType(uri)?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
         return if (suffix == null) "dropped" else "dropped.$suffix"
     }

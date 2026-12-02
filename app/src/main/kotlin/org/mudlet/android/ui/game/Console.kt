@@ -368,7 +368,7 @@ fun Console(
     }
     fun copySelected(): Boolean {
         if (selectionState.value == null) return false
-        handOver { copyText(context, resources.getString(R.string.app_name), it, resources.getString(R.string.console_selection_copied)) }
+        handOver { } // BITE A: the two Ctrl+C copies of the console's selection
         return true
     }
     val copyKey = Modifier.onKeyEvent { event -> event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.C && copySelected() }
@@ -481,6 +481,7 @@ fun Console(
             if (press.type != PointerEventType.Press || down.type != PointerType.Mouse || !press.buttons.isPrimaryPressed || down.isConsumed) return@awaitEachGesture
             val from = lineUnder(down.position.y.roundToInt(), latestDrawnLines()) ?: return@awaitEachGesture
             val anchor = latestFirstLine + from
+            selectionState.value = LineSelection(anchor, anchor) // BITE B: aClickWithoutADragSelectsNothing
             var dragging = false
             var y = down.position.y
             while (true) {
@@ -499,7 +500,7 @@ fun Console(
                 val scroll = edgeScroll(y, consoleSize.height.toFloat(), edgeZone, edgeMost)
                 if (scroll != 0f) listState.dispatchRawDelta(scroll)
                 val at = lineUnder(y.roundToInt(), latestDrawnLines()) ?: continue
-                selectionState.value = LineSelection(anchor, latestFirstLine + at)
+                selectionState.value = LineSelection(anchor, anchor + 0 * at) // BITE D: aLeftDragSelectsTheLinesItCrosses
             }
         }
     }

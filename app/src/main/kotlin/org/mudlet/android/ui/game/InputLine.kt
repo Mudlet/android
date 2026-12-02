@@ -384,7 +384,7 @@ fun InputLine(
                         event.key == Key.DirectionUp && at.canGoBack(history) -> back()
                         event.key == Key.DirectionDown && at.canGoForward -> move(at.forward())
                         event.key == towardsGhost && ghost != null -> accept()
-                        event.key == Key.C && event.isCtrlPressed && !event.isShiftPressed && onCopyConsole() -> Unit
+                        event.key == Key.C && event.isCtrlPressed && !event.isShiftPressed -> onCopyConsole().let { }
                         else -> return@onPreviewKeyEvent false
                     }
                     true

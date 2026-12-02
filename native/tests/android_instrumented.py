@@ -317,6 +317,13 @@ def main():
             log(f"no screenshot: {e}")
         dev.stop_logcat()
     if failures:
+        try:
+            pat = re.compile(r"TestRunner|InputDispatcher|ViewRootImpl|InputMethod|ImeTracker|Injection|Dropping|LatinIME|leanback|WindowManager.*[Ff]ocus|InputManager")
+            with open(dev.logcat_path, errors="replace") as f:
+                lines = [l.rstrip() for l in f if pat.search(l)]
+            print("=== DIAG logcat ===\n" + "\n".join(lines[-600:]), flush=True)
+        except OSError as e:
+            print(f"no diag: {e}")
         log("\n" + "\n\n".join(f"FAIL {f}" for f in failures))
         if os.environ.get("GITHUB_ACTIONS"):
             text = "\n\n".join(failures)[:4000] + "\n(the instrumentation output and logcat are in the job's artifact)"

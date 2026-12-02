@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,6 +68,7 @@ import org.mudlet.android.ui.game.CloseGameQuestion
 import org.mudlet.android.ui.game.ConnectionState
 import org.mudlet.android.ui.game.closeGame
 import org.mudlet.android.ui.game.live
+import org.mudlet.android.ui.settings.MAX_WIDTH
 
 /**
  * Adds a profile ([name] null) or edits the one named [name], whose name cannot change, as the engine keeps the name a
@@ -257,7 +260,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     MudletScaffold(name ?: stringResource(R.string.profile_new_title), onBack = onClose, snackbarHost = { SnackbarHost(snackbars) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .wrapContentWidth().widthIn(max = MAX_WIDTH).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (fromLink != null) {

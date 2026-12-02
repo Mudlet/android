@@ -1,21 +1,17 @@
 package org.mudlet.android.ui.about
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.about.ReleaseNotes
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.inBackground
+import org.mudlet.android.ui.settings.ReadingList
 
 /**
  * What each stable release up to this build said is new, from docs/release-notes.md, as desktop Mudlet's Help >
@@ -30,7 +26,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
         value = inBackground { ReleaseNotes.parse(readAsset(context, ReleaseNotes.ASSET)) }
     }
     MudletScaffold(stringResource(R.string.changelog_title), onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
+        ReadingList(padding) {
             val shown = releases
             when {
                 shown == null -> item { Paragraph(stringResource(R.string.about_loading)) }

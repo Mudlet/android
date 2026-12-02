@@ -1,10 +1,7 @@
 package org.mudlet.android.ui.about
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItem
@@ -29,6 +26,7 @@ import org.mudlet.android.about.LicenceGroup
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.SectionHeader
+import org.mudlet.android.ui.settings.ReadingList
 
 private val GROUP_TITLES = mapOf(
     LicenceGroup.APP to R.string.about_group_app,
@@ -59,7 +57,7 @@ fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     val open = { url: String -> openLink(uriHandler, context, url) }
     MudletScaffold(stringResource(R.string.about_title), onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
+        ReadingList(padding) {
             item {
                 Heading(stringResource(R.string.app_name), MaterialTheme.typography.headlineSmall)
                 Paragraph(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))

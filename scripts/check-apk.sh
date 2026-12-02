@@ -112,11 +112,12 @@ for apk in "${apks[@]}"; do
   # for the TV launcher, a banner, and no required hardware feature, any of which would keep Play from offering it to TVs
   grep -q 'android:banner(' <<< "$application" || { echo "::error::$apk: <application> has no android:banner for TVs"; exit 1; }
   badging=$("$aapt2" dump badging "$apk")
-  grep -q "^uses-feature-not-required: name='android.software.leanback'" <<< "$badging" \
+  # aapt2 lists the features indented, under "feature-group: label=''"; one a permission implies is listed as required
+  grep -Eq "^ *uses-feature-not-required: name='android.software.leanback'" <<< "$badging" \
     || { echo "::error::$apk does not declare android.software.leanback as not required"; exit 1; }
   grep -q '^leanback-launchable-activity:' <<< "$badging" \
     || { echo "::error::$apk has no activity for the TV launcher (LEANBACK_LAUNCHER)"; exit 1; }
-  required=$(sed -n "s/^uses-feature: name='\([^']*\)'.*/\1/p" <<< "$badging" | paste -sd, -)
+  required=$(sed -En "s/^ *uses-feature(-sdk-23)?: name='([^']*)'.*/\2/p" <<< "$badging" | paste -sd, -)
   [ -z "$required" ] || { echo "::error::$apk requires $required, which keeps Play from offering it to some devices"; exit 1; }
   flag=$(sed -n 's/.*:extractNativeLibs([^)]*)=\([a-z]*\).*/\1/p' <<< "$manifest")
   # each native library and Gradle module with its licence and the licence's text, as the About screen lists them

@@ -30,9 +30,8 @@ const val APP_RELEASES = "$APP_REPOSITORY/releases"
 internal fun UpdateCheck(open: (String) -> Unit) {
     when {
         PtbUpdates.installedByPlay -> {
-            Paragraph(stringResource(R.string.about_updates_play))
-            val app = LocalContext.current.packageName
-            LinkButton(stringResource(R.string.about_updates_open_play)) { open(PLAY_LISTING + app) }
+            Paragraph(stringResource(R.string.about_updates_releases))
+            LinkButton(stringResource(R.string.about_updates_open_releases)) { open(APP_RELEASES) }
         }
 
         PtbUpdates.applies -> {
@@ -41,10 +40,8 @@ internal fun UpdateCheck(open: (String) -> Unit) {
             }
             val answer = PtbUpdates.checkedNow
             val found = when {
-                PtbUpdates.checkingNow -> R.string.about_updates_checking
-                answer == PtbUpdateCheck.Answer.Newest -> R.string.about_updates_newest
-                answer is PtbUpdateCheck.Answer.Newer -> R.string.ptb_notice_text
-                answer == PtbUpdateCheck.Answer.Failed -> R.string.about_updates_failed
+                answer == PtbUpdateCheck.Answer.Newest -> R.string.ptb_notice_text
+                answer is PtbUpdateCheck.Answer.Newer -> R.string.about_updates_newest
                 else -> null
             }
             if (found != null) {
@@ -55,7 +52,7 @@ internal fun UpdateCheck(open: (String) -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (answer is PtbUpdateCheck.Answer.Newer) {
+            if (answer == PtbUpdateCheck.Answer.Newest) {
                 val download = stringResource(R.string.ptb_notice_download_description)
                 TextButton({ open(PtbUpdateCheck.RELEASE_PAGE) }, Modifier.padding(horizontal = 4.dp).semantics { contentDescription = download }) {
                     Text(stringResource(R.string.ptb_notice_download))
@@ -64,8 +61,9 @@ internal fun UpdateCheck(open: (String) -> Unit) {
         }
 
         else -> {
-            Paragraph(stringResource(R.string.about_updates_releases))
-            LinkButton(stringResource(R.string.about_updates_open_releases)) { open(APP_RELEASES) }
+            Paragraph(stringResource(R.string.about_updates_play))
+            val app = LocalContext.current.packageName
+            LinkButton(stringResource(R.string.about_updates_open_play)) { open(PLAY_LISTING + app) }
         }
     }
 }

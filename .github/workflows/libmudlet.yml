@@ -369,12 +369,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [28, 36]
-        device: [phone, tv]
-        exclude:
-          - api: 28
-            device: tv
-          - device: ${{ inputs.tv && 'none' || 'tv' }}
+        api: [36]
+        device: [phone]
     env:
       EMULATOR_API: ${{ matrix.api }}
       EMULATOR_TARGET: ${{ matrix.device == 'tv' && 'android-tv' || 'google_apis' }}

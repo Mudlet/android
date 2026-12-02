@@ -49,6 +49,7 @@ class PtbUpdateCheck(
      * from now.
      */
     fun runNow(fetch: () -> String?): Answer {
+        if (!due()) return Answer.Failed
         val version = ask(fetch) ?: return Answer.Failed
         return if (version > installedVersion) Answer.Newer(version) else Answer.Newest
     }

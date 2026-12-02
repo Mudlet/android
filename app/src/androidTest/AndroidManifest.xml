@@ -13,5 +13,18 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- A keyboard that takes the remote's D-pad keys, which the TV tests make the system's keyboard -->
+        <service
+            android:name="org.mudlet.android.ui.tv.GreedyKeyboard"
+            android:exported="true"
+            android:label="Greedy keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/greedy_keyboard" />
+        </service>
     </application>
 </manifest>

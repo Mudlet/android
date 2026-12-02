@@ -934,6 +934,37 @@
          besides the words of its name and choices, separated by commas. Use the words a player of your language would
          search for. -->
     <string name="settings_caret_key_keywords">caret, keyboard, read the text, arrow keys, screen reader, focus</string>
+    <!-- The heading of the app's own keyboard shortcuts in Android's list of keyboard shortcuts (Meta+/): the keys that
+         work while a game is on the screen -->
+    <string name="shortcuts_game">In a game</string>
+    <!-- In Android's list of keyboard shortcuts, what Alt+E does, as on desktop Mudlet: opens the game's scripts -->
+    <string name="shortcut_scripts">Open the scripts</string>
+    <!-- In Android's list of keyboard shortcuts, what Alt+P does, as on desktop Mudlet: opens the game's settings -->
+    <string name="shortcut_settings">Open the settings</string>
+    <!-- In Android's list of keyboard shortcuts, what Alt+M does, as on desktop Mudlet: shows the map, or puts it away -->
+    <string name="shortcut_map">Show or hide the map</string>
+    <!-- In Android's list of keyboard shortcuts, what Alt+C does, desktop Mudlet's Connect: goes to the list of
+         profiles, to play another game -->
+    <string name="shortcut_profiles">Go to the profiles</string>
+    <!-- In Android's list of keyboard shortcuts, what Alt+W does, as on desktop Mudlet: closes the game on the
+         screen -->
+    <string name="shortcut_close">Close the game</string>
+    <!-- In Android's list of keyboard shortcuts, what Ctrl+R does: opens the commands sent before -->
+    <string name="shortcut_history">Open the command history</string>
+    <!-- In Android's list of keyboard shortcuts, what Ctrl+Tab does with more than one game open -->
+    <string name="shortcut_next_game">Next game</string>
+    <!-- In Android's list of keyboard shortcuts, what Ctrl+Shift+Tab does with more than one game open -->
+    <string name="shortcut_previous_game">Previous game</string>
+    <!-- In Android's list of keyboard shortcuts, what Tab does in the input line: completes the word being typed from
+         the words the game sent -->
+    <string name="shortcut_complete">Complete a word the game sent</string>
+    <!-- In Android's list of keyboard shortcuts, what Up does in the input line: the command sent before the one shown -->
+    <string name="shortcut_earlier_command">Earlier command</string>
+    <!-- In Android's list of keyboard shortcuts, what Down does in the input line: the command sent after the one shown -->
+    <string name="shortcut_later_command">Later command</string>
+    <!-- In Android's list of keyboard shortcuts, what the key chosen in "Switch between input line and main window
+         using" does -->
+    <string name="shortcut_caret">Switch between input line and main window</string>
     <!-- A page of each game's own settings: on the commands the player sends, and how they are sent -->
     <string name="settings_input">Input</string>
     <!-- Under "Input" in the list of settings pages, what that page holds -->

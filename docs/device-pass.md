@@ -197,6 +197,8 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
 3. Type the start of a word the game sent, then Tab: the word is completed.
 4. With two games open (Part 12), Ctrl+Tab switches between them.
 5. The arrow buttons for walking (Part 3) are away while the keyboard is connected, and back once it is not.
+6. Hold the Meta key (the Search or Windows key) and press /: Android's list of keyboard shortcuts shows Mudlet's
+   under "In a game", among them Alt+E, Ctrl+R and Ctrl+Tab. A Chromebook may show its own list instead; note which.
 
 ## Part 11. Look and size
 

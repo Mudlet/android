@@ -49,7 +49,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -704,26 +703,3 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
 
 /** [native] as Qt names it, as the key bindings do. */
 private fun qtKey(native: android.view.KeyEvent): KeyBinding? = HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))
-
-private enum class DesktopShortcut { SCRIPTS, SETTINGS, MAP, CONNECT, DISCONNECT, RECONNECT, CLOSE }
-
-/**
- * Which of the main window's shortcuts desktop Mudlet gives off macOS (`mudlet.cpp`) [event] is, for the screens the
- * app has: Alt+E the scripts, Alt+P the settings, Alt+M the map, Alt+C the games, Alt+D, Alt+R and Alt+W disconnect,
- * reconnect and close the game. As a QShortcut there, it beats a key binding on the same key.
- */
-private fun desktopShortcut(event: KeyEvent): DesktopShortcut? {
-    // The left Alt alone: the right one is AltGr on most layouts, which types
-    val leftAlt = event.nativeKeyEvent.metaState and android.view.KeyEvent.META_ALT_LEFT_ON != 0
-    if (!leftAlt || event.isCtrlPressed || event.isShiftPressed || event.isMetaPressed) return null
-    return when (event.key) {
-        Key.E -> DesktopShortcut.SCRIPTS
-        Key.P -> DesktopShortcut.SETTINGS
-        Key.M -> DesktopShortcut.MAP
-        Key.C -> DesktopShortcut.CONNECT
-        Key.D -> DesktopShortcut.DISCONNECT
-        Key.R -> DesktopShortcut.RECONNECT
-        Key.W -> DesktopShortcut.CLOSE
-        else -> null
-    }
-}

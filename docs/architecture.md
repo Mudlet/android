@@ -1340,15 +1340,6 @@ kept by `ScriptItemsClient`:
   under "In a game" (`gameShortcuts()` in `ui/game/KeyboardShortcuts.kt`): the desktop shortcuts from the same
   `DesktopShortcut` table the game screen reads, Ctrl+F, Ctrl+R, Ctrl+Tab and Ctrl+Shift+Tab, Tab's completion, Up and
   Down's history, and the front game's caret key, listed alone for a key it takes from Tab or Ctrl+Tab.
-- A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history
-  (`HardwareKeys.fromRemote`: a D-pad key from a device whose keyboard is not alphabetic, or from the D-pad source
-  alone; a remote may call itself a keyboard, never an alphabetic one, and keys made up in code come from the virtual
-  keyboard, an alphabetic one). A keyboard's arrows are a keyboard's, as on the desktop. The remote's Up from the input
-  line puts the caret on the last line, as the caret key does; its Up above the first line moves the focus on up, its
-  Down below the last, or Back, goes back to the input line. In the caret, centre or Enter opens a menu of the line's
-  actions (`LineActionsMenu`, those TalkBack offers on it), as a long press or a right click is not there to be made.
-  On a TV the input line's on-screen keyboard comes up on the remote's centre only, not with the focus, as it takes
-  the D-pad while it shows (`showKeyboardOnFocus`).
 
 ### The script editor's designs
 Settings' Experimental section has "Script editor design" (`Settings.scriptEditorDesign`): Current, the script

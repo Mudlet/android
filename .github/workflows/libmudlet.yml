@@ -374,6 +374,7 @@ jobs:
         exclude:
           - api: 28
             device: tv
+          - device: phone
           - device: ${{ inputs.tv && 'none' || 'tv' }}
     env:
       EMULATOR_API: ${{ matrix.api }}

@@ -115,15 +115,17 @@ class MainActivity : ComponentActivity() {
             SideEffect { if (window != "0x0") EngineClient.window = window }
             MudletTheme {
                 val explainEngineStopped = EngineClient.engineStoppedInBackground && !engineStoppedAnswered
-                AppNavigation(
-                    onKillUi = { finish() },
-                    gamesShown = gamesShown,
-                    reportsAsked = reportsAsked,
-                    // The game screen's tour waits for these: each asks something of the player that matters more
-                    tourHeld = explainNotifications || explainEngineStopped,
-                    gameLink = gameLink,
-                    onGameLinkDone = { gameLink = null },
-                )
+                OverscanSafe {
+                    AppNavigation(
+                        onKillUi = { finish() },
+                        gamesShown = gamesShown,
+                        reportsAsked = reportsAsked,
+                        // The game screen's tour waits for these: each asks something of the player that matters more
+                        tourHeld = explainNotifications || explainEngineStopped,
+                        gameLink = gameLink,
+                        onGameLinkDone = { gameLink = null },
+                    )
+                }
                 ScriptFileRequest()
                 OpenedProfileFile()
                 if (gameLinkRefused) {

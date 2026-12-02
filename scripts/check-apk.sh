@@ -2,7 +2,8 @@
 # Checks each debug APK in a directory: that it holds Qt and the engine library, and OpenSSL as Qt's TLS backend
 # loads it, that its libraries are 16 KB aligned (their offsets in the APK and their load segments), that they are
 # stored or compressed as the manifest's extractNativeLibs says, that its launcher icon is an adaptive icon with a
-# monochrome layer, and that it lists the licence of each library and Gradle module it bundles
+# monochrome layer, that Play can offer it to TVs (a banner, the TV launcher's entry, no required feature), and that
+# it lists the licence of each library and Gradle module it bundles
 # (scripts/check-licences.py); then writes each APK's size, its size on the device, and OpenSSL's share, to
 # $GITHUB_STEP_SUMMARY (or stdout); with SIZE_BUDGET, checks each APK's size against that line of
 # scripts/apk-size-budget.txt (scripts/check-apk-size.sh). CI runs it through .github/actions/check-apk.
@@ -107,6 +108,17 @@ for apk in "${apks[@]}"; do
       done
     done <<< "$files"
   done
+  # Offered on TVs (docs/store-listing.md, "Android TV and Google TV"): leanback declared but not required, an activity
+  # for the TV launcher, a banner, and no required hardware feature, any of which would keep Play from offering it to TVs
+  grep -q 'android:banner(' <<< "$application" || { echo "::error::$apk: <application> has no android:banner for TVs"; exit 1; }
+  badging=$("$aapt2" dump badging "$apk")
+  # aapt2 lists the features indented, under "feature-group: label=''"; one a permission implies is listed as required
+  grep -Eq "^ *uses-feature-not-required: name='android.software.leanback'" <<< "$badging" \
+    || { echo "::error::$apk does not declare android.software.leanback as not required"; exit 1; }
+  grep -q '^leanback-launchable-activity:' <<< "$badging" \
+    || { echo "::error::$apk has no activity for the TV launcher (LEANBACK_LAUNCHER)"; exit 1; }
+  required=$(sed -En "s/^ *uses-feature(-sdk-23)?: name='([^']*)'.*/\2/p" <<< "$badging" | paste -sd, -)
+  [ -z "$required" ] || { echo "::error::$apk requires $required, which keeps Play from offering it to some devices"; exit 1; }
   flag=$(sed -n 's/.*:extractNativeLibs([^)]*)=\([a-z]*\).*/\1/p' <<< "$manifest")
   # each native library and Gradle module with its licence and the licence's text, as the About screen lists them
   python3 "$root/scripts/check-licences.py" --apk "$apk_dir/$apk" --abi "$ABI" \

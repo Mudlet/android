@@ -14,8 +14,14 @@ hung process's threads. The screenshots the app's ScreenshotTest takes (API 31 a
 <out>/screenshots. From API 31 it then backs the app up through bmgr's local transport, once as a cloud backup and once
 as a transfer to a new phone, restores it, and has BackupRestoreTest check what came back.
 
+With --only-package it runs only the app's tests in that package, with no NotificationPermissionTest, no backup rounds
+and no engine-service tests. CI's TV emulator runs it with the TV tests' package (org.mudlet.android.ui.tv), which the
+other runs leave out: the other tests assume a phone's touch screen, and NotificationPermissionTest needs the
+permission not yet granted, which Android TV grants at install.
+
 usage: android_instrumented.py --app <app-debug.apk> --app-tests <app-debug-androidTest.apk>
                                --engine-tests <engine-service-debug-androidTest.apk> --out <dir> [--symbols <dir>]
+                               [--only-package <package of the app's tests>]
 """
 import argparse
 import os
@@ -34,6 +40,8 @@ APP_TESTS = APP + ".test"
 ENGINE_TESTS = "org.mudlet.android.engine.test"
 RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 PERMISSION_TEST = "org.mudlet.android.ui.NotificationPermissionTest"
+# The TV emulator's, which assume a TV (--only-package)
+TV_TESTS = "org.mudlet.android.ui.tv"
 BACKUP_TEST = "org.mudlet.android.data.BackupRestoreTest"
 # The local transport's one restore set; its is_encrypted and is_device_transfer parameters are from Android 12 (API 31)
 LOCAL_TRANSPORT = "com.android.localtransport/.LocalTransport"
@@ -266,10 +274,15 @@ def run(dev, args):
     failures = []
     install(args.app)
     install(args.app_tests)
+    if args.only_package:
+        failures += instrument(dev, "app", APP_TESTS, APP, f"the app's tests in {args.only_package}", 2400,
+                               "-e", "package", args.only_package)
+        pull_screenshots(dev)
+        return failures
     failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",
                            480, "-e", "class", PERMISSION_TEST)
     failures += instrument(dev, "app", APP_TESTS, APP, "the app's other tests", 2400,
-                           "-e", "notClass", f"{PERMISSION_TEST},{BACKUP_TEST}")
+                           "-e", "notClass", f"{PERMISSION_TEST},{BACKUP_TEST}", "-e", "notPackage", TV_TESTS)
     pull_screenshots(dev)
     failures += backup_rounds(dev)
     install(args.engine_tests, "-g")
@@ -285,6 +298,7 @@ def main():
     parser.add_argument("--engine-tests", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--symbols", help="directory with the unstripped engine library, for ndk-stack")
+    parser.add_argument("--only-package", help="run only the app's tests in this package")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     global LOG

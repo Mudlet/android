@@ -60,6 +60,13 @@ everything, which costs far more runner time.
 Each `emulator (API 28)` and `emulator (API 36)` job uploads `emulator-tests-api<level>`, both runners' `--out`
 (`device-tests`), listed below; the job summary gives the steps.
 
+`emulator (API 36, TV)` boots the `android-tv` image (the only x86_64 TV image) with the `tv_1080p` profile, when the
+app's own code, its TV tests or the emulator scripts change, and nightly (`tv` in `ci.yml`'s "changes"). It runs the
+smoke test, then only the TV tests (`ui/tv` in the app's androidTest), through `android_instrumented.py
+--only-package org.mudlet.android.ui.tv`; the phone jobs leave that package out. It uploads
+`emulator-tests-api36-tv`. Locally: an `Android TV (1080p)` AVD from an `android-tv` x86_64 image, and the same
+`--only-package`. The TV tests inject a remote's keys with `Instrumentation.sendKeySync`, `InputDevice.SOURCE_DPAD`.
+
 ## What the runners leave in `--out`
 
 - `smoke.log`, `instrumented.log`: each step, and the failures with their stacks.

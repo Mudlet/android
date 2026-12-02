@@ -1884,7 +1884,8 @@ device shows, below the UI's debug hook:
   that ends within half a touch target of the area that clips it, so an empty text field scrolled to just above an
   item's page counted as an edit box with no label.
 
-CI runs both on API 28, the app's minSdk, and on API 36.
+CI runs both on API 28, the app's minSdk, and on API 36. A third boot, on an Android TV image (API 36), runs the
+smoke test and the TV tests (`ui/tv`: the TV margins, `TvOverscanTest`), which the other two leave out.
 
 **Gaps:**
 - Game text that no line feed or GA has ended shows as in Mudlet's desktop GUI. While the game

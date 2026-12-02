@@ -3,10 +3,7 @@ package org.mudlet.android.ui.report
 import android.content.Context
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +33,7 @@ import org.mudlet.android.ui.about.Paragraph
 import org.mudlet.android.ui.about.openLink
 import org.mudlet.android.ui.copyText
 import org.mudlet.android.ui.inBackground
+import org.mudlet.android.ui.settings.ReadingList
 import org.mudlet.android.ui.shareText
 
 /**
@@ -55,7 +53,7 @@ fun ReportProblemScreen(onBack: () -> Unit) {
     val enabled = ready != null
     val lines = remember(ready) { ready?.text?.lines() }
     MudletScaffold(stringResource(R.string.report_title), onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
+        ReadingList(padding) {
             item { Paragraph(stringResource(R.string.report_intro)) }
             item {
                 FlowRow(Modifier.padding(horizontal = 12.dp)) {

@@ -95,7 +95,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
             "touchMode=${decor.isInTouchMode} decorHasFocus=${decor.hasFocus()} focused=${focused?.javaClass?.simpleName} focusedDescendantFocusability=${(focused as? android.view.ViewGroup)?.descendantFocusability} focusableInTouchMode=${focused?.isFocusableInTouchMode}"
         }
         val touch = shell("dumpsys window").lines().filter { it.contains("TouchMode", ignoreCase = true) }.take(4).joinToString(" | ") { it.trim() }
-        return "DIAG[$locale notTouch=$gate run=$run] $view wmTouch=<$touch> windowFocus=$windowFocus ime=$ime delivered=$delivered win=<$win> im=<$im>"
+        return "DIAG[$locale notTouch=$gate run=$run] keys=${org.mudlet.android.ui.diag.DiagKeys.log.takeLast(40)} $view wmTouch=<$touch> windowFocus=$windowFocus ime=$ime delivered=$delivered win=<$win> im=<$im>"
     }
 
     private fun shell(command: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
@@ -103,15 +103,24 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
 
     @Test
     fun eachItemFits() {
+        org.mudlet.android.ui.diag.DiagKeys.log.clear()
         compose.runOnUiThread {
             val window = compose.activity.window
             val original = window.callback
             window.callback = object : android.view.Window.Callback by original {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                     delivered += "${event.keyCode}/${event.action}"
+                    org.mudlet.android.ui.diag.DiagKeys.add("callback:${event.keyCode}/${event.action}")
                     return original.dispatchKeyEvent(event)
                 }
             }
+            val tree = window.decorView.viewTreeObserver
+            tree.addOnTouchModeChangeListener { org.mudlet.android.ui.diag.DiagKeys.add("touchMode:$it") }
+            tree.addOnGlobalFocusChangeListener { old, new -> org.mudlet.android.ui.diag.DiagKeys.add("viewFocus:${old?.javaClass?.simpleName}->${new?.javaClass?.simpleName}") }
+            tree.addOnWindowFocusChangeListener { org.mudlet.android.ui.diag.DiagKeys.add("windowFocus:$it") }
+        }
+        compose.runOnUiThread {
+            org.mudlet.android.ui.diag.DiagKeys.add("start touch=${compose.activity.window.decorView.isInTouchMode}")
         }
         compose.onNode(input).requestFocus()
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(input and isFocused()).fetchSemanticsNodes().isNotEmpty() }
@@ -176,7 +185,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         private const val SLACK_PX = 1f
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}-notTouch{1}-{2}")
-        fun locales() = listOf(arrayOf<Any>("en-XA", false, 1), arrayOf<Any>("ar-XB", false, 1), arrayOf<Any>("ar-XB", false, 2), arrayOf<Any>("ar-XB", true, 3), arrayOf<Any>("ar-XB", false, 4), arrayOf<Any>("en-XA", false, 5), arrayOf<Any>("ar-XB", true, 6), arrayOf<Any>("ar-XB", false, 7), arrayOf<Any>("ar-XB", false, 8))
+        @Parameterized.Parameters(name = "{0}-n{1}-{2}")
+        fun locales() = listOf(arrayOf<Any>("en-XA", false, 1), arrayOf<Any>("ar-XB", false, 2), arrayOf<Any>("en-XA", false, 3), arrayOf<Any>("ar-XB", false, 4), arrayOf<Any>("en-XA", false, 5), arrayOf<Any>("ar-XB", false, 6), arrayOf<Any>("en-XA", false, 7), arrayOf<Any>("ar-XB", false, 8), arrayOf<Any>("en-XA", false, 9), arrayOf<Any>("ar-XB", false, 10), arrayOf<Any>("en-XA", false, 11), arrayOf<Any>("ar-XB", false, 12), arrayOf<Any>("en-XA", false, 13), arrayOf<Any>("ar-XB", false, 14))
     }
 }

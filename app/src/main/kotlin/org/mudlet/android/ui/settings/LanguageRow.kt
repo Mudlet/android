@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import org.mudlet.android.BuildConfig
 import org.mudlet.android.R
 import org.mudlet.android.engine.AppLanguage
+import org.mudlet.android.ui.overscanInsets
 
 /** The languages the settings offer: the English's and each translation's, in the order of their names. */
 internal val appLanguageChoices: List<AppLanguageChoice> by lazy {
@@ -83,6 +85,7 @@ internal fun LanguageRow(entry: SettingEntry.Language) {
     val choices = listOf(null) + listOfNotNull(chosen?.takeIf { it !in appLanguageChoices }) + appLanguageChoices
     AlertDialog(
         onDismissRequest = { picking = false },
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         confirmButton = {},
         dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.settings_choice_cancel)) } },
         title = { Text(stringResource(entry.label)) },

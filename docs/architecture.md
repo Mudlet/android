@@ -1921,7 +1921,8 @@ device shows, below the UI's debug hook:
   item's page counted as an edit box with no label.
 
 CI runs both on API 28, the app's minSdk, and on API 36. A third boot, on an Android TV image (API 36), runs the
-smoke test and the TV tests (`ui/tv`: the TV margins, `TvOverscanTest`), which the other two leave out.
+smoke test and the TV tests (`ui/tv`: the TV margins, `TvOverscanTest` for the screens and `TvSheetOverscanTest` for
+the sheets and dialogs, each a window of its own), which the other two leave out.
 
 **Gaps:**
 - Game text that no line feed or GA has ended shows as in Mudlet's desktop GUI. While the game

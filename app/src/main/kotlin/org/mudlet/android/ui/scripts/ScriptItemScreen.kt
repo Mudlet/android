@@ -83,6 +83,7 @@ import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
 import org.mudlet.android.ui.SectionHeader
 import org.mudlet.android.ui.settings.MAX_WIDTH
+import org.mudlet.android.ui.sheetInsets
 
 /** The item page's fields, for tests to scroll. */
 const val SCRIPT_ITEM_TAG = "scriptItem"
@@ -492,6 +493,7 @@ internal fun TitledSheet(title: String, close: String, onDismiss: () -> Unit, co
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // No handle: its touch target is narrower than 48 dp, and the close button and Back do what it offers
         dragHandle = null,
+        contentWindowInsets = { sheetInsets() },
     ) {
         // Never as tall as the screen, which would leave the scrim, which closes the sheet at a tap, a strip under 48 dp:
         // the status bar counted twice, as the sheet may pad its content by it too

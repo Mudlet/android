@@ -352,6 +352,7 @@ private fun ProfileItem(profile: Profile, index: Int, count: Int, selected: Bool
 }
 
 /** An open game, its name, connection state and badges, which a tap brings to the front; then its close button. */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 private fun OpenGameItem(game: ProfileSession, index: Int, count: Int, onShow: () -> Unit, onClose: () -> Unit) {
     val state = ConnectionState.of(game)
@@ -372,10 +373,6 @@ private fun OpenGameItem(game: ProfileSession, index: Int, count: Int, onShow: (
                     Text(stateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 GameBadges(game.unread, game.attention)
-            }
-            // As ProfileItem's Edit, 48 dp laid out
-            IconButton(onClose, Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.game_close, game.name))
             }
         }
     }

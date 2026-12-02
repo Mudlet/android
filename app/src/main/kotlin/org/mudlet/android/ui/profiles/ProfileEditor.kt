@@ -419,7 +419,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                     if (session != null) {
                         Text(stringResource(R.string.profile_open_close_first, name), style = MaterialTheme.typography.bodyMedium)
                         OutlinedButton(
-                            { if (ConnectionState.of(session).live) closing = session.name else closeTheGame(session.name) },
+                            { if (!ConnectionState.of(session).live) closing = session.name else closeTheGame(session.name) },
                             enabled = !waiting,
                         ) { Text(stringResource(R.string.profile_close_game)) }
                     }

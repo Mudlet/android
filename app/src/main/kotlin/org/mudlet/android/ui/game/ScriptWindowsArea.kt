@@ -1,7 +1,10 @@
 package org.mudlet.android.ui.game
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -61,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
@@ -68,6 +72,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -243,6 +249,9 @@ private fun WindowsArea(
     val headerHeight = with(density) { HEADER_HEIGHT.toPx() }
     val switcherHeight = with(density) { SWITCHER_HEIGHT.toPx() }
     var selected by rememberSaveable(stateSaver = WindowKeySaver) { mutableStateOf<WindowKey?>(null) }
+    val activity = LocalActivity.current
+    val dropScope = rememberCoroutineScope()
+    val drop = remember(activity, dropScope) { activity?.let { ConsoleFileDrop(it, dropScope) } }
 
     BoxWithConstraints(modifier.background(CONSOLE_BACKGROUND).clipToBounds()) {
         val w = constraints.maxWidth.toFloat()
@@ -292,7 +301,14 @@ private fun WindowsArea(
         // desktop paints its main frame; not under the docks, which are outside that frame there, nor the switcher's
         // row, which is the app's own and stays black
         Box(Modifier.placeAt(layout.main, density).background(windowColour(windows.mainArea?.borderColor ?: -1, CONSOLE_BACKGROUND)))
-        val console = Modifier.placeAt(layout.console, density)
+        val inMain = Offset(layout.console.x - layout.main.x, layout.console.y - layout.main.y)
+        val dropOnConsole = drop?.let { target ->
+            Modifier
+                .onGloballyPositioned { target.place = ConsoleFileDrop.Place(it.positionInRoot(), inMain, layout.scale) }
+                .dragAndDropTarget(target::accepts, target)
+                .then(if (target.over) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
+        } ?: Modifier
+        val console = Modifier.placeAt(layout.console, density).then(dropOnConsole)
         content(if (layout.consoleCovered) console.clearAndSetSemantics {} else console.coveredBy(layout.console), layout.mapperDrawn)
         // What else is drawn over the game area, which a map in its corner stops short of
         fun drawnBesides(map: PlacedWindow?) = layout.windows.filter { it !== map && it.scrollBox == null }.map { it.rect } + layout.dockHeaders.map { it.rect } + layout.frameTabs.map { it.rect }

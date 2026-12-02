@@ -12,8 +12,10 @@
 #include <QIcon>
 #include <QImage>
 #include <QImageReader>
+#include <QMimeData>
 #include <QPainter>
 #include <QPixmap>
+#include <QPoint>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -2484,6 +2486,26 @@ QString MudletProfile::playReplay(const QString& path)
     }
     // A name alone is one in the log folder, as for a script's loadReplay()
     return mSession->playReplay(QDir(replayFolder()).absoluteFilePath(path)) ? QString() : mSession->errorString();
+}
+
+QString MudletProfile::dropOnMainConsole(const QStringList& paths, const QString& text, int x, int y)
+{
+    if (!loaded()) {
+        return QStringLiteral("no profile running");
+    }
+    QList<QUrl> urls;
+    for (const QString& path : paths) {
+        urls << QUrl::fromLocalFile(path);
+    }
+    QMimeData data;
+    // Even an empty list gives the data a uri-list, which a drop of nothing would then pass for
+    if (!urls.isEmpty()) {
+        data.setUrls(urls);
+    }
+    if (!text.isEmpty()) {
+        data.setText(text);
+    }
+    return mSession->dropOnMainConsole(data, QPoint(x, y)) ? QString() : mSession->errorString();
 }
 
 QString MudletProfile::setReplayPaused(bool paused)

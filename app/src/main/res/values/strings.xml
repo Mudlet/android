@@ -2459,6 +2459,9 @@
     <string name="game_play_replay">Play a replay</string>
     <!-- Shown when the chosen replay file could not be read to play it -->
     <string name="game_play_replay_failed">The chosen file could not be read</string>
+    <!-- Shown when a file dragged from another app onto the game's text could not be read, so the game's scripts were not
+         told of the drop -->
+    <string name="game_drop_failed">The dropped file could not be read</string>
     <!-- Shown when the engine did not play the chosen replay file; %1$s is Mudlet's reason, as "A replay is playing
          already" -->
     <string name="game_play_replay_refused">Not played: %1$s</string>

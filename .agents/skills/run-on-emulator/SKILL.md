@@ -66,6 +66,8 @@ smoke test, then only the TV tests (`ui/tv` in the app's androidTest), through `
 --only-package org.mudlet.android.ui.tv`; the phone jobs leave that package out. It uploads
 `emulator-tests-api36-tv`. Locally: an `Android TV (1080p)` AVD from an `android-tv` x86_64 image, and the same
 `--only-package`. The TV tests inject a remote's keys with `Instrumentation.sendKeySync`, `InputDevice.SOURCE_DPAD`.
+Those that send keys first stop Gboard (`RestartedKeyboard`): once a test's text field has brought it up, it can take
+the remote's keys before the app's window sees them, in later runs on the same emulator too.
 
 ## What the runners leave in `--out`
 

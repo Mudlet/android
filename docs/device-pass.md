@@ -200,6 +200,9 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
 5. The arrow buttons for walking (Part 3) are away while the keyboard is connected, and back once it is not.
 6. Hold the Meta key (the Search or Windows key) and press /: Android's list of keyboard shortcuts shows Mudlet's
    under "In a game", among them Alt+E, Ctrl+R and Ctrl+Tab. A Chromebook may show its own list instead; note which.
+7. In a game, type a command but do not send it, and press Escape: you stay in the game and the command is selected.
+   Back (the button or the gesture) still leaves the game. Open the map with its button: Escape closes it.
+8. In the Settings and in a profile's editor, Escape goes back, as Back does.
 
 ## Part 11. Look and size
 

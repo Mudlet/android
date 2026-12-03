@@ -1,0 +1,201 @@
+package org.mudlet.android.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.text.TextRange
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.mudlet.android.R
+import org.mudlet.android.protocol.Profile
+import org.mudlet.android.ui.game.GAME_TITLE_TAG
+
+/**
+ * Esc and Tab from a hardware keyboard, sent through the window as a keyboard sends them. Esc goes back as Back does
+ * (docs/architecture.md, "Hardware keyboard"): from the editor and Settings to the profiles, and on the game screen
+ * it closes the map in front first, but never leaves the game: there it does what desktop's command line does, the
+ * line taking the focus with its text selected whole, or, on the masked field, emptying it and then closing it. Back
+ * itself still leaves the game. The game's title tells TalkBack when Tab gives it the focus.
+ */
+@RunWith(AndroidJUnit4::class)
+class EscapeKeyTest {
+    private val fake = FakeEngineRule()
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake)
+        .around(if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS) else RuleChain.emptyRuleChain())
+        .around(compose)
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private lateinit var session: FakeEngine.Session
+
+    private val password = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+    private val input = hasSetTextAction() and !password
+    private val title = hasTestTag(GAME_TITLE_TAG)
+    private lateinit var profiles: SemanticsMatcher
+
+    @Before
+    fun listTheGame() {
+        compose.enableAccessibilityChecksOfWhatShows()
+        profiles = hasText(string(R.string.profiles_title))
+        session = fake.engine.nextSession()
+        // EngineClient lives as long as the process, so an earlier test's lines would still be there
+        session.clear()
+        session.synced(0)
+        session.profiles(listOf(GAME), session.receive("listProfiles"))
+        compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
+    }
+
+    @Test
+    fun escOnTheGameSelectsTheLineAndBackStillLeaves() {
+        openTheGame()
+        compose.onNode(input).performTextInput("north")
+        // Off the line by the keyboard: a button takes no focus asked for in touch mode
+        key(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        compose.onNode(input).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(input and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(input).assertIsFocused().assert(editableText("north"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 5)))
+        shows(title)
+        compose.onRoot().tryPerformAccessibilityChecks()
+
+        key(KeyEvent.KEYCODE_ESCAPE)
+        shows(title)
+        assertTrue("Esc left the game", compose.onAllNodes(profiles).fetchSemanticsNodes().isEmpty())
+        // The system's Back as the app gets it, which a soft keyboard on the screen would take first as a key
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(profiles).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun escClosesTheMapInFrontBeforeItReachesTheLine() {
+        openTheGame()
+        compose.onNode(input).performTextInput("north")
+        val map = hasContentDescription(string(R.string.app_map_show)) and isToggleable()
+        activate(map)
+        shows(map and isOn())
+
+        key(KeyEvent.KEYCODE_ESCAPE)
+        shows(map and isOff())
+        shows(title)
+        // The line's Esc would have selected it whole
+        compose.onNode(input).assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(5)))
+    }
+
+    @Test
+    fun escEmptiesTheMaskedFieldAndThenClosesIt() {
+        openTheGame()
+        session.hiddenInput(true)
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(password).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(password).performTextInput("hunter2")
+
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.onNode(password).assert(editableText(""))
+        compose.onRoot().tryPerformAccessibilityChecks()
+        key(KeyEvent.KEYCODE_ESCAPE)
+        session.receive("dismissHidden")
+        shows(title)
+    }
+
+    @Test
+    fun escGoesBackFromTheEditorAndSettings() {
+        activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
+        shows(hasText(string(R.string.profile_host)))
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.profile_host))).fetchSemanticsNodes().isEmpty() }
+        shows(profiles)
+
+        activate(hasContentDescription(string(R.string.settings_title)))
+        shows(hasText(string(R.string.settings_title)))
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.settings_title))).fetchSemanticsNodes().isEmpty() }
+        shows(profiles)
+    }
+
+    @Test
+    fun theTitleTellsWhenTabGivesItTheFocus() {
+        openTheGame()
+        // The first Tab, with nothing focused, goes to the first in the bar; a button takes no focus asked for in
+        // touch mode, which the keyboard's first key ends
+        key(KeyEvent.KEYCODE_TAB)
+        compose.onNode(hasContentDescription(string(R.string.navigate_back)) and hasClickAction()).assertIsFocused()
+        key(KeyEvent.KEYCODE_TAB)
+        compose.onNode(title).assertIsFocused()
+        compose.onRoot().tryPerformAccessibilityChecks()
+        key(KeyEvent.KEYCODE_TAB)
+        compose.onNode(title).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+    }
+
+    private fun openTheGame() {
+        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        session.profiles(listOf(GAME), session.receive("openProfile"))
+        shows(title)
+    }
+
+    // Through the window, as a keyboard's key comes, not to a Compose node: Esc is taken before the views
+    private fun key(code: Int, meta: Int = 0) {
+        val down = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+            instrumentation.sendKeySync(event)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun shows(matcher: SemanticsMatcher) = compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    // As plain text: the field's EditableText can carry spans, so comparing AnnotatedStrings fails on equal text
+    private fun editableText(text: String) = SemanticsMatcher("EditableText = '$text'") {
+        it.config.getOrNull(SemanticsProperties.EditableText)?.text == text
+    }
+
+    private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+
+    private fun activate(label: SemanticsMatcher) {
+        shows(label and hasClickAction())
+        compose.onNode(label and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    private companion object {
+        val GAME = Profile("Escape", "127.0.0.1", 4000, false, "", false)
+
+        const val WAIT_MS = 10_000L
+
+        // Below the per-test timeout native/tests/android_instrumented.py gives the runner, so this one reports first
+        const val TIMEOUT_MS = 240_000L
+    }
+}

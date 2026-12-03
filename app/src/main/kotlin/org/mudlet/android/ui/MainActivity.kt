@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
 import android.widget.Toast
@@ -14,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +26,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -115,16 +119,19 @@ class MainActivity : ComponentActivity() {
             SideEffect { if (window != "0x0") EngineClient.window = window }
             MudletTheme {
                 val explainEngineStopped = EngineClient.engineStoppedInBackground && !engineStoppedAnswered
-                OverscanSafe {
-                    AppNavigation(
-                        onKillUi = { finish() },
-                        gamesShown = gamesShown,
-                        reportsAsked = reportsAsked,
-                        // The game screen's tour waits for these: each asks something of the player that matters more
-                        tourHeld = explainNotifications || explainEngineStopped,
-                        gameLink = gameLink,
-                        onGameLinkDone = { gameLink = null },
-                    )
+                // Ahead of the screens' own keys and of Compose's own use of Esc for the focus
+                Box(Modifier.onPreviewKeyEvent { escape(it.nativeKeyEvent) }, propagateMinConstraints = true) {
+                    OverscanSafe {
+                        AppNavigation(
+                            onKillUi = { finish() },
+                            gamesShown = gamesShown,
+                            reportsAsked = reportsAsked,
+                            // The game screen's tour waits for these: each asks something of the player that matters more
+                            tourHeld = explainNotifications || explainEngineStopped,
+                            gameLink = gameLink,
+                            onGameLinkDone = { gameLink = null },
+                        )
+                    }
                 }
                 ScriptFileRequest()
                 OpenedProfileFile()
@@ -180,6 +187,19 @@ class MainActivity : ComponentActivity() {
         showProfileOf(intent)
         takeOpened(intent)
     }
+
+    // Android goes Back on an Esc nothing took only where the keyboard's layout says so. A dialog or a menu is a window
+    // of its own, which takes its own Esc
+    private fun escape(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_ESCAPE || !event.hasNoModifiers()) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) EscapeKey.press(onBackPressedDispatcher)
+        return true
+    }
+
+    // An Esc while nothing in Compose has the focus, which the screens' handler then never sees
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = escape(event) || super.onKeyUp(keyCode, event)
 
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>?, menu: Menu?, deviceId: Int) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)

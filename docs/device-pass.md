@@ -244,7 +244,9 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
 
 On a tablet, an unfolded foldable, or a Chromebook:
 
-1. Turn it sideways: on "Profiles", Edit opens the game's editor beside the list, and Back closes it.
+1. Turn it sideways: on "Profiles", Edit opens the game's editor beside the list, and Back closes it. Open it again,
+   change the host, and fold the foldable (or turn the tablet upright): the editor fills the screen with your change in
+   it; unfold (or turn it back), and it is beside the list again, the change still there.
 2. On a Chromebook, resize the app's window: the game's text fits the new width.
 3. If your game has its own screen layout with chat windows or gauges (many do), they show where the game put them,
    beside the text, without turning anything on. On a foldable, folded, they go and the text has the screen (unless

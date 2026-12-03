@@ -9,12 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,8 +33,10 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -51,7 +58,9 @@ import org.mudlet.android.ui.theme.MudletTheme
 
 /**
  * On an expanded screen, a profile's editor opens beside the profile list, and Back closes it there, a back gesture
- * that is let go of keeping it open; when the screen narrows, the open editor becomes a screen of its own. A script
+ * that is let go of keeping it open; when the screen narrows, the open editor becomes a screen of its own, and back
+ * beside the list when it widens, what was typed in it kept, though an editor closed opens afresh; a list keeps how far
+ * it is scrolled through both. A script
  * item opens beside the script library the same way, and another opened in its place leaves its change a draft. A
  * settings page beside the hub leaves it to the hub to say that a change waits for the next connection. The phone
  * the tests run on is made expanded by laying the app out at a smaller density, so these do not run the accessibility
@@ -76,20 +85,7 @@ class ListDetailTest {
         val metrics = compose.activity.resources.displayMetrics
         // Wide enough to be expanded, from 840 dp, with room to spare
         scale = minOf(1f, metrics.widthPixels / metrics.density / EXPANDED_DP)
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
-                    // Narrowed as a window resized is: by its width, not its density. The outer Box loosens the
-                    // window's exact width, which a width of its own would otherwise be held to
-                    Box(Modifier.fillMaxSize()) {
-                        Box(if (narrow) Modifier.fillMaxHeight().width(COMPACT_DP.dp) else Modifier.fillMaxSize()) {
-                            MudletTheme { AppNavigation(onKillUi = {}) }
-                        }
-                    }
-                }
-            }
-        }
+        show { AppNavigation(onKillUi = {}) }
         session = fake.engine.nextSession()
         session.profiles(PROFILES, session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == PROFILES }
@@ -132,6 +128,58 @@ class ListDetailTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         displayed(hasText(string(R.string.profiles_title)))
         compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).assertDoesNotExist()
+    }
+
+    @Test
+    fun whatIsTypedInTheEditorStaysAsTheScreenNarrowsAndWidensAgain() {
+        activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
+        editorShown()
+        compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).performTextReplacement(TYPED_HOST)
+
+        compose.runOnUiThread { narrow = true }
+        waitFor("the editor on a screen of its own, with Back", hasContentDescription(string(R.string.navigate_back)))
+        displayed(hasSetTextAction() and hasText(TYPED_HOST))
+
+        compose.runOnUiThread { narrow = false }
+        editorShown()
+        displayed(hasSetTextAction() and hasText(TYPED_HOST))
+    }
+
+    @Test
+    fun theListKeepsHowFarItIsScrolledAsTheScreenNarrowsAndWidens() {
+        show {
+            ListDetail<String>(
+                null,
+                onCloseDetail = {},
+                onNarrowed = {},
+                list = { LazyColumn(Modifier.testTag(LONG_LIST)) { items(ROWS) { Text("Row $it") } } },
+                detailContent = {},
+                empty = {},
+            )
+        }
+        waitFor("the list", hasTestTag(LONG_LIST))
+        // Far enough that the row is gone from a list scrolled back to its top, however tall the screen laid out at this density
+        compose.onNode(hasTestTag(LONG_LIST)).performScrollToIndex(SCROLLED_TO)
+        displayed(hasText("Row $SCROLLED_TO"))
+
+        compose.runOnUiThread { narrow = true }
+        displayed(hasText("Row $SCROLLED_TO"))
+        compose.runOnUiThread { narrow = false }
+        displayed(hasText("Row $SCROLLED_TO"))
+    }
+
+    @Test
+    fun anEditorClosedOpensAfresh() {
+        activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
+        editorShown()
+        compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).performTextReplacement(TYPED_HOST)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        displayed(hasText(string(R.string.profiles_pick)))
+        activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
+        editorShown()
+        displayed(hasSetTextAction() and hasText(GAME.host))
+        compose.onNode(hasText(TYPED_HOST)).assertDoesNotExist()
     }
 
     @Test
@@ -212,6 +260,21 @@ class ListDetailTest {
     private fun scriptNode(id: Int, name: String): JSONObject = JSONObject().put("id", id).put("parent", 0).put("name", name).put("folder", false)
         .put("enabled", true).put("active", true).put("package", "").put("error", "")
 
+    private fun show(content: @Composable () -> Unit) = compose.runOnUiThread {
+        compose.activity.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+                // Narrowed as a window resized is: by its width, not its density. The outer Box loosens the
+                // window's exact width, which a width of its own would otherwise be held to
+                Box(Modifier.fillMaxSize()) {
+                    Box(if (narrow) Modifier.fillMaxHeight().width(COMPACT_DP.dp) else Modifier.fillMaxSize()) {
+                        MudletTheme { content() }
+                    }
+                }
+            }
+        }
+    }
+
     /** The editor of [GAME], beside the list, with a Close button at its top in place of Back. */
     private fun editorShown() {
         displayed(hasSetTextAction() and hasText(string(R.string.profile_host)))
@@ -246,6 +309,10 @@ class ListDetailTest {
         val GAME = Profile("Game", "127.0.0.1", 4000, false, "", false)
         val OTHER = Profile("Other", "127.0.0.2", 4000, false, "", false)
         val PROFILES = listOf(GAME, OTHER)
+        const val TYPED_HOST = "typed.example.org"
+        const val LONG_LIST = "long list"
+        const val ROWS = 1000
+        const val SCROLLED_TO = 500
         const val EXPANDED_DP = 960f
         const val COMPACT_DP = 400
         const val WAIT_MS = 10_000L

@@ -478,7 +478,10 @@ scales; text sizes are in sp, so the system font size scales them.
 - On an expanded screen (840 dp wide and more, Material's window size classes, measured from the space the app has), a
   profile's editor, a settings page and a component's licence open beside their list (`ListDetail`), the list's item tinted; Back,
   predictive too, closes them there, and the detail's top bar has Close in place of Back. Narrower, they are screens of
-  their own, and one open beside the list moves to its own screen when the window narrows (a foldable folding, say).
+  their own, and one open beside the list fills the screen in its place when the window narrows (a foldable folding,
+  say), Back closing it, and goes back beside the list when it widens; the detail and the list are movable content, so
+  what was typed in the one and how far the other is scrolled move with them, and a `SaveableStateHolder` keyed by the
+  detail forgets the detail's once it is closed or another takes its place.
 - Material 3 Expressive's own components (`MaterialExpressiveTheme`, the shape morphs, button groups, the flexible top
   bars, `LoadingIndicator`) are experimental in the material3 the Compose BOM brings, so the app has none of them, only
   Expressive's springs and segmented lists, built with stable components.

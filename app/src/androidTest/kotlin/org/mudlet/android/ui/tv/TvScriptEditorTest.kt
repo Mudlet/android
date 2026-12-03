@@ -20,6 +20,7 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
@@ -72,6 +73,7 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     private val across by lazy { if (compose.activity.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT }
 
     private val keyLog = java.util.Collections.synchronizedList(mutableListOf<String>())
+    private val samples = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     @Before
     fun openTheLibrary() {
@@ -85,6 +87,29 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
                     return r
                 }
             }
+        }
+        compose.runOnUiThread {
+            var last = ""
+            val root = compose.activity.window.decorView
+            fun focusedText(n: SemanticsNode): String? {
+                fun words(m: SemanticsNode): String = listOfNotNull(m.config.getOrNull(SemanticsProperties.Text)?.joinToString(), m.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()).joinToString("/") + m.children.joinToString("") { words(it) }
+                if (n.config.getOrNull(SemanticsProperties.Focused) == true) return words(n).take(40) + "@" + n.boundsInRoot.top.toInt()
+                for (c in n.children) focusedText(c)?.let { return it }
+                return null
+            }
+            fun composeView(v: View): androidx.compose.ui.node.RootForTest? = (v as? androidx.compose.ui.node.RootForTest) ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { composeView(g.getChildAt(it)) } }
+            val cv = composeView(root)
+            val callback = object : android.view.Choreographer.FrameCallback {
+                override fun doFrame(frameTimeNanos: Long) {
+                    val f = cv?.semanticsOwner?.unmergedRootSemanticsNode?.let { focusedText(it) } ?: "none"
+                    val v = compose.activity.currentFocus?.javaClass?.simpleName ?: "none"
+                    val now = "c=$f v=$v fr=${runCatching { t.session.received.size }.getOrDefault(-1)} k=${keyLog.size}"
+                    if (now != last) samples.add("${SystemClock.uptimeMillis()} $now")
+                    last = now
+                    if (samples.size < 2_000) android.view.Choreographer.getInstance().postFrameCallback(this)
+                }
+            }
+            android.view.Choreographer.getInstance().postFrameCallback(callback)
         }
         assertTrue("not a TV: the TV tests are for CI's Android TV emulator", compose.activity.resources.configuration.television)
         // The emulator has a hardware keyboard, with which Android shows no on-screen one unless told to; a TV has none
@@ -108,30 +133,6 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     fun theRemoteOpensAnItemEditsItsLuaSavesItAndGoesBack() = traced {
         walkTo("Greet in the library", t.row("Greet"), DOWN)
         t.assertTextFits(locale, "$design, the library, by the remote")
-        val samples = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val sampleUntil = SystemClock.uptimeMillis() + 3_000
-        compose.runOnUiThread {
-            var last = ""
-            val root = compose.activity.window.decorView
-            fun focusedText(n: SemanticsNode): String? {
-                if (n.config.getOrNull(SemanticsProperties.Focused) == true) return (n.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "?") + "@" + n.boundsInRoot.top.toInt()
-                for (c in n.children) focusedText(c)?.let { return it }
-                return null
-            }
-            fun composeView(v: View): androidx.compose.ui.node.RootForTest? = (v as? androidx.compose.ui.node.RootForTest) ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { composeView(g.getChildAt(it)) } }
-            val cv = composeView(root)
-            val callback = object : android.view.Choreographer.FrameCallback {
-                override fun doFrame(frameTimeNanos: Long) {
-                    val f = cv?.semanticsOwner?.unmergedRootSemanticsNode?.let { focusedText(it) } ?: "none"
-                    val v = compose.activity.currentFocus?.javaClass?.simpleName ?: "none"
-                    val now = "c=$f v=$v fr=${t.session.received.size}:${t.session.received.lastOrNull()?.optString("t")} k=${keyLog.size}"
-                    if (now != last) samples.add("${SystemClock.uptimeMillis()} $now")
-                    last = now
-                    if (SystemClock.uptimeMillis() < sampleUntil) android.view.Choreographer.getInstance().postFrameCallback(this)
-                }
-            }
-            android.view.Choreographer.getInstance().postFrameCallback(callback)
-        }
         val before = keyLog.size
         val pressedAt = SystemClock.uptimeMillis()
         press(CENTRE)
@@ -140,13 +141,10 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         } catch (e: Throwable) {
             val unfolded = compose.onAllNodes(hasContentDescription(t.string(R.string.onepage_fold, "Greet"))).fetchSemanticsNodes().size
             val got = t.session.received.takeLast(12).joinToString { it.optString("t") + (if (it.has("item")) ":" + it.opt("item") else "") }
-            throw AssertionError("PROBE open: samples:\n${samples.joinToString("\n")}\n pressed at $pressedAt now=${SystemClock.uptimeMillis()} focus=${focus()} unfolded=$unfolded keys=${keyLog.drop(before)} received=[$got]", e)
+            val tree = runCatching { compose.onNode(t.library).printToString(maxDepth = 40) }.getOrElse { "tree: $it" }
+            throw AssertionError("PROBE open: samples:\n${samples.takeLast(40).joinToString("\n")}\n tree:\n$tree\n pressed at $pressedAt now=${SystemClock.uptimeMillis()} focus=${focus()} unfolded=$unfolded keys=${keyLog.drop(before)} received=[$got]", e)
         }
         assertEquals(3, opened.getInt("item"))
-        if (design == ScriptEditorDesign.ONE_PAGE) {
-            SystemClock.sleep(3_000)
-            throw AssertionError("PROBE ok, pressed at $pressedAt; samples:\n${samples.joinToString("\n")}")
-        }
 
         if (design == ScriptEditorDesign.RECIPES) {
             val then = hasText(t.string(R.string.recipes_then)) and hasClickAction() and hasAnyAncestor(t.page)

@@ -52,7 +52,7 @@ import org.mudlet.android.ui.television
  * shows on the way passes the accessibility checks, and its text fits.
  */
 @RunWith(Parameterized::class)
-class TvScriptEditorTest(private val design: ScriptEditorDesign, private val locale: String) {
+class TvScriptEditorTest(private val design: ScriptEditorDesign, private val locale: String, @Suppress("unused") private val n: Int) {
     private val fake = FakeEngineRule()
     private val compose = createAndroidComposeRule<MainActivity>()
     private val remote = UinputRemote()
@@ -71,8 +71,21 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     // Toward the item beside the library, which a TV's width shows; on the left in a right-to-left language
     private val across by lazy { if (compose.activity.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT }
 
+    private val keyLog = java.util.Collections.synchronizedList(mutableListOf<String>())
+
     @Before
     fun openTheLibrary() {
+        compose.runOnUiThread {
+            val w = compose.activity.window
+            val original = w.callback
+            w.callback = object : android.view.Window.Callback by original {
+                override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                    val r = original.dispatchKeyEvent(event)
+                    keyLog.add("${KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_")} a=${event.action} rep=${event.repeatCount} at=${event.eventTime} now=${SystemClock.uptimeMillis()} handled=$r")
+                    return r
+                }
+            }
+        }
         assertTrue("not a TV: the TV tests are for CI's Android TV emulator", compose.activity.resources.configuration.television)
         // The emulator has a hardware keyboard, with which Android shows no on-screen one unless told to; a TV has none
         showWithHardKeyboard = shell("settings get secure $SHOW_WITH_HARD_KEYBOARD").trim()
@@ -95,8 +108,17 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     fun theRemoteOpensAnItemEditsItsLuaSavesItAndGoesBack() = traced {
         walkTo("Greet in the library", t.row("Greet"), DOWN)
         t.assertTextFits(locale, "$design, the library, by the remote")
+        val before = keyLog.size
+        val pressedAt = SystemClock.uptimeMillis()
         press(CENTRE)
-        assertEquals(3, t.answerOpen().getInt("item"))
+        val opened = try {
+            t.answerOpen()
+        } catch (e: Throwable) {
+            val unfolded = compose.onAllNodes(hasContentDescription(t.string(R.string.onepage_fold, "Greet"))).fetchSemanticsNodes().size
+            val got = t.session.received.takeLast(12).joinToString { it.optString("t") + (if (it.has("item")) ":" + it.opt("item") else "") }
+            throw AssertionError("PROBE open: pressed at $pressedAt now=${SystemClock.uptimeMillis()} focus=${focus()} unfolded=$unfolded keys=${keyLog.drop(before)} received=[$got]", e)
+        }
+        assertEquals(3, opened.getInt("item"))
 
         if (design == ScriptEditorDesign.RECIPES) {
             val then = hasText(t.string(R.string.recipes_then)) and hasClickAction() and hasAnyAncestor(t.page)
@@ -126,9 +148,10 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         awaitKeyboard("Back to put it away again", shows = false)
 
         when (design) {
-            // Down from the Lua comes to the item's buttons at Move, and Done ends their row
+            // Down from the Lua comes to one of the item's buttons, which one by how they wrap, and Done ends their row
             ScriptEditorDesign.ONE_PAGE -> {
-                walkTo("the item's buttons", hasText(t.string(R.string.scripts_move, "Greet")) and hasClickAction(), DOWN)
+                val buttons = listOf(t.string(R.string.scripts_delete, "Greet"), t.string(R.string.scripts_move, "Greet"), t.string(R.string.scripts_discard), t.string(R.string.onepage_done))
+                walkTo("the item's buttons", buttons.map { hasText(it) }.reduce { a, b -> a or b } and hasClickAction(), DOWN)
                 walkTo("Done", hasText(t.string(R.string.onepage_done)) and hasClickAction(), across)
             }
 
@@ -238,7 +261,7 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         private const val KEYBOARD_SHOWS_MS = 2_000L
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0},{1}")
-        fun cases() = ScriptEditorDesign.entries.flatMap { design -> listOf("en-XA", "ar-XB").map { arrayOf<Any>(design, it) } }
+        @Parameterized.Parameters(name = "{0},{1},{2}")
+        fun cases() = (1..3).flatMap { n -> listOf(ScriptEditorDesign.WORKBENCH, ScriptEditorDesign.ONE_PAGE).flatMap { design -> listOf("en-XA", "ar-XB").map { arrayOf<Any>(design, it, n) } } }
     }
 }

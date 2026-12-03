@@ -28,6 +28,7 @@ import org.mudlet.android.protocol.BarPlace
 import org.mudlet.android.protocol.KeyModifier
 import org.mudlet.android.protocol.ScriptItemDetails
 import org.mudlet.android.ui.SectionHeader
+import org.mudlet.android.ui.keyboardOnCentre
 
 // Two of a timer's four fields fit side by side on the narrowest phone
 private const val TIME_FIELDS_IN_A_ROW = 2
@@ -208,21 +209,24 @@ internal fun ButtonPushDown(button: ScriptItemDetails.Button, onChange: (ScriptI
 /** The style sheet of a button, a menu or a toolbar. */
 @Composable
 internal fun ButtonCss(button: ScriptItemDetails.Button, onChange: (ScriptItemDetails.Button) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         button.css,
         { onChange(button.copy(css = it)) },
-        fieldWidth.padding(top = 8.dp),
+        fieldWidth.padding(top = 8.dp).then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_button_css)) },
         supportingText = { Text(stringResource(R.string.scripts_button_css_hint)) },
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         minLines = CSS_LINES,
+        readOnly = tv.readOnly,
     )
 }
 
 /** What an item sends to the game as it is. */
 @Composable
 internal fun CommandField(@StringRes label: Int, command: String, onCommand: (String) -> Unit) {
-    OutlinedTextField(command, onCommand, fieldWidth.padding(top = 8.dp), label = { Text(stringResource(label)) }, singleLine = true)
+    val tv = keyboardOnCentre()
+    OutlinedTextField(command, onCommand, fieldWidth.padding(top = 8.dp).then(tv.modifier), label = { Text(stringResource(label)) }, singleLine = true, readOnly = tv.readOnly)
 }
 
 @Composable

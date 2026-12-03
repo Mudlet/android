@@ -16,10 +16,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.rule.GrantPermissionRule
 import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowMetricsCalculator
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import org.junit.After
@@ -48,9 +50,9 @@ import androidx.window.testing.layout.FoldingFeature as testFold
 class TabletopTest : TabletopTestBase(null) {
     @Test
     fun halfOpenAsALaptopTheTextIsAboveTheFoldAndTheInputLineAndThePadBelowIt() {
-        val fold = fold(FoldingFeature.State.HALF_OPENED, FoldingFeature.Orientation.HORIZONTAL)
-        assertTextAboveAndInputBelow(fold)
-        assertReadAsOnAFlatScreen()
+        val flat = readOrder()
+        assertTextAboveAndInputBelow(laptopFold())
+        assertReadAs(flat)
     }
 
     @Test
@@ -72,10 +74,10 @@ class TabletopTest : TabletopTestBase(null) {
 class TabletopPseudoLocaleTest(locale: String) : TabletopTestBase(locale) {
     @Test
     fun halfOpenAsALaptopTheTextIsAboveTheFoldAndTheInputLineAndThePadBelowIt() {
-        val fold = fold(FoldingFeature.State.HALF_OPENED, FoldingFeature.Orientation.HORIZONTAL)
-        assertTextAboveAndInputBelow(fold)
+        val flat = readOrder()
+        assertTextAboveAndInputBelow(laptopFold())
         compose.onRoot().tryPerformAccessibilityChecks()
-        assertReadAsOnAFlatScreen()
+        assertReadAs(flat)
     }
 
     companion object {
@@ -140,6 +142,18 @@ abstract class TabletopTestBase(locale: String?) {
         return fold.bounds.let { Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
     }
 
+    /**
+     * Half open as a laptop is, across the window's middle, or a key's height above the input line where that is
+     * higher: on CI's small emulators en-XA's longer label makes the input line too tall for it and the pad to fit below
+     * the middle, and the screen is then laid out as with no fold.
+     */
+    protected fun laptopFold(): Rect {
+        val roomUnder = with(compose.density) { 48.dp.toPx() }
+        val middle = compose.runOnUiThread { WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(compose.activity).bounds.height() / 2 }
+        val center = minOf(middle, (bounds(input).top - roomUnder).toInt())
+        return fold(FoldingFeature.State.HALF_OPENED, FoldingFeature.Orientation.HORIZONTAL, center)
+    }
+
     protected fun assertTextAboveAndInputBelow(fold: Rect) {
         // Measured once laid out, so the split can come a frame or two after the fold
         runCatching { compose.waitUntil(WAIT_MS) { bounds(console).bottom <= fold.top + ROUNDING } }
@@ -159,22 +173,38 @@ abstract class TabletopTestBase(locale: String?) {
         assertEquals("the input line, with the fold $fold", line, bounds(input))
     }
 
-    protected fun assertReadAsOnAFlatScreen() {
-        fun key(@StringRes name: Int) = string(name) to (hasContentDescription(string(name)) and hasClickAction())
+    /** Of what [reads] lists, the names in the order TalkBack reads them now: before a fold, as on a flat screen. */
+    protected fun readOrder(): List<String> {
         val reading = TalkBackReading(compose)
-        reading.assertInOrder(
-            listOf(
-                "the console" to hasText(CONSOLE_LINE),
-                "the input line" to input,
-                "its History button" to (hasContentDescription(string(R.string.history_open)) and hasClickAction()),
-                "its Send button" to (hasContentDescription(string(R.string.input_send)) and hasClickAction()),
-                key(R.string.movement_pad_hide),
-                key(R.string.settings_movement_pad_design),
-                key(R.string.movement_north),
-                key(R.string.movement_south),
-            ),
-        )
+        val places = reads().map { (name, matcher) ->
+            val target = compose.onNode(matcher).fetchSemanticsNode().id
+            // As TalkBackReading.assertInOrder places it: its own node, or for one TalkBack does not stop at, a related one
+            name to reading.order.indexOfFirst { it == target || target in reading.nodes.getValue(it).ancestorIds() || it in reading.nodes.getValue(target).ancestorIds() }
+        }
+        assertTrue("each is read: $places; TalkBack reads ${reading.read}", places.all { it.second >= 0 })
+        return places.sortedBy { it.second }.map { it.first }
+    }
+
+    /** What [reads] lists is read in the order of [flat], each in its own place, and every control is read. */
+    protected fun assertReadAs(flat: List<String>) {
+        val matchers = reads().toMap()
+        val reading = TalkBackReading(compose)
+        reading.assertInOrder(flat.map { it to matchers.getValue(it) })
         reading.assertEveryControlRead()
+    }
+
+    private fun reads(): List<Pair<String, SemanticsMatcher>> {
+        fun key(@StringRes name: Int) = string(name) to (hasContentDescription(string(name)) and hasClickAction())
+        return listOf(
+            "the console" to hasText(CONSOLE_LINE),
+            "the input line" to input,
+            "its History button" to (hasContentDescription(string(R.string.history_open)) and hasClickAction()),
+            "its Send button" to (hasContentDescription(string(R.string.input_send)) and hasClickAction()),
+            key(R.string.movement_pad_hide),
+            key(R.string.settings_movement_pad_design),
+            key(R.string.movement_north),
+            key(R.string.movement_south),
+        )
     }
 
     protected fun bounds(matcher: SemanticsMatcher) = compose.onNode(matcher).fetchSemanticsNode().boundsInWindow

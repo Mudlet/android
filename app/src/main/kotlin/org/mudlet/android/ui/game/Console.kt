@@ -52,10 +52,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -73,6 +75,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +90,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -314,13 +319,20 @@ fun Console(
             caretMoving = false
         }
     }
-    val caretKeys = Modifier.onKeyEvent { event ->
-        if (!caret) return@onKeyEvent false
-        if (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter) {
+    val menuKey = { event: KeyEvent ->
+        (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter).also {
             // On the key's release: the menu opened on its press would take the release as a choice
-            if (event.type == KeyEventType.KeyUp) lineMenu = true
-            return@onKeyEvent true
+            if (it && event.type == KeyEventType.KeyUp) lineMenu = true
         }
+    }
+    val view = LocalView.current
+    val caretKeys = Modifier.onPreInterceptKeyBeforeSoftKeyboard { event ->
+        // Ahead of a hidden keyboard, which sees each key before the window: Gboard, just started, can take both
+        // halves of a press without a word
+        caret && ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) != true && menuKey(event)
+    }.onKeyEvent { event ->
+        if (!caret) return@onKeyEvent false
+        if (menuKey(event)) return@onKeyEvent true
         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
         val page = (listState.layoutInfo.visibleItemsInfo.size - 1).coerceAtLeast(1)
         val to = when {

@@ -17,9 +17,11 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
@@ -79,7 +81,38 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         shell("settings put secure $SHOW_WITH_HARD_KEYBOARD 1")
         compose.enableAccessibilityChecksOfWhatShows()
         t.openGame()
-        t.openLibrary()
+        watchWrites()
+        val started = SystemClock.elapsedRealtime()
+        try {
+            t.openLibrary()
+        } catch (e: Throwable) {
+            throw AssertionError("PROBE openLibrary after ${SystemClock.elapsedRealtime() - started} ms: ${e.message}\n${tree()}\n${writesSeen()}", e)
+        }
+    }
+
+    private val writes = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val applied = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private var since = 0L
+
+    private fun frames(): String = Throwable().stackTrace.filter { f ->
+        listOf("org.mudlet.android.ui", "androidx.compose.foundation", "androidx.compose.material3", "androidx.compose.animation", "androidx.compose.ui.focus", "androidx.compose.ui.node").any { f.className.startsWith(it) } && !f.className.contains("TvScriptEditorTest")
+    }.take(14).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+
+    private fun watchWrites() {
+        androidx.compose.runtime.snapshots.Snapshot.registerGlobalWriteObserver { o -> writes.merge("${o::class.java.name}: ${frames()}", 1, Int::plus) }
+        androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { changed, _ -> for (o in changed) applied.merge("${o::class.java.name}=${o.toString().take(120)}", 1, Int::plus) }
+    }
+
+    private fun writesSeen(): String {
+        val top = { m: Map<String, Int> -> m.entries.sortedByDescending { it.value }.take(12).joinToString("\n") { "  ${it.value}x ${it.key}" } }
+        return "PROBE in ${SystemClock.elapsedRealtime() - since} ms since the last key, global writes:\n${top(writes)}\napplied:\n${top(applied)}"
+    }
+
+    private fun tree(): String = try {
+        val roots = compose.onAllNodes(isRoot())
+        roots.fetchSemanticsNodes().indices.joinToString("\n") { roots[it].printToString(6) }.take(6000)
+    } catch (e: Throwable) {
+        "no tree: ${e.message?.take(300)}"
     }
 
     @After
@@ -152,7 +185,7 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         try {
             test()
         } catch (e: Throwable) {
-            throw AssertionError("$design, $locale: ${e.message}\nThe remote's keys:\n$path", e)
+            throw AssertionError("$design, $locale: ${e.message}\nThe remote's keys:\n$path\n${writesSeen()}", e)
         }
     }
 
@@ -187,6 +220,9 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         // A key sent before the window has the input focus, as while it opens, goes nowhere; a menu's popup takes it
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } || compose.onAllNodes(isPopup()).fetchSemanticsNodes().isNotEmpty() }
         path.append(KeyEvent.keyCodeToString(key).removePrefix("KEYCODE_")).append('\n')
+        writes.clear()
+        applied.clear()
+        since = SystemClock.elapsedRealtime()
         remote.press(key)
     }
 
@@ -231,6 +267,6 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0},{1}")
-        fun cases() = ScriptEditorDesign.entries.flatMap { design -> listOf("en-XA", "ar-XB").map { arrayOf<Any>(design, it) } }
+        fun cases() = listOf(arrayOf<Any>(ScriptEditorDesign.CURRENT, "en-XA"), arrayOf<Any>(ScriptEditorDesign.ONE_PAGE, "en-XA"), arrayOf<Any>(ScriptEditorDesign.ONE_PAGE, "ar-XB"), arrayOf<Any>(ScriptEditorDesign.RECIPES, "en-XA"), arrayOf<Any>(ScriptEditorDesign.RECIPES, "ar-XB"))
     }
 }

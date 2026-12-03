@@ -108,6 +108,17 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     fun theRemoteOpensAnItemEditsItsLuaSavesItAndGoesBack() = traced {
         walkTo("Greet in the library", t.row("Greet"), DOWN)
         t.assertTextFits(locale, "$design, the library, by the remote")
+        val samples = StringBuilder()
+        var last = ""
+        val sampleUntil = SystemClock.uptimeMillis() + 3_000
+        while (SystemClock.uptimeMillis() < sampleUntil) {
+            var view = ""
+            compose.runOnUiThread { view = compose.activity.currentFocus?.let { "${it.javaClass.simpleName}@${System.identityHashCode(it)}" } ?: "none" }
+            val now = "focus=${runCatching { focus() }.getOrElse { "?" }} view=$view frames=${t.session.received.size}:${t.session.received.lastOrNull()?.optString("t")}"
+            if (now != last) samples.append("  ${SystemClock.uptimeMillis()} $now\n")
+            last = now
+            SystemClock.sleep(50)
+        }
         val before = keyLog.size
         val pressedAt = SystemClock.uptimeMillis()
         press(CENTRE)
@@ -116,9 +127,10 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         } catch (e: Throwable) {
             val unfolded = compose.onAllNodes(hasContentDescription(t.string(R.string.onepage_fold, "Greet"))).fetchSemanticsNodes().size
             val got = t.session.received.takeLast(12).joinToString { it.optString("t") + (if (it.has("item")) ":" + it.opt("item") else "") }
-            throw AssertionError("PROBE open: pressed at $pressedAt now=${SystemClock.uptimeMillis()} focus=${focus()} unfolded=$unfolded keys=${keyLog.drop(before)} received=[$got]", e)
+            throw AssertionError("PROBE open: samples:\n$samples pressed at $pressedAt now=${SystemClock.uptimeMillis()} focus=${focus()} unfolded=$unfolded keys=${keyLog.drop(before)} received=[$got]", e)
         }
         assertEquals(3, opened.getInt("item"))
+        path.append("PROBE samples ok:\n$samples")
 
         if (design == ScriptEditorDesign.RECIPES) {
             val then = hasText(t.string(R.string.recipes_then)) and hasClickAction() and hasAnyAncestor(t.page)

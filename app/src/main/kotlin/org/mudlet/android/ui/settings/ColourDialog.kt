@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.overscanInsets
 import kotlin.math.roundToInt
 
@@ -131,6 +132,7 @@ internal fun ColourDialog(title: String, initial: Int, mudlets: Int, preview: Co
                 Heading(stringResource(R.string.settings_colour_custom))
                 SaturationBrightness(hsb, ::takeHsb)
                 HueBar(hsb) { takeHsb(hsb.copy(hue = it)) }
+                val tv = keyboardOnCentre()
                 OutlinedTextField(
                     typed,
                     { text ->
@@ -140,12 +142,13 @@ internal fun ColourDialog(title: String, initial: Int, mudlets: Int, preview: Co
                             hsb = Hsb.of(it, hsb)
                         }
                     },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().then(tv.modifier),
                     label = { Text(stringResource(R.string.settings_colour_name)) },
                     isError = Settings.parseColourName(typed) == null,
                     supportingText = { Text(stringResource(R.string.settings_colour_name_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    readOnly = tv.readOnly,
                 )
                 FineTune(fineTuning, { fineTuning = !fineTuning }) {
                     CHANNELS.forEach { (name, shift) ->

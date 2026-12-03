@@ -1394,6 +1394,10 @@ kept by `ScriptItemsClient`:
   its centre and Enter, before the IME stage (`onPreInterceptKeyBeforeSoftKeyboard`) while the keyboard is hidden: a
   hidden keyboard still sees each key before the window, and Gboard, just started, can sit on a key-down for half a
   second and report it handled, which left the line the key-up alone, or take both halves of the caret's centre.
+  The text fields of the script editor, the profiles, the settings and the packages bring theirs up on the remote's
+  centre, TalkBack's click or a pointer's tap (`keyboardOnCentre()` in `Television.kt`): each is read-only until then,
+  as a field that takes a value ignores `showKeyboardOnFocus`, and read-only again once the keyboard has gone, so the
+  D-pad goes on through the fields.
 
 ### The script editor's designs
 Settings' Experimental section has "Script editor design" (`Settings.scriptEditorDesign`): Current, the script

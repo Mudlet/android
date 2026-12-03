@@ -41,6 +41,7 @@ import kotlinx.coroutines.withContext
 import org.mudlet.android.R
 import org.mudlet.android.data.ProfileArchive
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.keyboardOnCentre
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -157,10 +158,11 @@ private fun ImportDialog(archived: String, folders: List<String>, key: Any, deta
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.profile_import_text))
                 details?.let { Text(it) }
+                val tv = keyboardOnCentre()
                 OutlinedTextField(
                     name,
                     { name = it },
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp).then(tv.modifier),
                     label = { Text(stringResource(R.string.profile_name)) },
                     singleLine = true,
                     isError = taken != null || !usable,
@@ -169,6 +171,7 @@ private fun ImportDialog(archived: String, folders: List<String>, key: Any, deta
                         !usable -> ({ Text(stringResource(R.string.profile_import_name_rules)) })
                         else -> null
                     },
+                    readOnly = tv.readOnly,
                 )
             }
         },

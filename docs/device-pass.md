@@ -319,8 +319,10 @@ On an Android TV or Google TV, with the remote alone (no keyboard), from where y
 5. From the input line, with the TV's keyboard put away (Back), Up goes to the game's last line, Up again to the line
    before, and Down past the last line back to the input line. On a line, the centre button opens a menu with "Copy line"; Back closes it.
 6. Reach the game's menu, the settings and the scripts with the remote, and come back with Back.
-7. Leave the game running, go to the TV's home screen for ten minutes, and come back: the game is still connected.
-8. Open the TV's notifications, if it has any (on Google TV, in the settings panel): write down whether "Keeping
+7. Edit a game's profile, and search the settings: the arrows go through the text fields with no keyboard coming up,
+   the centre button on one brings the TV's keyboard up, and Back puts it away.
+8. Leave the game running, go to the TV's home screen for ten minutes, and come back: the game is still connected.
+9. Open the TV's notifications, if it has any (on Google TV, in the settings panel): write down whether "Keeping
    <your game> connected" is there. Many TVs show no notifications at all, and the game stays connected either way.
 
 ## Sending your report

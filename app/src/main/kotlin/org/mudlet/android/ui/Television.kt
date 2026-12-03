@@ -2,6 +2,9 @@ package org.mudlet.android.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +32,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -41,9 +46,9 @@ val Configuration.television: Boolean get() = uiMode and Configuration.UI_MODE_T
 class KeyboardOnCentre(val modifier: Modifier, val readOnly: Boolean)
 
 /**
- * On a TV a text field brings the keyboard up on the remote's centre, or TalkBack's click, not as the focus comes to
- * it: the keyboard covers much of the screen and takes the remote's D-pad while it shows, so each field the D-pad
- * passed through would hold it there until Back. Elsewhere it changes nothing.
+ * On a TV a text field brings the keyboard up on the remote's centre, TalkBack's click or a pointer's tap, not as the
+ * focus comes to it: the keyboard covers much of the screen and takes the remote's D-pad while it shows, so each field
+ * the D-pad passed through would hold it there until Back. Elsewhere it changes nothing.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +74,12 @@ fun keyboardOnCentre(): KeyboardOnCentre {
         if (!focused) asked = false
     }.onPreviewKeyEvent {
         (!asked && it.key == Key.DirectionCenter && it.type == KeyEventType.KeyDown).also { centre -> if (centre) asked = true }
+    }.pointerInput(Unit) {
+        // Seen before the field's own tap, which does not bring a readOnly field's keyboard up, and left to it
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (waitForUpOrCancellation(PointerEventPass.Initial) != null) asked = true
+        }
     }.semantics {
         // The field's own click does not bring a readOnly field's keyboard up
         onClick {

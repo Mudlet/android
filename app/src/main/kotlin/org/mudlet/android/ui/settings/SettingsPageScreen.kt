@@ -75,6 +75,7 @@ import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.certificateSwitches
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.profiles.ProfileLogs
 import kotlin.math.roundToInt
 
@@ -292,10 +293,11 @@ private fun TypedRow(entry: SettingEntry.Typed, owner: SettingsOwner) {
     }
     DisposableEffect(Unit) { onDispose { done() } }
     val supporting = refusal ?: entry.hint
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         draft,
         { draft = it },
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).onFocusChanged { if (!it.isFocused) done() },
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).onFocusChanged { if (!it.isFocused) done() }.then(tv.modifier),
         label = { Text(stringResource(entry.label)) },
         placeholder = entry.placeholder?.let { { Text(stringResource(it)) } },
         suffix = entry.suffix?.let { suffix -> { Text(suffix(owner)) } },
@@ -304,6 +306,7 @@ private fun TypedRow(entry: SettingEntry.Typed, owner: SettingsOwner) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        readOnly = tv.readOnly,
     )
 }
 

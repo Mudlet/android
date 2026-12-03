@@ -117,10 +117,13 @@ private class Placed {
  * focus, goes in at the cursor as it would have there, the line taking the focus, and then calls [onTypedShown].
  * Ctrl+C first calls [onCopyConsole], which copies the console's selection if there is one, ahead of the line's own, as
  * desktop's command line does. A TV remote's up and down move the focus instead of stepping through the history
- * ([fromRemote]); its up goes to [onRemoteUp] first, which takes it by returning true.
+ * ([fromRemote]); its up goes to [onRemoteUp] first, which takes it by returning true. [escape], a hardware keyboard's
+ * Esc, does what Esc does in desktop's command line: the line takes the focus with its text selected whole, and the up
+ * button starts from the newest command again; then it calls [onEscaped].
  *
  * While [hiddenInput] holds, a masked password field takes the line's place and sends with [onSendHidden]; its close
- * button calls [onDismissHidden]. What is typed there is not saved across a rotation, to keep it out of saved state.
+ * button calls [onDismissHidden], as Esc does on the field once it is empty, Esc on a field holding text emptying it
+ * first, as on the desktop. What is typed there is not saved across a rotation, to keep it out of saved state.
  *
  * Each change of the line or its cursor goes to [onInputChanged], which answers with [suggestions]. When the answer is
  * for the line as it is and its best suggestion only extends it, the rest shows greyed after the cursor (ghost text).
@@ -166,6 +169,8 @@ fun InputLine(
     onHistory: (() -> Unit)? = null,
     onCopyConsole: () -> Boolean = { false },
     onRemoteUp: () -> Boolean = { false },
+    escape: Boolean = false,
+    onEscaped: () -> Unit = {},
 ) {
     // State-based fields: what the keyboard edits is this state itself, so a clear holds against an edit the
     // keyboard sends before the next frame, which a value and onValueChange field would apply to the old text
@@ -347,6 +352,23 @@ fun InputLine(
         if (!takeFocus) return@LaunchedEffect
         if (!hiddenInput) focus.requestFocus()
         onFocusTaken()
+    }
+    // TCommandLine's and TPasswordEntry's Esc
+    LaunchedEffect(escape) {
+        if (!escape) return@LaunchedEffect
+        if (hiddenInput) {
+            hiddenFocus.requestFocus()
+            if (secret.text.isNotEmpty()) {
+                secret.clearText()
+            } else if (!onDismissHidden()) {
+                notice = Notice.NOT_SENT
+            }
+        } else {
+            focus.requestFocus()
+            at = HistoryPosition()
+            text.edit { selection = TextRange(0, length) }
+        }
+        onEscaped()
     }
 
     val supportingText: (@Composable () -> Unit)? = notice?.let {

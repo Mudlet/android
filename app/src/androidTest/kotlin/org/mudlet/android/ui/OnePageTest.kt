@@ -2,6 +2,7 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -61,6 +62,7 @@ class OnePageTest {
         t.waitFor(t.name and hasText("Greet") and hasAnyAncestor(t.library))
         t.waitFor(t.editor and hasText("echo(\"hi\")") and hasAnyAncestor(t.library))
         compose.onNode(t.name).performTextReplacement("Wave")
+        draftNamed("Wave")
 
         // Done folds it, which applies it, with Undo offered
         t.activate(hasText(t.string(R.string.onepage_done)))
@@ -115,6 +117,7 @@ class OnePageTest {
         assertEquals(9, t.answerOpen().getInt("item"))
         t.waitFor(t.name and hasText(newTrigger))
         compose.onNode(t.name).performTextReplacement("Wave")
+        draftNamed("Wave")
         t.activate(hasContentDescription(t.string(R.string.navigate_back)))
         t.waitFor(hasTestTag(GAME_TITLE_TAG))
         val left = t.received("editScriptItem")
@@ -122,5 +125,15 @@ class OnePageTest {
         val delete = t.received("deleteScriptItem")
         assertEquals(listOf("trigger", 3), listOf(delete.getString("kind"), delete.getInt("item")))
         t.session.assertNoRequest("editScriptItem", 1_000)
+    }
+
+    // Done and leaving apply the item unfolded only if it is a draft: one the field did not take fails here, saying so
+    private fun draftNamed(name: String) {
+        try {
+            t.waitFor(t.name and hasText(name))
+            t.waitFor(hasText(t.string(R.string.scripts_draft)) and hasAnyAncestor(t.library))
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("the item unfolded is not a draft named '$name'", e)
+        }
     }
 }

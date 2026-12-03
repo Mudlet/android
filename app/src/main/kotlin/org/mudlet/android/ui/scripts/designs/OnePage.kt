@@ -507,7 +507,7 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
                 ItemNotOpen(page, Modifier.padding(8.dp))
             } else {
                 NotRunningBanner(page.error, fieldWidth.padding(top = 8.dp))
-                NameField(item, onChange = scripts::edit)
+                NameField(item) { scripts.edit(it.copy(node = it.node.copy(name = item.node.name))) }
                 KindFields(item, page.listed, scripts::edit, triggerOptions = false)
                 scripts.luaProblem(key)?.let { found ->
                     Box(fieldWidth.padding(top = 16.dp)) {

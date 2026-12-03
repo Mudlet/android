@@ -144,6 +144,23 @@ class PtbUpdateCheckTest {
     }
 
     @Test
+    fun askedNowItAsksWithinTheDayAndWhileTurnedOff_andSaysWhetherThisIsTheNewest() {
+        check.runIfDue(answering(release(INSTALLED)))
+        wanted = false
+        assertEquals("this build", PtbUpdateCheck.Answer.Newest, check.runNow(answering(release(INSTALLED))))
+        assertEquals("an older one", PtbUpdateCheck.Answer.Newest, check.runNow(answering(release(INSTALLED - 1))))
+        assertEquals("a newer one", PtbUpdateCheck.Answer.Newer(INSTALLED + 1), check.runNow(answering(release(INSTALLED + 1))))
+        assertEquals("asked each time, within the day and turned off", 4, asked)
+        assertEquals("what it found is offered as the daily check's is", INSTALLED + 1, check.offered)
+        assertEquals("no answer", PtbUpdateCheck.Answer.Failed, check.runNow(answering(null)))
+        assertEquals("an odd answer", PtbUpdateCheck.Answer.Failed, check.runNow(answering("<html>rate limited</html>")))
+        wanted = true
+        now += DAY - 1
+        check.runIfDue(answering(release(INSTALLED + 2)))
+        assertEquals("the daily check counts from the last ask", 6, asked)
+    }
+
+    @Test
     fun onlyACopyGooglePlayInstalledDoesNotCheck() {
         assertFalse("Google Play", PtbUpdateCheck.checksFor("com.android.vending"))
         assertTrue("adb, or an installer Android does not name", PtbUpdateCheck.checksFor(null))

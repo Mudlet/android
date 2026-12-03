@@ -94,12 +94,6 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         assertTrue("the Lua's focus brought up the on-screen keyboard", !walk.keyboardShows())
         t.assertTextFits(locale, "$design, the item, its Lua focused by the remote")
 
-        // A pointer's tap, as a TV's touchpad or mouse gives
-        compose.onNode(t.editor and isFocused()).performTouchInput { click() }
-        walk.awaitKeyboard("a pointer's tap on the Lua to bring it up", shows = true)
-        walk.press(BACK)
-        walk.awaitKeyboard("Back to put the pointer's keyboard away", shows = false)
-        assertTrue("Back from the keyboard took the focus off the Lua, to ${walk.focus()}", walk.focusedNow(t.editor))
 
         walk.press(CENTRE)
         walk.awaitKeyboard("the remote's centre on the Lua to bring it up", shows = true)

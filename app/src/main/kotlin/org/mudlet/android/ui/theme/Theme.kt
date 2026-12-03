@@ -2,6 +2,9 @@ package org.mudlet.android.ui.theme
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -17,6 +20,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import org.mudlet.android.data.Settings
 import org.mudlet.android.ui.television
+import kotlin.math.abs
 
 /**
  * Material 3, light or dark as the system is set, in the wallpaper's colours (Android 12 and later) while
@@ -24,6 +28,7 @@ import org.mudlet.android.ui.television
  * follow the system font scale. The game's own colours (the console, the windows, labels and bars the scripts draw)
  * do not come from here. On a TV, what has the remote's focus is marked more strongly than Material's own.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MudletTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -35,9 +40,27 @@ fun MudletTheme(
     val colors = remember(context, darkTheme, wallpaperColours) { mudletColorScheme(context, darkTheme, wallpaperColours) }
     val tv = LocalConfiguration.current.television
     MaterialTheme(colorScheme = colors) {
-        if (tv) CompositionLocalProvider(LocalRippleConfiguration provides TV_RIPPLE, content = content) else content()
+        if (tv) {
+            val pivot = LocalBringIntoViewSpec.current
+            val spec = remember(pivot) { withinHalfAPixel(pivot) }
+            CompositionLocalProvider(LocalRippleConfiguration provides TV_RIPPLE, LocalBringIntoViewSpec provides spec, content = content)
+        } else {
+            content()
+        }
     }
 }
+
+/**
+ * [spec], but a scroll of half a pixel or less is none. A TV's spec puts what is brought into view at a fraction of the
+ * viewport, often between two pixels, which a scroll by whole pixels never reaches: without this the scroll to a text
+ * field the remote focuses in a list never ends, and the app draws every frame. Compose does the same itself from
+ * androidx commit ff4a85df ("Stop bring-into-view animations within half a pixel of the target") on.
+ */
+private fun withinHalfAPixel(spec: BringIntoViewSpec) = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = spec.calculateScrollDistance(offset, size, containerSize).takeIf { abs(it) > HALF_A_PIXEL } ?: 0f
+}
+
+private const val HALF_A_PIXEL = 0.5f
 
 // Material's focused state layer, a tenth of the content colour, is lost from across a room; the rest are Material's
 private val TV_RIPPLE = RippleConfiguration(rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.32f, hoveredAlpha = 0.08f, pressedAlpha = 0.1f))

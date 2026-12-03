@@ -255,6 +255,8 @@ On a tablet, an unfolded foldable, or a Chromebook:
    beside the text, without turning anything on. On a foldable, folded, they go and the text has the screen (unless
    "Show its interface anyway" is on for it in the packages); unfolded, they come back.
 4. Fold and unfold a foldable while a game is connected: the game stays connected and nothing is shown twice.
+5. Stand a foldable half open on a table, as a laptop, while a game is connected: the game's text is above the fold, and
+   the input line and the movement pad are below it. Open it flat: the text reaches down to the input line again.
 
 ## Part 16. A mouse and a touchpad
 

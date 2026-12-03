@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -38,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,8 +59,11 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -88,6 +94,7 @@ import org.mudlet.android.ui.FeatureCallouts
 import org.mudlet.android.ui.MudletTopBar
 import org.mudlet.android.ui.ProfileSession
 import org.mudlet.android.ui.ScriptWindowsClient
+import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /**
@@ -130,7 +137,8 @@ import kotlin.reflect.KClass
  *
  * Below the row is the movement pad ([MovementPad]), in the design the player picked, unless the player has put it away,
  * a keyboard is in use, the game hides input or the screen is too small ([movementPadShown]); the Thumb pad folds into
- * a button at the row's start. A tap on a key walks that way ([MovementKey.press]).
+ * a button at the row's start. A tap on a key walks that way ([MovementKey.press]). On a foldable half open as a laptop
+ * is, the game's text is above the fold and the input line, the row and the pad below it ([TabletopFold]).
  */
 @Composable
 fun GameScreen(
@@ -240,6 +248,10 @@ private fun ProfileGameScreen(
     val hidden = c.hiddenInput
     val boundKeysDown = remember { HashSet<Int>() }
     var screen by remember { mutableStateOf(IntSize.Zero) }
+    var columnTop by remember { mutableIntStateOf(0) }
+    var columnBottom by remember { mutableIntStateOf(0) }
+    var inputHeight by remember { mutableIntStateOf(0) }
+    var underInputHeight by remember { mutableIntStateOf(0) }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
     val consoleCopy = remember { ConsoleCopy() }
@@ -424,7 +436,10 @@ private fun ProfileGameScreen(
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().onSizeChanged { screen = it }.padding(padding).consumeWindowInsets(padding).imePadding().onPreviewKeyEvent { event ->
+            Modifier.fillMaxSize().onSizeChanged { screen = it }.padding(padding).consumeWindowInsets(padding).imePadding().onGloballyPositioned {
+                columnTop = it.positionInWindow().y.roundToInt()
+                columnBottom = columnTop + it.size.height
+            }.onPreviewKeyEvent { event ->
                 // First, as desktop's beats the profile-switching shortcuts and a key binding on the same key
                 if (!mapOpen && HardwareKeys.caretKeyMatches(c.setting(Settings.caretKey), qtKey(event.nativeKeyEvent))) {
                     if (event.type == KeyEventType.KeyDown) if (caret) leaveCaret("") else caret = true
@@ -465,7 +480,11 @@ private fun ProfileGameScreen(
                 ctrlR || ctrlTab || ctrlF
             },
         ) {
-            Column(Modifier.weight(1f).fillMaxWidth().graphicsLayer { translationX = swipe.offset * size.width }) {
+            val fold = tabletopFold()
+            val textAndInput = fold?.textAndInputHeight(columnTop, columnBottom, inputHeight, underInputHeight)
+            val density = LocalDensity.current
+            val upper = if (textAndInput == null) Modifier.weight(1f) else Modifier.height(with(density) { textAndInput.toDp() })
+            Column(upper.fillMaxWidth().graphicsLayer { translationX = swipe.offset * size.width }) {
                 ConnectionBanner(state, name, onReconnect = onReconnect, onStop = if (c.name.isNotEmpty()) ::disconnect else null, Modifier.fillMaxWidth())
                 if (searching) {
                     ConsoleSearchBar(search, c.lines, c.linesAdded, onClose = {
@@ -534,6 +553,7 @@ private fun ProfileGameScreen(
                         SnackbarHost(snackbars)
                     }
                 }
+                if (fold != null && textAndInput != null) Spacer(Modifier.height(with(density) { (fold.bottom - fold.top).toDp() }))
                 InputLine(
                     hiddenInput = hidden,
                     history = c.history,
@@ -543,7 +563,7 @@ private fun ProfileGameScreen(
                     onSendHidden = { secret -> c.sendHidden(secret).also { if (it) suggestions.sentHidden() } },
                     onDismissHidden = c::dismissHidden,
                     onComplete = c::complete,
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp).tourTarget(TourTarget.INPUT_LINE),
+                    modifier = Modifier.fillMaxWidth().onSizeChanged { inputHeight = it.height }.padding(start = 8.dp).tourTarget(TourTarget.INPUT_LINE),
                     suggestions = suggestions.answer,
                     onInputChanged = suggestions::inputChanged,
                     picked = picked,
@@ -564,35 +584,37 @@ private fun ProfileGameScreen(
                     onEscaped = onEscaped,
                 )
             }
-            if (c.replay.playing) {
-                ReplayBar(c.replay, onPaused = c::setReplayPaused, onFaster = c::changeReplaySpeed, onStop = c::stopReplay, Modifier.fillMaxWidth())
-            }
-            val padShown = movementPadShown(hidden, screen)
-            val padDesign = Settings.movementPadDesign.value
-            // Only the Thumb pad folds; another design shows whole, and the Thumb pad is folded again on a switch back
-            val padFoldedAway = padFolded && padDesign == Settings.MovementPadDesign.THUMB
-            QuickBar(if (hidden) emptyList() else suggestions.pinned, onSend = ::sendNow, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                if (padShown && padFoldedAway) {
-                    IconButton({ padFolded = false }) { Icon(painterResource(R.drawable.ic_directions_walk), stringResource(R.string.movement_pad_unfold)) }
+            Column(Modifier.fillMaxWidth().onSizeChanged { underInputHeight = it.height }) {
+                if (c.replay.playing) {
+                    ReplayBar(c.replay, onPaused = c::setReplayPaused, onFaster = c::changeReplaySpeed, onStop = c::stopReplay, Modifier.fillMaxWidth())
                 }
-                val sounds = c.sounds
-                if (sounds.played || sounds.scriptsMuted || sounds.gameMuted) {
-                    SoundButton(sounds.scriptsMuted && sounds.gameMuted, onToggle = { c.toggleAllSoundsMuted() })
+                val padShown = movementPadShown(hidden, screen)
+                val padDesign = Settings.movementPadDesign.value
+                // Only the Thumb pad folds; another design shows whole, and the Thumb pad is folded again on a switch back
+                val padFoldedAway = padFolded && padDesign == Settings.MovementPadDesign.THUMB
+                QuickBar(if (hidden) emptyList() else suggestions.pinned, onSend = ::sendNow, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    if (padShown && padFoldedAway) {
+                        IconButton({ padFolded = false }) { Icon(painterResource(R.drawable.ic_directions_walk), stringResource(R.string.movement_pad_unfold)) }
+                    }
+                    val sounds = c.sounds
+                    if (sounds.played || sounds.scriptsMuted || sounds.gameMuted) {
+                        SoundButton(sounds.scriptsMuted && sounds.gameMuted, onToggle = { c.toggleAllSoundsMuted() })
+                    }
                 }
-            }
-            if (padShown && !padFoldedAway) {
-                MovementPad(
-                    padDesign,
-                    onPress = ::walk,
-                    onHide = ::hideMovementPad,
-                    onFold = { padFolded = true },
-                    exits = c.roomExits,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-                if (padDesign == Settings.MovementPadDesign.EXITS) {
-                    DisposableEffect(c) {
-                        c.playerExits.watch(true)
-                        onDispose { c.playerExits.watch(false) }
+                if (padShown && !padFoldedAway) {
+                    MovementPad(
+                        padDesign,
+                        onPress = ::walk,
+                        onHide = ::hideMovementPad,
+                        onFold = { padFolded = true },
+                        exits = c.roomExits,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                    if (padDesign == Settings.MovementPadDesign.EXITS) {
+                        DisposableEffect(c) {
+                            c.playerExits.watch(true)
+                            onDispose { c.playerExits.watch(false) }
+                        }
                     }
                 }
             }

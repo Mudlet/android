@@ -886,6 +886,8 @@ void SocketBridge::handleMessage(const QJsonObject& message)
     } else if (type == QLatin1String("changeReplaySpeed")) {
         const QJsonValue faster = message.value(QLatin1String("faster"));
         refuse(type, faster.isBool() ? mEngine->changeReplaySpeed(faster.toBool()) : QStringLiteral("faster must be true or false"));
+    } else if (type == QLatin1String("drop")) {
+        refuse(type, drop(message));
     } else if (type == QLatin1String("loadMapFile") || type == QLatin1String("saveMapFile")) {
         const QString path = message.value(QLatin1String("path")).toString();
         const auto cancelAsked = [this] {
@@ -1149,6 +1151,31 @@ QString SocketBridge::pointer(const QJsonObject& message)
         return *problem;
     }
     return mEngine->pointer(message.value(QLatin1String("window")).toString(), std::get<PointerEvent>(event));
+}
+
+QString SocketBridge::drop(const QJsonObject& message)
+{
+    const QJsonValue pathsValue = message.value(QLatin1String("paths"));
+    const QJsonValue textValue = message.value(QLatin1String("text"));
+    if (!(pathsValue.isArray() || pathsValue.isUndefined())) {
+        return QStringLiteral("paths must be a list of files' paths");
+    }
+    QStringList paths;
+    for (const QJsonValue& path : pathsValue.toArray()) {
+        if (!path.isString() || path.toString().isEmpty()) {
+            return QStringLiteral("paths must be a list of files' paths");
+        }
+        paths << path.toString();
+    }
+    if (!(textValue.isString() || textValue.isUndefined())) {
+        return QStringLiteral("text must be a string");
+    }
+    const std::optional<int> x = wholeNumber(message.value(QLatin1String("x")));
+    const std::optional<int> y = wholeNumber(message.value(QLatin1String("y")));
+    if (!x || !y) {
+        return QStringLiteral("x and y must be whole numbers");
+    }
+    return mEngine->dropOnMainConsole(paths, textValue.toString(), *x, *y);
 }
 
 QString SocketBridge::mapPointer(const QJsonObject& message)

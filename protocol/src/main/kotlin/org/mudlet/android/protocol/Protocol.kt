@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 // Wire format shared with native/enginehost/SocketBridge.cpp, specified in docs/protocol.md: a 4-byte
 // big-endian length, then one UTF-8 JSON object whose "t" field is the message type.
-const val PROTOCOL_VERSION = 53
+const val PROTOCOL_VERSION = 54
 private const val MAX_FRAME_BYTES = 16 * 1024 * 1024
 
 private const val QUOTE = '"'.code.toByte()
@@ -1258,6 +1258,18 @@ object Requests {
      */
     fun followLabelLink(label: String, href: String, id: Long): JSONObject = JSONObject()
         .put("t", "followLabelLink").put("label", label).put("href", href).put("id", id)
+
+    /**
+     * The files at [paths], whole paths the engine can read, and [text] dropped on the main console at [x], [y] in the
+     * main window's pixels, as desktop Mudlet's main console takes a drop: `sysDropEvent` for each file, and
+     * `sysDropUrlEvent` for text that is a URL. Answered only by an Error, when refused.
+     */
+    fun drop(paths: List<String>, text: String, x: Int, y: Int): JSONObject = JSONObject().put("t", "drop")
+        .apply {
+            if (paths.isNotEmpty()) put("paths", JSONArray(paths))
+            if (text.isNotEmpty()) put("text", text)
+        }
+        .put("x", x).put("y", y)
 
     /**
      * What the pointer did at [x], [y] in [window]'s pixels ("main" for the main console's area): [button] that

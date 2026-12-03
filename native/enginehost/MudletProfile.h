@@ -106,6 +106,7 @@ public:
     QString setReplayPaused(bool paused) override;
     QString stopReplay() override;
     QString changeReplaySpeed(bool faster) override;
+    QString dropOnMainConsole(const QStringList& paths, const QString& text, int x, int y) override;
     QString loadMapFile(const QString& path, const std::function<bool()>& cancelAsked) override;
     QString saveMapFile(const QString& path, const std::function<bool()>& cancelAsked) override;
     QString deleteMap() override;

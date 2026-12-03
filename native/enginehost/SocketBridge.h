@@ -35,7 +35,7 @@ class SocketBridge : public QObject, public IFrontend
     Q_OBJECT
 
 public:
-    static constexpr int protocolVersion = 53;
+    static constexpr int protocolVersion = 54;
     static constexpr quint32 maxFrameBytes = 16 * 1024 * 1024;
     static constexpr qsizetype scrollbackLines = 2000;
     static constexpr qint64 highWaterBytes = 4 * 1024 * 1024;
@@ -163,6 +163,7 @@ protected:
     void getWindowText(const QJsonObject& message);
     QString placeUserWindow(const QJsonObject& message);
     QString pointer(const QJsonObject& message);
+    QString drop(const QJsonObject& message);
     void setTextBoxText(const QJsonObject& message);
     QString mapPointer(const QJsonObject& message);
     QString setMapScale(const QJsonObject& message);

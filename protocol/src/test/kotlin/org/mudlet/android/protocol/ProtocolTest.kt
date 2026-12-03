@@ -1281,6 +1281,14 @@ class ProtocolTest {
     }
 
     @Test
+    fun aDropOnTheMainConsole() {
+        val files = Requests.drop(listOf("/c/dropped/0/pkg.mpackage", "/c/dropped/1/map.dat"), "", 12, 30)
+        assertEquals(listOf("/c/dropped/0/pkg.mpackage", "/c/dropped/1/map.dat"), files.getJSONArray("paths").let { a -> List(a.length()) { a.getString(it) } })
+        assertEquals(setOf("t", "paths", "x", "y"), files.keySet())
+        assertEquals(mapOf("t" to "drop", "text" to "https://mudlet.org", "x" to 0, "y" to 7), Requests.drop(emptyList(), "https://mudlet.org", 0, 7).toMap())
+    }
+
+    @Test
     fun aRefusedCertificate() {
         val refused = JSONObject(
             """{"t":"certificateRefused","refused":true,"issuedTo":"localhost","issuer":"Test CA","expires":"2020-01-02T00:00:00Z",

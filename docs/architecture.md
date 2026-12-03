@@ -1372,10 +1372,10 @@ kept by `ScriptItemsClient`:
   Down below the last, or Back, goes back to the input line. In the caret, centre or Enter opens a menu of the line's
   actions (`LineActionsMenu`, those TalkBack offers on it), as a long press or a right click is not there to be made.
   On a TV the input line's on-screen keyboard comes up on the remote's centre only, not with the focus, as it takes
-  the D-pad while it shows (`showKeyboardOnFocus`). The input line takes the remote's Up and centre before the IME
-  stage (`onPreInterceptKeyBeforeSoftKeyboard`) while the keyboard is hidden: a hidden keyboard still sees each key
-  before the window, and Gboard, just started, can sit on a key-down for half a second and report it handled, which
-  left the line the key-up alone.
+  the D-pad while it shows (`showKeyboardOnFocus`). The input line takes the remote's Up and centre, and the caret
+  its centre and Enter, before the IME stage (`onPreInterceptKeyBeforeSoftKeyboard`) while the keyboard is hidden: a
+  hidden keyboard still sees each key before the window, and Gboard, just started, can sit on a key-down for half a
+  second and report it handled, which left the line the key-up alone, or take both halves of the caret's centre.
 
 ### The script editor's designs
 Settings' Experimental section has "Script editor design" (`Settings.scriptEditorDesign`): Current, the script

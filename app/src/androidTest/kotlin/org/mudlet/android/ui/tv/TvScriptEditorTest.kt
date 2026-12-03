@@ -90,7 +90,8 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         }
         compose.runOnUiThread {
             var last = ""
-            val root = compose.activity.window.decorView
+            val activity = compose.activity
+            val root = activity.window.decorView
             fun focusedText(n: SemanticsNode): String? {
                 fun words(m: SemanticsNode): String = listOfNotNull(m.config.getOrNull(SemanticsProperties.Text)?.joinToString(), m.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()).joinToString("/") + m.children.joinToString("") { words(it) }
                 if (n.config.getOrNull(SemanticsProperties.Focused) == true) return words(n).take(40) + "@" + n.boundsInRoot.top.toInt()
@@ -101,8 +102,9 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
             val cv = composeView(root)
             val callback = object : android.view.Choreographer.FrameCallback {
                 override fun doFrame(frameTimeNanos: Long) {
-                    val f = cv?.semanticsOwner?.unmergedRootSemanticsNode?.let { focusedText(it) } ?: "none"
-                    val v = compose.activity.currentFocus?.javaClass?.simpleName ?: "none"
+                    if (activity.isDestroyed) return
+                    val f = runCatching { cv?.semanticsOwner?.unmergedRootSemanticsNode?.let { focusedText(it) } ?: "none" }.getOrElse { "err" }
+                    val v = activity.currentFocus?.javaClass?.simpleName ?: "none"
                     val now = "c=$f v=$v fr=${runCatching { t.session.received.size }.getOrDefault(-1)} k=${keyLog.size}"
                     if (now != last) samples.add("${SystemClock.uptimeMillis()} $now")
                     last = now

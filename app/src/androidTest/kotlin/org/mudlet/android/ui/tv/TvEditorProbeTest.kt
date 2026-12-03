@@ -2,7 +2,6 @@ package org.mudlet.android.ui.tv
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,19 +31,16 @@ import org.mudlet.android.ui.ScriptEditorDesignRule
 @RunWith(Parameterized::class)
 class TvEditorProbeTest(private val design: Settings.ScriptEditorDesign) {
     private val fake = FakeEngineRule()
+    private val remoteRule = UinputRemote()
     private val compose = createAndroidComposeRule<MainActivity>()
     private val t = ScriptDesignHarness(compose, fake)
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(ScriptDesignHarness.TIMEOUT_MS)).around(fake)
-        .around(ScriptEditorDesignRule(design)).around(RestartedKeyboard()).around(compose)
+        .around(ScriptEditorDesignRule(design)).around(RestartedKeyboard()).around(remoteRule).around(compose)
 
     private var showWithHardKeyboard: String? = null
     private val log = StringBuilder()
-
-    private val remoteDevice: Int by lazy {
-        InputDevice.getDeviceIds().first { id -> InputDevice.getDevice(id)?.let { !it.isVirtual && it.supportsSource(InputDevice.SOURCE_DPAD) } == true }
-    }
 
     @Before
     fun open() {
@@ -100,10 +96,8 @@ class TvEditorProbeTest(private val design: Settings.ScriptEditorDesign) {
         } catch (_: Throwable) {
             log.append("  ($label: no window focus)\n")
         }
-        val now = SystemClock.uptimeMillis()
-        for ((action, time) in listOf(KeyEvent.ACTION_DOWN to now, KeyEvent.ACTION_UP to now + 50)) {
-            InstrumentationRegistry.getInstrumentation().sendKeySync(KeyEvent(now, time, action, code, 0, 0, remoteDevice, 0, 0, InputDevice.SOURCE_DPAD))
-        }
+        remoteRule.press(code)
+        SystemClock.sleep(400)
         compose.waitForIdle()
         log.append("  $label -> ${focus()} kb=${keyboardShows()}\n")
     }

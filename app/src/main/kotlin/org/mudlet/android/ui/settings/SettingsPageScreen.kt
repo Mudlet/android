@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +72,7 @@ import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.CONSOLE_FOREGROUND
 import org.mudlet.android.ui.CertificateFacts
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
@@ -87,6 +89,18 @@ internal fun ReadingList(padding: PaddingValues, content: LazyListScope.() -> Un
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
         val margin = ((maxWidth - MAX_WIDTH) / 2).coerceAtLeast(0.dp)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = margin, vertical = 8.dp), content = content)
+    }
+}
+
+/**
+ * A [ReadingList] whose items are all composed: Tab goes through every control in it and wraps from the last to the
+ * first, which a lazy list's controls out of sight miss.
+ */
+@Composable
+internal fun ReadingColumn(padding: PaddingValues, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val margin = ((maxWidth - MAX_WIDTH) / 2).coerceAtLeast(0.dp)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin, vertical = 8.dp), content = content)
     }
 }
 
@@ -410,8 +424,8 @@ private fun NumberRows(entry: SettingEntry.Number, owner: SettingsOwner) {
         entry.hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Clamped: a disabled button still has its click action, which a test or an accessibility service can call
-            IconButton({ owner.change(setting, ((size - 1) / step * step).coerceIn(range)) }, enabled = !atMost && size > range.first) {
-                Icon(painterResource(R.drawable.ic_remove), stringResource(entry.less))
+            HoverTip(stringResource(entry.less)) {
+                IconButton({ owner.change(setting, ((size - 1) / step * step).coerceIn(range)) }, enabled = !atMost && size > range.first) { Icon(painterResource(R.drawable.ic_remove), it) }
             }
             Slider(
                 value = size.toFloat(),
@@ -429,8 +443,8 @@ private fun NumberRows(entry: SettingEntry.Number, owner: SettingsOwner) {
                 // A mark a step on a short range; a long one's would run together
                 steps = if (range.last - range.first <= MAX_MARKED_STEPS) range.last - range.first - 1 else 0,
             )
-            IconButton({ owner.change(setting, ((size / step + 1) * step).coerceIn(range)) }, enabled = !atMost && size < range.last) {
-                Icon(painterResource(R.drawable.ic_add), stringResource(entry.more))
+            HoverTip(stringResource(entry.more)) {
+                IconButton({ owner.change(setting, ((size / step + 1) * step).coerceIn(range)) }, enabled = !atMost && size < range.last) { Icon(painterResource(R.drawable.ic_add), it) }
             }
         }
         Text(value, style = MaterialTheme.typography.bodyMedium)

@@ -112,6 +112,7 @@ import org.mudlet.android.ui.AppMapClient
 import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.ConsoleColors
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MapRooms
 
 // How much smaller the map in front is at the end of a back gesture
@@ -219,8 +220,8 @@ internal fun textBehindMap(appMap: AppMapClient, colors: ConsoleColors): TextBeh
 /** The title bar's button that brings the map to the front, [open], and sends it back. */
 @Composable
 internal fun MapButton(open: Boolean, onOpen: (Boolean) -> Unit) {
-    IconToggleButton(open, onOpen) {
-        Icon(painterResource(R.drawable.ic_map), stringResource(R.string.app_map_show))
+    HoverTip(stringResource(R.string.app_map_show)) {
+        IconToggleButton(open, onOpen) { Icon(painterResource(R.drawable.ic_map), it) }
     }
 }
 
@@ -274,8 +275,8 @@ internal fun AppMapCorner(corner: MapCorner, console: PxRect, onOpen: () -> Unit
         },
         panel = { aligned ->
             MapPanel(appMap, frame, fit, map?.viewOnly ?: true, map != null, info = null, infoHeight = 0.dp, aligned, edit = false) {
-                IconButton(onHide) {
-                    Icon(painterResource(R.drawable.ic_visibility_off), stringResource(R.string.app_map_corner_hide))
+                HoverTip(stringResource(R.string.app_map_corner_hide)) {
+                    IconButton(onHide) { Icon(painterResource(R.drawable.ic_visibility_off), it) }
                 }
             }
         },
@@ -514,8 +515,8 @@ internal fun RoomSearchField(rooms: MapRooms, modifier: Modifier = Modifier) {
         label = { Text(stringResource(R.string.app_map_search), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         placeholder = { Text(stringResource(R.string.app_map_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingIcon = {
-            IconButton(::find, enabled = attached && text.isNotBlank()) {
-                Icon(painterResource(R.drawable.ic_search), stringResource(R.string.app_map_search_go))
+            HoverTip(stringResource(R.string.app_map_search_go)) {
+                IconButton(::find, enabled = attached && text.isNotBlank()) { Icon(painterResource(R.drawable.ic_search), it) }
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -548,8 +549,8 @@ internal fun RoomResults(rooms: MapRooms, search: MapRooms.RoomSearch, modifier:
                     Modifier.weight(1f).padding(start = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.titleSmall,
                 )
-                IconButton(rooms::closeSearch) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.app_map_results_close))
+                HoverTip(stringResource(R.string.app_map_results_close)) {
+                    IconButton(rooms::closeSearch) { Icon(painterResource(R.drawable.ic_close), it) }
                 }
             }
             if (search.more) {
@@ -605,13 +606,13 @@ private fun RoomResult(room: RoomMatch, text: String, rooms: MapRooms) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(place, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(
-            {
-                if (rooms.walk(room.id)) rooms.closeSearch()
-            },
-            enabled = EngineClient.enginePid > 0 && room.steps > 0,
-        ) {
-            Icon(painterResource(R.drawable.ic_directions_walk), stringResource(R.string.app_map_walk_to, room.name))
+        HoverTip(stringResource(R.string.app_map_walk_to, room.name)) {
+            IconButton(
+                {
+                    if (rooms.walk(room.id)) rooms.closeSearch()
+                },
+                enabled = EngineClient.enginePid > 0 && room.steps > 0,
+            ) { Icon(painterResource(R.drawable.ic_directions_walk), it) }
         }
     }
 }
@@ -684,8 +685,8 @@ private fun MapDownloadEnd(end: EngineMessage.MapDownload) {
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
-        IconButton({ appMap.dismissDownloadEnd(end) }) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.map_download_dismiss))
+        HoverTip(stringResource(R.string.map_download_dismiss)) {
+            IconButton({ appMap.dismissDownloadEnd(end) }) { Icon(painterResource(R.drawable.ic_close), it) }
         }
     }
 }
@@ -757,8 +758,8 @@ internal fun MapAutoDownloadNotice(modifier: Modifier = Modifier) {
         modifier.padding(8.dp),
         action = cancel,
         dismissAction = {
-            IconButton(appMap::dismissAutoNotice) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.map_download_dismiss))
+            HoverTip(stringResource(R.string.map_download_dismiss)) {
+                IconButton(appMap::dismissAutoNotice) { Icon(painterResource(R.drawable.ic_close), it) }
             }
         },
     ) {

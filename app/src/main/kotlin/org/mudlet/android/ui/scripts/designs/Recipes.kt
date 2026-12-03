@@ -66,6 +66,7 @@ import org.mudlet.android.protocol.ScriptItemNode
 import org.mudlet.android.protocol.TriggerPattern
 import org.mudlet.android.protocol.TriggerPatternType
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
@@ -336,7 +337,7 @@ internal fun RecipesLibrary(
             onBack = onBack,
             actions = {
                 actions()
-                IconButton({ scope.launch { drawer.open() } }) { Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.recipes_menu)) }
+                HoverTip(stringResource(R.string.recipes_menu)) { IconButton({ scope.launch { drawer.open() } }) { Icon(painterResource(R.drawable.ic_menu), it) } }
                 SearchButton(searching) {
                     searching = !searching
                     query = ""
@@ -410,8 +411,8 @@ private fun Where(where: String, edit: String?, onEdit: () -> Unit, onAddFolder:
     val newFolder = stringResource(R.string.scripts_new_folder)
     Row(itemWidth.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(where, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-        if (edit != null) IconButton(onEdit) { Icon(painterResource(R.drawable.ic_edit), edit) }
-        if (onAddFolder != null) IconButton({ onAddFolder(newFolder) }) { Icon(painterResource(R.drawable.ic_create_new_folder), stringResource(R.string.scripts_add_folder)) }
+        if (edit != null) HoverTip(edit) { IconButton(onEdit) { Icon(painterResource(R.drawable.ic_edit), it) } }
+        if (onAddFolder != null) HoverTip(stringResource(R.string.scripts_add_folder)) { IconButton({ onAddFolder(newFolder) }) { Icon(painterResource(R.drawable.ic_create_new_folder), it) } }
     }
 }
 

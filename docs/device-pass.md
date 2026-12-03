@@ -206,6 +206,8 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
    Back (the button or the gesture) still leaves the game. Open the map with its button: Escape closes it.
 8. In the Settings and in a profile's editor, Escape goes back, as Back does.
 9. In a game, press Ctrl+F: the search bar opens. Escape closes it, and typing goes into the input line again.
+10. In About (the profile list's i button), press Tab again and again: it goes through every link and on through the
+    licence list, and after the last licence to Back, then "Open the releases page" and "Report a problem".
 
 ## Part 11. Look and size
 
@@ -287,6 +289,8 @@ The app should take the mouse as desktop Mudlet does.
 8. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
 9. Drag a package's `.mpackage` or `.xml` file from the Files app onto the game's text: the text is outlined while the
    file is over it, and on the drop the package installs, as on desktop Mudlet, which the game's text says.
+10. Rest the pointer on a button that is only an icon, such as the profile list's About or the game's menu: after a
+    moment its name shows under it, and goes when you move off it or click. A finger on it shows none.
 
 ## Part 17. A window you resize
 

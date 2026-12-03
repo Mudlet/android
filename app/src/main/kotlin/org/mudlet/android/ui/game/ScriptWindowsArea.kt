@@ -132,6 +132,7 @@ import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.CONSOLE_FOREGROUND
 import org.mudlet.android.ui.ConsoleZoomClient
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.ansiText
 import org.mudlet.android.ui.takesEscape
@@ -874,8 +875,8 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
                 errorBorderColor = textColour,
             ),
         )
-        IconButton(::submit) {
-            Icon(painterResource(R.drawable.ic_send), stringResource(R.string.window_command_send, name), tint = textColour.takeOrElse { LocalContentColor.current })
+        HoverTip(stringResource(R.string.window_command_send, name)) {
+            IconButton(::submit) { Icon(painterResource(R.drawable.ic_send), it, tint = textColour.takeOrElse { LocalContentColor.current }) }
         }
     }
 }
@@ -895,8 +896,8 @@ private fun WindowHeader(window: ScriptWindow, onBack: (() -> Unit)?, modifier: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.window_back_to_console, name))
+            HoverTip(stringResource(R.string.window_back_to_console, name)) {
+                IconButton(onBack) { Icon(painterResource(R.drawable.ic_arrow_back), it) }
             }
         }
         Text(
@@ -908,8 +909,8 @@ private fun WindowHeader(window: ScriptWindow, onBack: (() -> Unit)?, modifier: 
         )
         if (window.kind == WindowKind.USER_WINDOW) {
             // Off, and read as such, while there is no engine to tell
-            IconButton({ EngineClient.front.windows.closeUserWindow(window.name) }, enabled = EngineClient.enginePid > 0) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.window_close, name))
+            HoverTip(stringResource(R.string.window_close, name)) {
+                IconButton({ EngineClient.front.windows.closeUserWindow(window.name) }, enabled = EngineClient.enginePid > 0) { Icon(painterResource(R.drawable.ic_close), it) }
             }
         }
     }

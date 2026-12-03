@@ -54,6 +54,7 @@ import org.mudlet.android.R
 import org.mudlet.android.protocol.ScriptItemKind
 import org.mudlet.android.protocol.ScriptItemNode
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
@@ -183,7 +184,7 @@ internal fun WorkbenchLibrary(
             // A new item goes after those listed, so not before they are
             if (items != null && adds(kind, null) != Adds.NOTHING) {
                 Box {
-                    IconButton({ adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.designs_add)) }
+                    HoverTip(stringResource(R.string.designs_add)) { IconButton({ adding = true }) { Icon(painterResource(R.drawable.ic_add), it) } }
                     DropdownMenu(adding, { adding = false }) { AddMenuItems(scripts, kind, null) { adding = false } }
                 }
             }
@@ -305,7 +306,7 @@ private fun TreeRowView(
         }
         if (holds && where == null) {
             Box {
-                IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.workbench_menu, name)) }
+                HoverTip(stringResource(R.string.workbench_menu, name)) { IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), it) } }
                 DropdownMenu(menu, { menu = false }) {
                     AddMenuItems(scripts, key.kind, node) {
                         menu = false
@@ -385,7 +386,7 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
                             GameButton(onGame)
                             Spacer(Modifier.weight(1f))
                             if (page.targets.isNotEmpty()) {
-                                IconButton({ moving = true }) { Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.scripts_move, name.orEmpty())) }
+                                HoverTip(stringResource(R.string.scripts_move, name.orEmpty())) { IconButton({ moving = true }) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
                             }
                         }
                         OutlinedButton(

@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.mudlet.android.R
+import org.mudlet.android.ui.HoverTip
 
 /** The sound button's test tag. */
 const val SOUND_BUTTON_TAG = "soundButton"
@@ -18,10 +19,9 @@ const val SOUND_BUTTON_TAG = "soundButton"
  */
 @Composable
 fun SoundButton(allMuted: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    IconToggleButton(checked = allMuted, onCheckedChange = { onToggle() }, modifier = modifier.testTag(SOUND_BUTTON_TAG)) {
-        Icon(
-            painterResource(if (allMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up),
-            contentDescription = stringResource(R.string.sound_mute_all),
-        )
+    HoverTip(stringResource(R.string.sound_mute_all), modifier) {
+        IconToggleButton(checked = allMuted, onCheckedChange = { onToggle() }, modifier = Modifier.testTag(SOUND_BUTTON_TAG)) {
+            Icon(painterResource(if (allMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up), it)
+        }
     }
 }

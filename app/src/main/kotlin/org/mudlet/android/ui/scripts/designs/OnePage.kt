@@ -62,6 +62,7 @@ import org.mudlet.android.protocol.ScriptItemKind
 import org.mudlet.android.protocol.ScriptItemNode
 import org.mudlet.android.protocol.ScriptSearchMatch
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
@@ -283,7 +284,7 @@ internal fun OnePage(
         actions = {
             actions()
             Box {
-                IconButton({ adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.designs_add)) }
+                HoverTip(stringResource(R.string.designs_add)) { IconButton({ adding = true }) { Icon(painterResource(R.drawable.ic_add), it) } }
                 DropdownMenu(adding, { adding = false }) {
                     for (kind in ScriptItemKind.entries) {
                         val toolbar = adds(kind, null) == Adds.TOOLBAR
@@ -417,7 +418,7 @@ private fun Heading(entry: PageEntry.Heading, scripts: ScriptItemsClient, search
         Text(where, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
         if (!searched && (canAdd || entry.folder != null)) {
             Box {
-                IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.onepage_menu, where)) }
+                HoverTip(stringResource(R.string.onepage_menu, where)) { IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), it) } }
                 DropdownMenu(menu, { menu = false }) {
                     AddMenuItems(scripts, entry.kind, entry.folder) {
                         menu = false
@@ -504,7 +505,7 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
                 Icon(painterResource(if (item?.node?.folder == true) R.drawable.ic_folder else key.kind.icon), contentDescription = null, Modifier.padding(end = 12.dp), tint = colors.primary)
                 Text(name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (page.dirty) DraftBadge(Modifier.padding(horizontal = 8.dp))
-                IconButton(onFold) { Icon(painterResource(R.drawable.ic_expand_less), stringResource(R.string.onepage_fold, name)) }
+                HoverTip(stringResource(R.string.onepage_fold, name)) { IconButton(onFold) { Icon(painterResource(R.drawable.ic_expand_less), it) } }
             }
             if (item == null) {
                 ItemNotOpen(page, Modifier.padding(8.dp))

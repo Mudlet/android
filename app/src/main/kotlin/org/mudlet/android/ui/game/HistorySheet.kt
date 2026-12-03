@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.suggest.FuzzyMatch
 import org.mudlet.android.suggest.PinnedCommands
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.sheetInsets
 
 /** The command history's test tag. */
@@ -129,8 +130,8 @@ fun HistorySheet(state: SuggestionState, onPick: (String) -> Unit, onSend: (Stri
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
-            IconButton(::close) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.history_close))
+            HoverTip(stringResource(R.string.history_close)) {
+                IconButton(::close) { Icon(painterResource(R.drawable.ic_close), it) }
             }
         }
         OutlinedTextField(
@@ -213,5 +214,5 @@ private fun CommandRow(command: String, onPick: () -> Unit, actions: @Composable
 
 @Composable
 private fun Action(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
-    IconButton(onClick) { Icon(painterResource(icon), label) }
+    HoverTip(label) { IconButton(onClick) { Icon(painterResource(icon), it) } }
 }

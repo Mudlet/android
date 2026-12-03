@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.json.JSONException
 import org.mudlet.android.R
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.about.openLink
 import org.mudlet.android.ui.about.readAsset
@@ -135,8 +136,8 @@ fun DefaultGameItem(
                 val showLabel = stringResource(R.string.default_game_show_label, game.name)
                 TextButton(onShow, Modifier.semantics { contentDescription = showLabel }) { Text(stringResource(R.string.default_game_show)) }
             }
-            IconButton(onInfo) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.default_game_info, game.name))
+            HoverTip(stringResource(R.string.default_game_info, game.name)) {
+                IconButton(onInfo) { Icon(painterResource(R.drawable.ic_info), it) }
             }
         }
     }

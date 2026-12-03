@@ -63,6 +63,7 @@ import org.mudlet.android.protocol.ScriptItemNode
 import org.mudlet.android.protocol.ScriptSearchField
 import org.mudlet.android.protocol.ScriptSearchMatch
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
@@ -171,12 +172,12 @@ internal fun ScriptLibraryScreen(
             actions()
             if (shownIn != null) {
                 val edit = if (shownIn.folder) stringResource(R.string.scripts_edit_folder) else stringResource(R.string.scripts_edit_item, shownIn.name)
-                IconButton({ onOpen(ScriptItemKey(kind, folder)) }) { Icon(painterResource(R.drawable.ic_edit), edit) }
+                HoverTip(edit) { IconButton({ onOpen(ScriptItemKey(kind, folder)) }) { Icon(painterResource(R.drawable.ic_edit), it) } }
             }
             // A new item goes after those listed, so not before they are
             if (items != null && adds == Adds.ITEM_AND_FOLDER) {
-                IconButton({ scripts.add(kind, folder, folder = true, newFolder) }) {
-                    Icon(painterResource(R.drawable.ic_create_new_folder), stringResource(R.string.scripts_add_folder))
+                HoverTip(stringResource(R.string.scripts_add_folder)) {
+                    IconButton({ scripts.add(kind, folder, folder = true, newFolder) }) { Icon(painterResource(R.drawable.ic_create_new_folder), it) }
                 }
             }
             ScriptHelpButton(kind)
@@ -244,7 +245,7 @@ internal fun LibrarySearchField(query: String, onQuery: (String) -> Unit) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.settings_search_clear)) }
+                HoverTip(stringResource(R.string.settings_search_clear)) { IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
         },
         singleLine = true,

@@ -47,12 +47,8 @@ private fun MudletTopBar(
         navigationIcon = {
             if (onBack != null) {
                 val inPane = LocalInDetailPane.current
-                IconButton(onBack) {
-                    if (inPane) {
-                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.detail_close, title))
-                    } else {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.navigate_back))
-                    }
+                HoverTip(if (inPane) stringResource(R.string.detail_close, title) else stringResource(R.string.navigate_back)) {
+                    IconButton(onBack) { Icon(painterResource(if (inPane) R.drawable.ic_close else R.drawable.ic_arrow_back), it) }
                 }
             }
         },

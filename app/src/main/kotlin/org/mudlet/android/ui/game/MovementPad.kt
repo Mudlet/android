@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.overscanInsets
 import org.mudlet.android.ui.settings.AppSettings
 import org.mudlet.android.ui.settings.ChoiceButtons
@@ -163,7 +164,7 @@ private fun ThumbPad(onPress: (MovementKey) -> Unit, onFold: () -> Unit, modifie
     val keys = @Composable { KeyGrid(walk) { AgainKey(last, walk) } }
     val buttons = @Composable {
         Column {
-            IconButton(onFold) { Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.movement_pad_fold)) }
+            HoverTip(stringResource(R.string.movement_pad_fold)) { IconButton(onFold) { Icon(painterResource(R.drawable.ic_expand_more), it) } }
             SideButton(side)
             DesignButton()
         }
@@ -218,9 +219,9 @@ private fun ExitsPad(exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, o
             DesignButton()
             if (exits != null) {
                 if (all) {
-                    IconButton({ all = false }) { Icon(painterResource(R.drawable.ic_expand_less), stringResource(R.string.movement_exits_room)) }
+                    HoverTip(stringResource(R.string.movement_exits_room)) { IconButton({ all = false }) { Icon(painterResource(R.drawable.ic_expand_less), it) } }
                 } else {
-                    IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.movement_exits_all)) }
+                    HoverTip(stringResource(R.string.movement_exits_all)) { IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand_more), it) } }
                 }
             }
         }
@@ -293,8 +294,8 @@ private fun KeyCell(content: @Composable () -> Unit) {
 @Composable
 private fun PadKey(key: MovementKey, onPress: (MovementKey) -> Unit) {
     val look = key.look()
-    FilledTonalIconButton({ onPress(key) }) {
-        Icon(painterResource(look.icon), stringResource(look.name), Modifier.rotate(look.turn))
+    HoverTip(stringResource(look.name)) {
+        FilledTonalIconButton({ onPress(key) }) { Icon(painterResource(look.icon), it, Modifier.rotate(look.turn)) }
     }
 }
 
@@ -302,12 +303,12 @@ private fun PadKey(key: MovementKey, onPress: (MovementKey) -> Unit) {
 @Composable
 private fun AgainKey(last: MovementKey?, onPress: (MovementKey) -> Unit) {
     if (last == null) {
-        FilledIconButton({}, enabled = false) { Icon(painterResource(R.drawable.ic_refresh), stringResource(R.string.movement_again_none)) }
+        HoverTip(stringResource(R.string.movement_again_none)) { FilledIconButton({}, enabled = false) { Icon(painterResource(R.drawable.ic_refresh), it) } }
         return
     }
     val look = last.look()
-    FilledIconButton({ onPress(last) }) {
-        Icon(painterResource(look.icon), stringResource(R.string.movement_again, stringResource(look.name)), Modifier.rotate(look.turn))
+    HoverTip(stringResource(R.string.movement_again, stringResource(look.name))) {
+        FilledIconButton({ onPress(last) }) { Icon(painterResource(look.icon), it, Modifier.rotate(look.turn)) }
     }
 }
 
@@ -315,15 +316,15 @@ private fun AgainKey(last: MovementKey?, onPress: (MovementKey) -> Unit) {
 @Composable
 private fun SideButton(side: Settings.MovementPadSide) {
     val toLeft = side == Settings.MovementPadSide.RIGHT
-    IconButton({ Settings.movementPadSide.set(if (toLeft) Settings.MovementPadSide.LEFT else Settings.MovementPadSide.RIGHT) }) {
-        Icon(painterResource(R.drawable.ic_swap_horiz), stringResource(if (toLeft) R.string.movement_pad_to_left else R.string.movement_pad_to_right))
+    HoverTip(stringResource(if (toLeft) R.string.movement_pad_to_left else R.string.movement_pad_to_right)) {
+        IconButton({ Settings.movementPadSide.set(if (toLeft) Settings.MovementPadSide.LEFT else Settings.MovementPadSide.RIGHT) }) { Icon(painterResource(R.drawable.ic_swap_horiz), it) }
     }
 }
 
 /** The button that puts the pad away for good, with [onHide]. */
 @Composable
 private fun HideButton(onHide: () -> Unit) {
-    IconButton(onHide) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.movement_pad_hide)) }
+    HoverTip(stringResource(R.string.movement_pad_hide)) { IconButton(onHide) { Icon(painterResource(R.drawable.ic_close), it) } }
 }
 
 private val designChoice by lazy {
@@ -337,7 +338,7 @@ private val designChoice by lazy {
 @Composable
 private fun DesignButton() {
     var picking by rememberSaveable { mutableStateOf(false) }
-    IconButton({ picking = true }) { Icon(painterResource(R.drawable.ic_auto_fix_high), stringResource(designChoice.label)) }
+    HoverTip(stringResource(designChoice.label)) { IconButton({ picking = true }) { Icon(painterResource(R.drawable.ic_auto_fix_high), it) } }
     if (!picking) return
     AlertDialog(
         onDismissRequest = { picking = false },

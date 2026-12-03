@@ -1391,6 +1391,14 @@ kept by `ScriptItemsClient`:
   the caret, so the tests hide it first, as a hardware keyboard does.
 - The game's title (`GameTitle`) tells TalkBack when a keyboard's focus is on it, which its cleared semantics would
   otherwise hide.
+- Tab goes through About's controls, its licences too, and wraps from the last to the top bar and the first links:
+  About is a `ReadingColumn`, all of it composed, as a lazy list's focus search misses controls out of sight.
+  `AboutScreenTest` checks it.
+- A button that is only an icon shows its label in a tooltip under it while a mouse or a trackpad rests on it, as
+  desktop's buttons name themselves (`HoverTip`, after 700 ms, about Qt's wait); a press hides it until the pointer
+  leaves, and a finger shows none. A button with its label written on it, such as the jump to the newest line, has
+  none. TalkBack skips it, as the button says its label. `HoverTipTest` checks it, and
+  `PseudoLocaleTest` the profile list's in en-XA and ar-XB.
 - A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history
   (`HardwareKeys.fromRemote`: a D-pad key from a device whose keyboard is not alphabetic, or from the D-pad source
   alone; a remote may call itself a keyboard, never an alphabetic one, and keys made up in code come from the virtual

@@ -21,6 +21,7 @@ import org.mudlet.android.data.Settings.ScriptEditorDesign
 import org.mudlet.android.protocol.ScriptItemKind
 import org.mudlet.android.protocol.ScriptItemNode
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ScriptItemsClient
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.scripts.Adds
@@ -121,8 +122,8 @@ internal fun AddMenuItems(scripts: ScriptItemsClient, kind: ScriptItemKind, pare
 /** The title bar's button that opens the search, or closes it. */
 @Composable
 internal fun SearchButton(searching: Boolean, onClick: () -> Unit) {
-    IconButton(onClick) {
-        Icon(painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search), stringResource(if (searching) R.string.designs_search_close else R.string.scripts_search))
+    HoverTip(stringResource(if (searching) R.string.designs_search_close else R.string.scripts_search)) {
+        IconButton(onClick) { Icon(painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search), it) }
     }
 }
 

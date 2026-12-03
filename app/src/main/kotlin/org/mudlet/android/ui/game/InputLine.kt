@@ -65,6 +65,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.mudlet.android.R
 import org.mudlet.android.suggest.SuggestionSession
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.television
 
 /**
@@ -403,14 +404,14 @@ fun InputLine(
                 ),
                 onKeyboardAction = { submitHidden() },
             )
-            IconButton({ if (!onDismissHidden()) notice = Notice.NOT_SENT }) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.input_password_close))
+            HoverTip(stringResource(R.string.input_password_close)) {
+                IconButton({ if (!onDismissHidden()) notice = Notice.NOT_SENT }) { Icon(painterResource(R.drawable.ic_close), it) }
             }
-            IconButton({
-                submitHidden()
-                hiddenFocus.requestFocus()
-            }) {
-                Icon(painterResource(R.drawable.ic_send), stringResource(R.string.input_send))
+            HoverTip(stringResource(R.string.input_send)) {
+                IconButton({
+                    submitHidden()
+                    hiddenFocus.requestFocus()
+                }) { Icon(painterResource(R.drawable.ic_send), it) }
             }
         } else {
             GhostTextField(
@@ -456,8 +457,8 @@ fun InputLine(
                 },
                 label = { Text(stringResource(R.string.input_label)) },
                 trailingIcon = {
-                    IconButton({ complete() }, Modifier.onPlaced { placed.button = it }) {
-                        Icon(painterResource(R.drawable.ic_keyboard_tab), stringResource(R.string.input_complete))
+                    HoverTip(stringResource(R.string.input_complete)) { label ->
+                        IconButton({ complete() }, Modifier.onPlaced { placed.button = it }) { Icon(painterResource(R.drawable.ic_keyboard_tab), label) }
                     }
                 },
                 supportingText = supportingText,
@@ -474,19 +475,19 @@ fun InputLine(
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
             if (onHistory != null) {
-                IconButton(onHistory) { Icon(painterResource(R.drawable.ic_history), stringResource(R.string.history_open)) }
+                HoverTip(stringResource(R.string.history_open)) { IconButton(onHistory) { Icon(painterResource(R.drawable.ic_history), it) } }
             }
-            IconButton(::back, enabled = at.canGoBack(history)) {
-                Icon(painterResource(R.drawable.ic_arrow_upward), stringResource(R.string.input_history_previous))
+            HoverTip(stringResource(R.string.input_history_previous)) {
+                IconButton(::back, enabled = at.canGoBack(history)) { Icon(painterResource(R.drawable.ic_arrow_upward), it) }
             }
-            IconButton({ move(at.forward()) }, enabled = at.canGoForward) {
-                Icon(painterResource(R.drawable.ic_arrow_downward), stringResource(R.string.input_history_next))
+            HoverTip(stringResource(R.string.input_history_next)) {
+                IconButton({ move(at.forward()) }, enabled = at.canGoForward) { Icon(painterResource(R.drawable.ic_arrow_downward), it) }
             }
-            IconButton({
-                submit()
-                focus.requestFocus()
-            }) {
-                Icon(painterResource(R.drawable.ic_send), stringResource(R.string.input_send))
+            HoverTip(stringResource(R.string.input_send)) {
+                IconButton({
+                    submit()
+                    focus.requestFocus()
+                }) { Icon(painterResource(R.drawable.ic_send), it) }
             }
         }
     }

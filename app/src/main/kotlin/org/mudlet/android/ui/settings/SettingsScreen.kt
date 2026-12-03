@@ -47,6 +47,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.SectionHeader
@@ -154,7 +155,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.settings_search_clear)) }
+                HoverTip(stringResource(R.string.settings_search_clear)) { IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
         },
         singleLine = true,

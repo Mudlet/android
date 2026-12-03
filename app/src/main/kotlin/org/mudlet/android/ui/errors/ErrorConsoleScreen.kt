@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.protocol.ErrorConsoleEntry
 import org.mudlet.android.ui.ErrorConsoleClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.scripts.ScriptItemKey
@@ -123,20 +124,24 @@ internal fun ErrorConsoleScreen(errors: ErrorConsoleClient, game: String, onBack
         onBack = onBack,
         actions = {
             if (entries.isNotEmpty()) {
-                IconButton({
-                    val copied = newestThatFit(entries.map { resources.copyText(it, format) })
-                    val clip = ClipData.newPlainText(resources.getString(R.string.errors_title, game), copied.joinToString("\n\n"))
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                    if (copied.size < entries.size) {
-                        scope.launch { snackbars.showSnackbar(resources.getQuantityString(R.plurals.errors_copied_newest, copied.size, copied.size), withDismissAction = true) }
-                    } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        // Android 13 and later show what was copied themselves
-                        scope.launch { snackbars.showSnackbar(resources.getString(R.string.errors_copied)) }
-                    }
-                }) { Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.errors_copy)) }
-                IconButton({
-                    if (!errors.clear()) scope.launch { snackbars.showSnackbar(resources.getString(R.string.profiles_error_not_attached), withDismissAction = true) }
-                }) { Icon(painterResource(R.drawable.ic_clear_all), stringResource(R.string.errors_clear)) }
+                HoverTip(stringResource(R.string.errors_copy)) {
+                    IconButton({
+                        val copied = newestThatFit(entries.map { resources.copyText(it, format) })
+                        val clip = ClipData.newPlainText(resources.getString(R.string.errors_title, game), copied.joinToString("\n\n"))
+                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                        if (copied.size < entries.size) {
+                            scope.launch { snackbars.showSnackbar(resources.getQuantityString(R.plurals.errors_copied_newest, copied.size, copied.size), withDismissAction = true) }
+                        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                            // Android 13 and later show what was copied themselves
+                            scope.launch { snackbars.showSnackbar(resources.getString(R.string.errors_copied)) }
+                        }
+                    }) { Icon(painterResource(R.drawable.ic_content_copy), it) }
+                }
+                HoverTip(stringResource(R.string.errors_clear)) {
+                    IconButton({
+                        if (!errors.clear()) scope.launch { snackbars.showSnackbar(resources.getString(R.string.profiles_error_not_attached), withDismissAction = true) }
+                    }) { Icon(painterResource(R.drawable.ic_clear_all), it) }
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbars) },
@@ -185,13 +190,15 @@ private fun EntryRow(entry: ErrorConsoleEntry, format: DateTimeFormatter, onOpen
 internal fun ErrorConsoleButton(errors: ErrorConsoleClient, onClick: () -> Unit) {
     val unseen = errors.unseen
     val label = stringResource(R.string.errors_open)
-    IconButton(onClick) {
-        if (unseen <= 0) {
-            Icon(painterResource(R.drawable.ic_error_outline), label)
-        } else {
-            val count = if (unseen > BADGE_MAX) stringResource(R.string.errors_badge_many) else unseen.toString()
-            BadgedBox(badge = { Badge(Modifier.clearAndSetSemantics {}) { Text(count) } }, modifier = Modifier.testTag(ERROR_BADGE_TAG)) {
-                Icon(painterResource(R.drawable.ic_error_outline), pluralStringResource(R.plurals.errors_unseen, unseen, label, unseen))
+    HoverTip(label) {
+        IconButton(onClick) {
+            if (unseen <= 0) {
+                Icon(painterResource(R.drawable.ic_error_outline), label)
+            } else {
+                val count = if (unseen > BADGE_MAX) stringResource(R.string.errors_badge_many) else unseen.toString()
+                BadgedBox(badge = { Badge(Modifier.clearAndSetSemantics {}) { Text(count) } }, modifier = Modifier.testTag(ERROR_BADGE_TAG)) {
+                    Icon(painterResource(R.drawable.ic_error_outline), pluralStringResource(R.plurals.errors_unseen, unseen, label, unseen))
+                }
             }
         }
     }

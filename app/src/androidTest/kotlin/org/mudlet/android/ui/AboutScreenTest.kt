@@ -2,15 +2,21 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -19,12 +25,15 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import org.hamcrest.BaseMatcher
 import org.hamcrest.Description
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +41,7 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.mudlet.android.BuildConfig
 import org.mudlet.android.R
+import org.mudlet.android.update.PtbUpdates
 import org.mudlet.android.engine.R as EngineR
 
 /**
@@ -104,6 +114,61 @@ class AboutScreenTest {
         compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
     }
 
+    /**
+     * Tab from a keyboard, as on a Chromebook: it goes through every control on the screen, the licence list's
+     * included, and from the last one wraps to the top bar and on to the first links, none of them skipped.
+     */
+    @Test
+    fun tabReachesTheLicencesAndWrapsToTheFirstLinks() {
+        compose.runOnIdle {
+            PtbUpdates.applies = false
+            PtbUpdates.installedByPlay = false
+        }
+        activate(hasContentDescription(string(R.string.about_title)))
+        // The list read from the assets, then back at the top
+        scrollTo(hasText("Qt") and hasClickAction())
+        // The version, which no licence's name matches as the app's does
+        scrollTo(hasText(compose.activity.getString(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)))
+
+        val releases = listOf(string(R.string.about_updates_open_releases))
+        val report = listOf(string(R.string.about_report))
+        val seen = ArrayList<List<String>>()
+        while (seen.size < MAX_TABS && !(seen.count { it == releases } == 2 && seen.last() == releases)) {
+            key(KeyEvent.KEYCODE_TAB)
+            seen += focused()
+        }
+        key(KeyEvent.KEYCODE_TAB)
+        seen += focused()
+
+        val first = seen.indexOf(releases)
+        val again = seen.lastIndexOf(releases)
+        assertTrue("Tab never reached \"${releases[0]}\": $seen", first >= 0)
+        assertTrue("Tab did not come back to \"${releases[0]}\" in $MAX_TABS presses: $seen", again > first)
+        val round = seen.subList(first, again)
+        assertTrue("Tab did not reach the licence list: $round", round.any { "Qt" in it })
+        assertTrue("Tab did not reach the top bar's Back: $round", listOf(string(R.string.navigate_back)) in round)
+        assertEquals("after \"${releases[0]}\": $round", report, seen[first + 1])
+        assertEquals("after \"${releases[0]}\", wrapped: $seen", report, seen[again + 1])
+    }
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun key(code: Int) {
+        val down = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+            instrumentation.sendKeySync(event)
+        }
+        compose.waitForIdle()
+    }
+
+    // What TalkBack would read of the control with the focus: its texts, or its label
+    private fun focused(): List<String> {
+        val node = compose.onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull() ?: return emptyList()
+        val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty()
+        return texts.ifEmpty { node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+    }
+
     private fun string(@StringRes id: Int) = compose.activity.getString(id)
 
     private fun isHeading() = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
@@ -160,5 +225,8 @@ class AboutScreenTest {
     private companion object {
         // Below the per-test timeout native/tests/android_instrumented.py gives the runner, so this one reports first
         const val TIMEOUT_MS = 240_000L
+
+        // More than the screen's links and licences
+        const val MAX_TABS = 600
     }
 }

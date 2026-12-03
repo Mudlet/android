@@ -77,6 +77,7 @@ import org.mudlet.android.protocol.TriggerPattern
 import org.mudlet.android.protocol.TriggerPatternType
 import org.mudlet.android.protocol.rgbColor
 import org.mudlet.android.protocol.rgbText
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
@@ -215,11 +216,13 @@ internal fun ItemNotOpen(page: ItemPage, modifier: Modifier) {
 /** An item's page's title-bar buttons: Move, where it can go elsewhere, and Delete, which goes [onBack], with Undo offered by the library. */
 @Composable
 internal fun ItemActions(scripts: ScriptItemsClient, page: ItemPage, name: String, onMove: () -> Unit, onBack: () -> Unit) {
-    if (page.targets.isNotEmpty()) IconButton(onMove) { Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.scripts_move, name)) }
-    IconButton({
-        scripts.deleteLater(page.key, name)
-        onBack()
-    }) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.scripts_delete, name)) }
+    if (page.targets.isNotEmpty()) HoverTip(stringResource(R.string.scripts_move, name)) { IconButton(onMove) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
+    HoverTip(stringResource(R.string.scripts_delete, name)) {
+        IconButton({
+            scripts.deleteLater(page.key, name)
+            onBack()
+        }) { Icon(painterResource(R.drawable.ic_delete), it) }
+    }
 }
 
 /** The button that goes to the game, keeping what is changed to come back to. */
@@ -452,13 +455,13 @@ private fun PatternRow(
                 trailingIcon = { Icon(painterResource(R.drawable.ic_arrow_drop_down), contentDescription = null) },
             )
             Row {
-                IconButton({ onMove(index - 1) }, enabled = index > 0) {
-                    Icon(painterResource(R.drawable.ic_arrow_upward), stringResource(R.string.scripts_pattern_up, number))
+                HoverTip(stringResource(R.string.scripts_pattern_up, number)) {
+                    IconButton({ onMove(index - 1) }, enabled = index > 0) { Icon(painterResource(R.drawable.ic_arrow_upward), it) }
                 }
-                IconButton({ onMove(index + 1) }, enabled = index < count - 1) {
-                    Icon(painterResource(R.drawable.ic_arrow_downward), stringResource(R.string.scripts_pattern_down, number))
+                HoverTip(stringResource(R.string.scripts_pattern_down, number)) {
+                    IconButton({ onMove(index + 1) }, enabled = index < count - 1) { Icon(painterResource(R.drawable.ic_arrow_downward), it) }
                 }
-                IconButton(onRemove) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.scripts_pattern_remove, number)) }
+                HoverTip(stringResource(R.string.scripts_pattern_remove, number)) { IconButton(onRemove) { Icon(painterResource(R.drawable.ic_remove), it) } }
             }
         }
         val label = stringResource(R.string.scripts_pattern, number)
@@ -509,7 +512,7 @@ internal fun TitledSheet(title: String, close: String, onDismiss: () -> Unit, co
         Column(Modifier.heightIn(max = window - statusBar * 2 - SCRIM_MIN_HEIGHT)) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), close) }
+                HoverTip(close) { IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
             content()
         }
@@ -575,8 +578,8 @@ internal fun ColumnScope.EventHandlers(script: ScriptItemDetails.Script, onChang
         ListSegment(i, handlers.size, fieldWidth) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(event, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                IconButton({ onChange(script.copy(eventHandlers = handlers.filterIndexed { j, _ -> j != i })) }) {
-                    Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.scripts_event_remove, event))
+                HoverTip(stringResource(R.string.scripts_event_remove, event)) {
+                    IconButton({ onChange(script.copy(eventHandlers = handlers.filterIndexed { j, _ -> j != i })) }) { Icon(painterResource(R.drawable.ic_remove), it) }
                 }
             }
         }
@@ -591,10 +594,12 @@ internal fun ColumnScope.EventHandlers(script: ScriptItemDetails.Script, onChang
         label = { Text(stringResource(R.string.scripts_event_new)) },
         singleLine = true,
         trailingIcon = {
-            IconButton({
-                onChange(script.copy(eventHandlers = handlers + event))
-                adding = ""
-            }, enabled = event.isNotEmpty() && event !in handlers) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.scripts_event_add)) }
+            HoverTip(stringResource(R.string.scripts_event_add)) {
+                IconButton({
+                    onChange(script.copy(eventHandlers = handlers + event))
+                    adding = ""
+                }, enabled = event.isNotEmpty() && event !in handlers) { Icon(painterResource(R.drawable.ic_add), it) }
+            }
         },
         readOnly = tv.readOnly,
     )

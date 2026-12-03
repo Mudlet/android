@@ -2,8 +2,6 @@ package org.mudlet.android.ui.about
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +24,7 @@ import org.mudlet.android.about.LicenceGroup
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.SectionHeader
-import org.mudlet.android.ui.settings.ReadingList
+import org.mudlet.android.ui.settings.ReadingColumn
 
 private val GROUP_TITLES = mapOf(
     LicenceGroup.APP to R.string.about_group_app,
@@ -58,52 +56,47 @@ fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     val open = { url: String -> openLink(uriHandler, context, url) }
     MudletScaffold(stringResource(R.string.about_title), onBack = onBack) { padding ->
-        ReadingList(padding) {
-            item {
-                Heading(stringResource(R.string.app_name), MaterialTheme.typography.headlineSmall)
-                Paragraph(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
-                Paragraph(stringResource(R.string.about_engine_mudlet, engine.version))
-                Paragraph(
-                    if (engine.commit.isEmpty()) {
-                        stringResource(R.string.about_engine_commit_unknown)
-                    } else {
-                        stringResource(R.string.about_engine_commit, engine.commit.take(12))
-                    },
-                )
-                UpdateCheck(open)
-                LinkButton(stringResource(R.string.about_report), onReportProblem)
-            }
-            item {
-                Heading(stringResource(R.string.help_heading))
-                for (link in listOf(Help.MANUAL, Help.LUA_FUNCTIONS)) LinkButton(stringResource(link.label)) { open(link.url) }
-                LinkButton(stringResource(R.string.help_tour), onTakeTour)
-                for (link in Help.COMMUNITY) LinkButton(stringResource(link.label)) { open(link.url) }
-                LinkButton(stringResource(R.string.help_changelog), onShowChangelog)
-            }
-            item {
-                Heading(stringResource(R.string.about_free_software_heading))
-                Paragraph(stringResource(R.string.about_free_software))
-                LinkButton(stringResource(R.string.about_source_app)) { open(appSourceUrl(BuildConfig.SOURCE_COMMIT)) }
-                LinkButton(stringResource(R.string.about_source_mudlet)) { open(mudletSourceUrl(engine.commit)) }
-                Paragraph(stringResource(R.string.about_qt_notice))
-                val qt = (licences as? LicenceList.Loaded)?.components?.firstOrNull { it.id == "qt" }
-                if (qt != null) LinkButton(stringResource(R.string.about_qt_source, qt.version)) { open(qt.source) }
-                LinkButton(stringResource(R.string.about_qt_relink)) { open(appSourceUrl(BuildConfig.SOURCE_COMMIT, "docs/licences.md")) }
-            }
-            item { Heading(stringResource(R.string.about_licences_heading)) }
+        ReadingColumn(padding) {
+            Heading(stringResource(R.string.app_name), MaterialTheme.typography.headlineSmall)
+            Paragraph(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+            Paragraph(stringResource(R.string.about_engine_mudlet, engine.version))
+            Paragraph(
+                if (engine.commit.isEmpty()) {
+                    stringResource(R.string.about_engine_commit_unknown)
+                } else {
+                    stringResource(R.string.about_engine_commit, engine.commit.take(12))
+                },
+            )
+            UpdateCheck(open)
+            LinkButton(stringResource(R.string.about_report), onReportProblem)
+            Heading(stringResource(R.string.help_heading))
+            for (link in listOf(Help.MANUAL, Help.LUA_FUNCTIONS)) LinkButton(stringResource(link.label)) { open(link.url) }
+            LinkButton(stringResource(R.string.help_tour), onTakeTour)
+            for (link in Help.COMMUNITY) LinkButton(stringResource(link.label)) { open(link.url) }
+            LinkButton(stringResource(R.string.help_changelog), onShowChangelog)
+            Heading(stringResource(R.string.about_free_software_heading))
+            Paragraph(stringResource(R.string.about_free_software))
+            LinkButton(stringResource(R.string.about_source_app)) { open(appSourceUrl(BuildConfig.SOURCE_COMMIT)) }
+            LinkButton(stringResource(R.string.about_source_mudlet)) { open(mudletSourceUrl(engine.commit)) }
+            Paragraph(stringResource(R.string.about_qt_notice))
+            val qt = (licences as? LicenceList.Loaded)?.components?.firstOrNull { it.id == "qt" }
+            if (qt != null) LinkButton(stringResource(R.string.about_qt_source, qt.version)) { open(qt.source) }
+            LinkButton(stringResource(R.string.about_qt_relink)) { open(appSourceUrl(BuildConfig.SOURCE_COMMIT, "docs/licences.md")) }
+            Heading(stringResource(R.string.about_licences_heading))
             when (licences) {
-                null -> item { Paragraph(stringResource(R.string.about_loading)) }
-                is LicenceList.Failed -> item { Paragraph(stringResource(R.string.about_load_failed, licences.reason)) }
-                is LicenceList.Loaded -> componentList(licences.components, selected, onOpenComponent)
+                null -> Paragraph(stringResource(R.string.about_loading))
+                is LicenceList.Failed -> Paragraph(stringResource(R.string.about_load_failed, licences.reason))
+                is LicenceList.Loaded -> ComponentList(licences.components, selected, onOpenComponent)
             }
         }
     }
 }
 
-private fun LazyListScope.componentList(components: List<Component>, selected: String?, onOpenComponent: (String) -> Unit) {
+@Composable
+private fun ComponentList(components: List<Component>, selected: String?, onOpenComponent: (String) -> Unit) {
     components.groupBy { it.group }.forEach { (group, inGroup) ->
-        item(key = "group-$group") { SectionHeader(stringResource(GROUP_TITLES.getValue(group))) }
-        itemsIndexed(inGroup, key = { _, component -> component.id }) { i, component ->
+        SectionHeader(stringResource(GROUP_TITLES.getValue(group)))
+        inGroup.forEachIndexed { i, component ->
             val openLabel = stringResource(R.string.about_open_licence)
             ListSegment(i, inGroup.size, Modifier.padding(horizontal = 16.dp), selected = component.id == selected) {
                 ListItem(

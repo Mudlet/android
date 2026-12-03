@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ProfileSession
 
 /** The game sheet's test tag. */
@@ -124,7 +125,7 @@ fun GameSheet(
         ) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.games_title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                IconButton(::hide) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.games_close)) }
+                HoverTip(stringResource(R.string.games_close)) { IconButton(::hide) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
             FrontCard(front, name, canReconnect, andHide(onReconnect), andHide(onDisconnect), onReplayStarted = ::hide)
             for (game in games) {
@@ -295,7 +296,7 @@ private fun GameRow(name: String, state: ConnectionState, unread: Long, attentio
             }
             GameBadges(unread, attention)
         }
-        IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.game_close, name)) }
+        HoverTip(stringResource(R.string.game_close, name)) { IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), it) } }
     }
 }
 

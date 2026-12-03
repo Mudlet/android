@@ -31,6 +31,7 @@ import org.mudlet.android.protocol.AddonCommand
 import org.mudlet.android.protocol.CommandEntry
 import org.mudlet.android.protocol.CommandMenu
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 
 /** Whether [ScriptCommandsButton] shows: the profile's packages added commands the GUI shows. */
 @Composable
@@ -55,9 +56,8 @@ fun ScriptCommandsButton() {
     val pulsing = commands.any { it.pulse && (it.onMenu || it.onToolbar) }
 
     Box {
-        IconButton({ expanded = true }) {
-            val description = stringResource(if (pulsing) R.string.commands_menu_attention else R.string.commands_menu)
-            BadgedBox(badge = { if (pulsing) Badge() }) { Icon(painterResource(R.drawable.ic_extension), description) }
+        HoverTip(stringResource(if (pulsing) R.string.commands_menu_attention else R.string.commands_menu)) {
+            IconButton({ expanded = true }) { BadgedBox(badge = { if (pulsing) Badge() }) { Icon(painterResource(R.drawable.ic_extension), it) } }
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             if (opened.isNotEmpty()) MenuBackItem { opened = opened.dropLast(1) }

@@ -126,21 +126,18 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(input and isFocused()).fetchSemanticsNodes().isNotEmpty() }
         if (gate) InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         compose.waitForIdle()
-        val before = state()
-        android.util.Log.i("TvDiag", "before: $before")
         remote(KeyEvent.KEYCODE_DPAD_UP)
         try {
             waitFor(hasText(LINE) and isFocused())
         } catch (e: Throwable) {
-            throw AssertionError("$locale: the remote's up did not put the caret on the line. BEFORE: $before AFTER: ${state()}", e)
+            throw AssertionError("$locale: the remote's up did not put the caret on the line. AFTER: ${state()}", e)
         }
-        val atCaret = state()
         remote(KeyEvent.KEYCODE_DPAD_CENTER)
         val copy = string(R.string.console_copy_line)
         try {
             waitFor(hasText(copy) and hasClickAction())
         } catch (e: Throwable) {
-            throw AssertionError("$locale: CENTRE-LOST AT-CARET: $atCaret AFTER: ${state()}", e)
+            throw AssertionError("$locale: CENTRE-LOST AFTER: ${state()}", e)
         }
         // The open menu is a window, and a root, of its own
         val root = isRoot() and hasAnyDescendant(hasText(copy))

@@ -482,6 +482,10 @@ scales; text sizes are in sp, so the system font size scales them.
   say), Back closing it, and goes back beside the list when it widens; the detail and the list are movable content, so
   what was typed in the one and how far the other is scrolled move with them, and a `SaveableStateHolder` keyed by the
   detail forgets the detail's once it is closed or another takes its place.
+- A foldable half open as a laptop is (tabletop, androidx.window's `FoldingFeature` half opened across the screen) puts
+  the game's text above the fold and the input line, the row under it and the movement pad below it (`TabletopFold`),
+  in the order TalkBack reads them on a flat screen. Flat, half open as a book, or with the fold too low for what goes
+  below it, as with the keyboard up, the game screen is laid out as on any other.
 - Material 3 Expressive's own components (`MaterialExpressiveTheme`, the shape morphs, button groups, the flexible top
   bars, `LoadingIndicator`) are experimental in the material3 the Compose BOM brings, so the app has none of them, only
   Expressive's springs and segmented lists, built with stable components.

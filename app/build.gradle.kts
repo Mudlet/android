@@ -367,6 +367,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.window)
 
     // The JVM tests of the licence data (src/test): org.json, which Android has built in, and JUnit
     testImplementation(libs.json)
@@ -379,4 +380,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.androidx.window.testing)
 }

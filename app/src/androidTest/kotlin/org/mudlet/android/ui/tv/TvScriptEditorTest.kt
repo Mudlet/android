@@ -1,30 +1,18 @@
 package org.mudlet.android.ui.tv
 
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.view.KeyEvent
-import android.view.View
-import android.view.Window
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.ComposeTimeoutException
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,14 +32,17 @@ import org.mudlet.android.ui.ScriptEditorDesignRule
 import org.mudlet.android.ui.enableAccessibilityChecksOfWhatShows
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import org.mudlet.android.ui.television
-import java.util.concurrent.atomic.AtomicInteger
+import org.mudlet.android.ui.tv.RemoteWalk.Companion.BACK
+import org.mudlet.android.ui.tv.RemoteWalk.Companion.CENTRE
+import org.mudlet.android.ui.tv.RemoteWalk.Companion.DOWN
+import org.mudlet.android.ui.tv.RemoteWalk.Companion.UP
 
 /**
  * On CI's Android TV emulator, each design of the script editor by a remote alone, in the debug build's pseudo-locales:
  * the D-pad walks the library to an item and its centre opens it; the D-pad walks to its Lua with no on-screen keyboard
- * coming up on the fields it passes; the centre brings the keyboard up to type with, and Back puts it away; the D-pad
- * goes on to the design's Apply, or One page's Done, whose centre saves the item; and Back goes back to the game. What
- * shows on the way passes the accessibility checks, and its text fits.
+ * coming up on the fields it passes; the centre brings the keyboard up to type with, as TalkBack's click and a pointer's
+ * tap do, and Back puts it away; the D-pad goes on to the design's Apply, or One page's Done, whose centre saves the
+ * item; and Back goes back to the game. What shows on the way passes the accessibility checks, and its text fits.
  */
 @RunWith(Parameterized::class)
 class TvScriptEditorTest(private val design: ScriptEditorDesign, private val locale: String) {
@@ -63,32 +54,17 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     // No notification permission to grant: Android TV grants it at install
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(ScriptDesignHarness.TIMEOUT_MS)).around(fake).around(ScriptEditorDesignRule(design))
-        .around(RestartedKeyboard()).around(AppLocaleRule(locale)).around(remote).around(compose)
+        .around(RestartedKeyboard()).around(OnScreenKeyboard()).around(AppLocaleRule(locale)).around(remote).around(compose)
 
-    private var showWithHardKeyboard: String? = null
+    private val walk = RemoteWalk(compose, remote)
 
-    // Each key and where the focus went, for a failure's message
-    private val path = StringBuilder()
-
-    // How many keys the activity has had released, for pressToTheApp()
-    private val released = AtomicInteger()
-
-    // Toward the item beside the library, which a TV's width shows; on the left in a right-to-left language
-    private val across by lazy { if (compose.activity.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT }
+    // Toward the item beside the library, which a TV's width shows
+    private val across get() = walk.across
 
     @Before
     fun openTheLibrary() {
         assertTrue("not a TV: the TV tests are for CI's Android TV emulator", compose.activity.resources.configuration.television)
-        compose.runOnUiThread {
-            val window = compose.activity.window
-            val app = window.callback
-            window.callback = object : Window.Callback by app {
-                override fun dispatchKeyEvent(event: KeyEvent): Boolean = app.dispatchKeyEvent(event).also { if (event.action == KeyEvent.ACTION_UP) released.incrementAndGet() }
-            }
-        }
-        // The emulator has a hardware keyboard, with which Android shows no on-screen one unless told to; a TV has none
-        showWithHardKeyboard = shell("settings get secure $SHOW_WITH_HARD_KEYBOARD").trim()
-        shell("settings put secure $SHOW_WITH_HARD_KEYBOARD 1")
+        walk.countKeys()
         compose.enableAccessibilityChecksOfWhatShows()
         t.openGame()
         // Not openLibrary(), which waits for Greet to show: in en-XA the kinds' chips, one to a line in the library's
@@ -97,74 +73,69 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         t.answerLists()
     }
 
-    @After
-    fun restoreTheSetting() {
-        val was = showWithHardKeyboard?.takeUnless { it == "null" || it.isEmpty() }
-        shell(if (was == null) "settings delete secure $SHOW_WITH_HARD_KEYBOARD" else "settings put secure $SHOW_WITH_HARD_KEYBOARD $was")
-    }
-
     @Test
     fun theRemoteOpensAnItemEditsItsLuaSavesItAndGoesBack() = traced {
-        walkTo("Greet in the library", t.row("Greet"), DOWN)
+        walk.walkTo("Greet in the library", t.row("Greet"), DOWN)
         t.assertTextFits(locale, "$design, the library, by the remote")
-        pressToTheApp(CENTRE)
+        walk.pressToTheApp(CENTRE)
         assertEquals(3, t.answerOpen().getInt("item"))
 
         if (design == ScriptEditorDesign.RECIPES) {
             val then = hasText(t.string(R.string.recipes_then)) and hasClickAction() and hasAnyAncestor(t.page)
             t.waitFor(then)
-            walkTo("the Then card", then, across, DOWN, UP)
+            walk.walkTo("the Then card", then, across, DOWN, UP)
             t.assertTextFits(locale, "$design, the item's overview, by the remote")
-            press(CENTRE)
+            walk.press(CENTRE)
             t.waitFor(t.editor)
         }
-        if (design == ScriptEditorDesign.ONE_PAGE) walkTo("the Lua", t.editor, DOWN, UP) else walkTo("the Lua", t.editor, across, DOWN, UP)
+        if (design == ScriptEditorDesign.ONE_PAGE) walk.walkTo("the Lua", t.editor, DOWN, UP) else walk.walkTo("the Lua", t.editor, across, DOWN, UP)
         // Long enough for a keyboard the focus brought up to show
         SystemClock.sleep(KEYBOARD_SHOWS_MS)
-        assertTrue("the Lua's focus brought up the on-screen keyboard", !keyboardShows())
+        assertTrue("the Lua's focus brought up the on-screen keyboard", !walk.keyboardShows())
         t.assertTextFits(locale, "$design, the item, its Lua focused by the remote")
 
-        press(CENTRE)
-        awaitKeyboard("the remote's centre on the Lua to bring it up", shows = true)
+        walk.press(CENTRE)
+        walk.awaitKeyboard("the remote's centre on the Lua to bring it up", shows = true)
         compose.onNode(t.editor and isFocused()).performTextInput(TYPED)
         t.waitFor(t.editor and hasText(TYPED, substring = true))
-        press(BACK)
-        awaitKeyboard("Back to put it away", shows = false)
-        assertTrue("Back from the keyboard took the focus off the Lua, to ${focus()}", focusedNow(t.editor))
+        walk.press(BACK)
+        walk.awaitKeyboard("Back to put it away", shows = false)
+        assertTrue("Back from the keyboard took the focus off the Lua, to ${walk.focus()}", walk.focusedNow(t.editor))
         // TalkBack's double tap is the field's click, not the centre
         compose.onNode(t.editor and isFocused()).performSemanticsAction(SemanticsActions.OnClick)
-        awaitKeyboard("TalkBack's click on the Lua to bring it up", shows = true)
-        press(BACK)
-        awaitKeyboard("Back to put it away again", shows = false)
+        walk.awaitKeyboard("TalkBack's click on the Lua to bring it up", shows = true)
+        walk.press(BACK)
+        walk.awaitKeyboard("Back to put it away again", shows = false)
+        // A pointer's tap, as a TV's touchpad or mouse gives
+        compose.onNode(t.editor and isFocused()).performTouchInput { click() }
+        walk.awaitKeyboard("a pointer's tap on the Lua to bring it up", shows = true)
+        walk.press(BACK)
+        walk.awaitKeyboard("Back to put it away once more", shows = false)
 
         when (design) {
-            // Down from the Lua comes to one of the item's buttons, which one by how they wrap, and Done ends their row
-            ScriptEditorDesign.ONE_PAGE -> {
-                val buttons = listOf(t.string(R.string.scripts_delete, "Greet"), t.string(R.string.scripts_move, "Greet"), t.string(R.string.scripts_discard), t.string(R.string.onepage_done))
-                walkTo("the item's buttons", buttons.map { hasText(it) }.reduce { a, b -> a or b } and hasClickAction(), DOWN)
-                walkTo("Done", hasText(t.string(R.string.onepage_done)) and hasClickAction(), across)
-            }
+            // Down from the Lua comes to Done, however the item's buttons wrap, before it leaves the item
+            ScriptEditorDesign.ONE_PAGE -> walk.walkTo("Done", hasText(t.string(R.string.onepage_done)) and hasClickAction(), DOWN)
 
             // Back goes to the overview: the Lua's keys stand where a step's Overview button is while the remote is on either
             ScriptEditorDesign.RECIPES -> {
-                press(BACK)
+                walk.press(BACK)
                 t.waitFor(t.apply)
-                walkTo("Apply", t.apply, DOWN, across, UP)
+                walk.walkTo("Apply", t.apply, DOWN, across, UP)
             }
 
             // In the item's title bar
-            ScriptEditorDesign.WORKBENCH -> walkTo("Apply", t.apply, UP, across)
+            ScriptEditorDesign.WORKBENCH -> walk.walkTo("Apply", t.apply, UP, across)
 
-            ScriptEditorDesign.CURRENT -> walkTo("Apply", t.apply, DOWN, across)
+            ScriptEditorDesign.CURRENT -> walk.walkTo("Apply", t.apply, DOWN, across)
         }
         t.assertTextFits(locale, "$design, the item changed, by the remote")
-        pressToTheApp(CENTRE)
+        walk.pressToTheApp(CENTRE)
         val edit = t.received("editScriptItem")
         assertTrue("the remote saved the Lua without what was typed: $edit", edit.getJSONObject("fields").getString("script").contains(TYPED))
         t.saved("trigger", 3, 0, "Greet", edit)
 
         val game = hasTestTag(GAME_TITLE_TAG)
-        repeat(BACKS_TO_GAME) { if (compose.onAllNodes(game).fetchSemanticsNodes().isEmpty()) press(BACK) }
+        repeat(BACKS_TO_GAME) { if (compose.onAllNodes(game).fetchSemanticsNodes().isEmpty()) walk.press(BACK) }
         t.waitFor(game)
     }
 
@@ -173,92 +144,13 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         try {
             test()
         } catch (e: Throwable) {
-            throw AssertionError("$design, $locale: ${e.message}\nThe remote's keys:\n$path", e)
+            throw AssertionError("$design, $locale: ${e.message}\nThe remote's keys:\n${walk.path}", e)
         }
     }
-
-    /**
-     * Presses [keys] in turn, each until the focus is on [target] or stays where it was, as a key that moves nothing
-     * does: one a keyboard has taken, or at the edge of what that key reaches.
-     */
-    private fun walkTo(what: String, target: SemanticsMatcher, vararg keys: Int) {
-        for (key in keys) {
-            repeat(MAX_STEPS) {
-                if (focusedNow(target)) return
-                val before = focus()
-                press(key)
-                if (!awaitFocusFrom(before)) return@repeat
-            }
-            if (focusedNow(target)) return
-        }
-        if (!focusedNow(target)) throw AssertionError("the remote did not reach $what; the focus is on ${focus()}, keyboard shows: ${keyboardShows()}")
-    }
-
-    // The keys come through the system, so after press() returns
-    private fun awaitFocusFrom(before: String): Boolean = try {
-        compose.waitUntil(MOVE_MS) { focus() != before }
-        true
-    } catch (_: ComposeTimeoutException) {
-        false
-    } finally {
-        path.append("  -> ${focus()}${if (keyboardShows()) ", keyboard" else ""}\n")
-    }
-
-    private fun press(key: Int) {
-        // A key sent before the window has the input focus, as while it opens, goes nowhere; a menu's popup takes it
-        compose.waitUntil(WAIT_MS) { compose.runOnIdle { compose.activity.hasWindowFocus() } || compose.onAllNodes(isPopup()).fetchSemanticsNodes().isNotEmpty() }
-        path.append(KeyEvent.keyCodeToString(key).removePrefix("KEYCODE_")).append('\n')
-        remote.press(key)
-    }
-
-    /**
-     * As [press], then waits for the activity to have the key, for a read of the fake engine's socket to follow: that read
-     * blocks the test thread, and what the key starts, such as an item page's request for its fields, then waited for it
-     * to give up.
-     */
-    private fun pressToTheApp(key: Int) {
-        val before = released.get()
-        press(key)
-        compose.waitUntil(WAIT_MS) { released.get() > before }
-    }
-
-    private fun awaitKeyboard(what: String, shows: Boolean) = try {
-        compose.waitUntil(WAIT_MS) { keyboardShows() == shows }
-    } catch (e: ComposeTimeoutException) {
-        throw AssertionError("waited for $what: the on-screen keyboard ${if (shows) "did not come up" else "stayed up"}; the focus is on ${focus()}", e)
-    }
-
-    private fun keyboardShows(): Boolean = compose.runOnIdle {
-        ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-    }
-
-    private fun focusedNow(matcher: SemanticsMatcher) = compose.onAllNodes(matcher and isFocused()).fetchSemanticsNodes().isNotEmpty()
-
-    private fun focus(): String = compose.onAllNodes(isFocused()).fetchSemanticsNodes().joinToString { it.describe() }.ifEmpty { "nothing" }
-
-    private fun SemanticsNode.describe(): String {
-        val text = config.getOrNull(SemanticsProperties.Text)?.joinToString("/") { it.text }
-        val edited = config.getOrNull(SemanticsProperties.EditableText)?.text
-        val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("/")
-        val said = listOfNotNull(text, edited?.let { "\"$it\"" }, description).joinToString(" ").take(DESCRIBED)
-        return "[$said at ${boundsInWindow.left.toInt()},${boundsInWindow.top.toInt()}]"
-    }
-
-    private fun shell(command: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        .let { fd -> ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() } }
 
     companion object {
-        private const val DOWN = KeyEvent.KEYCODE_DPAD_DOWN
-        private const val UP = KeyEvent.KEYCODE_DPAD_UP
-        private const val CENTRE = KeyEvent.KEYCODE_DPAD_CENTER
-        private const val BACK = KeyEvent.KEYCODE_BACK
-        private const val SHOW_WITH_HARD_KEYBOARD = "show_ime_with_hard_keyboard"
         private const val TYPED = "--tv"
-        private const val MAX_STEPS = 25
         private const val BACKS_TO_GAME = 4
-        private const val DESCRIBED = 60
-        private const val WAIT_MS = 10_000L
-        private const val MOVE_MS = 2_000L
         private const val KEYBOARD_SHOWS_MS = 2_000L
 
         @JvmStatic

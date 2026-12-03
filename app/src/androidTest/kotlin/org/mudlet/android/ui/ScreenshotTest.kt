@@ -393,7 +393,7 @@ class ScreenshotTest {
 
     private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
-    /** [block] on a screen the size of a 10-inch tablet's, on its side; the density's change recreates the activity each way. */
+    /** [block] on a screen the size of a 10-inch tablet's, on its side, which the Activity takes in place each way. */
     private fun onATablet(block: () -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
 
@@ -414,10 +414,10 @@ class ScreenshotTest {
         }
     }
 
-    // waitForIdle does not wait for a recreation Android has yet to deliver: the test would go on with the activity it
-    // replaces, and a menu opened there closes as it goes
-    private fun awaitActivity(what: String, recreated: (Configuration) -> Boolean) {
-        compose.waitUntil(what, WAIT_MS) { recreated(compose.activity.resources.configuration) }
+    // waitForIdle does not wait for a configuration change Android has yet to deliver: the test would go on with the
+    // screen laid out for the one before
+    private fun awaitActivity(what: String, changed: (Configuration) -> Boolean) {
+        compose.waitUntil(what, WAIT_MS) { changed(compose.activity.resources.configuration) }
         compose.waitForIdle()
     }
 

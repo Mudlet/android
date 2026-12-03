@@ -218,7 +218,7 @@ fun Console(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val style = remember(textSizeSp) { TextStyle(fontFamily = FontFamily.Monospace, fontSize = textSizeSp.sp) }
-    val cell = remember(measurer, density, style) {
+    val cell = remember(style) {
         val row = measurer.measure("M".repeat(CELLS_MEASURED), style, softWrap = false)
         CellSize(row.getLineRight(0) / CELLS_MEASURED, row.size.height)
     }

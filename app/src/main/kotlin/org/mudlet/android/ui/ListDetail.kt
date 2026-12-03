@@ -88,7 +88,6 @@ fun <K : Any> ListDetail(
     var beside by rememberSaveable { mutableStateOf<K?>(null) }
     LaunchedEffect(detail) {
         // Only when the detail changes, not when another screen is opened over this one: back, the detail is as it was
-        last?.takeIf { it != detail }?.let(states::removeState)
         last = detail
         if (detail == null) beside = null
     }
@@ -104,7 +103,7 @@ fun <K : Any> ListDetail(
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth < EXPANDED_WIDTH) {
             if (detail != null && detail != beside) LaunchedEffect(detail) { onNarrowed(detail) }
-            if (detail != null && detail == beside) detailPane(detail) else listPane(false)
+            if (detail != null && detail == beside) detailContent(detail) else list(false)
         } else {
             SideEffect { beside = detail }
             Row(Modifier.fillMaxSize()) {

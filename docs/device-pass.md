@@ -294,6 +294,10 @@ top of the screen and pick the desktop view), with a game connected:
    beside the app, and drag the `.zip` onto the list: the list is outlined while the file is over it, and once you let
    go the app shows what the file holds and asks for a name, as opening the file with Mudlet does. Cancel writes
    nothing.
+7. With a game connected, change the display size (on a Chromebook: Settings, Device, Displays, Display size; on a
+   tablet: Settings, Display), or drag the window to a monitor of another size: the text and buttons grow or shrink,
+   the game's text fits the window again, the game stays connected, what you typed stays, and the screen does not
+   start again.
 
 ## Part 18. A TV and its remote
 

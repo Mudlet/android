@@ -30,6 +30,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.text.TextRange
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -140,6 +143,7 @@ class EscapeKeyTest {
     fun escSelectsAScriptsCommandLineAndLeavesATextBoxBe() = withScriptWindows { windowLine, textBox ->
         // As desktop's TCommandLine: its own text selected whole, the focus kept
         compose.onNode(windowLine).performTextInput("say hi")
+        hideTheSoftKeyboard()
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
@@ -147,6 +151,7 @@ class EscapeKeyTest {
 
         // As desktop's QPlainTextEdit, which leaves Esc be: not the input line's either
         compose.onNode(textBox).requestFocus()
+        hideTheSoftKeyboard()
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNode(textBox).assertIsFocused().assert(editableText("first"))
         compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
@@ -188,6 +193,7 @@ class EscapeKeyTest {
         key(KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         shows(find and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
         compose.onNode(mainLine()).requestFocus()
+        hideTheSoftKeyboard()
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNode(mainLine()).assertIsFocused()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 5)))
@@ -257,6 +263,15 @@ class EscapeKeyTest {
             session.windows(emptyList(), full = true)
             compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.AUTO }
         }
+    }
+
+    // As with a hardware keyboard, which keeps the soft one away: API 28's keyboard, while it shows and marks the word at
+    // the caret, keeps Esc to itself, as a keyboard showing takes Back first
+    private fun hideTheSoftKeyboard() {
+        val window = compose.activity.window
+        compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil(WAIT_MS) { compose.runOnUiThread<Boolean> { ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) != true } }
+        compose.waitForIdle()
     }
 
     // Through the window, as a keyboard's key comes, not to a Compose node: Esc is taken before the views

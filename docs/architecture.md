@@ -1387,6 +1387,8 @@ kept by `ScriptItemsClient`:
   `QPlainTextEdit`, which does nothing with Esc), and the console's search bar closes, from any of its parts, as
   desktop's find bar does, and gives the input line the focus. Back is not theirs, so it still leaves the game from
   them. Not yet: Esc resetting the engine's completion. `EscapeKeyTest` checks it.
+  A soft keyboard on the screen gets Esc before the app, as it gets Back: API 28's keeps it while it marks the word at
+  the caret, so the tests hide it first, as a hardware keyboard does.
 - The game's title (`GameTitle`) tells TalkBack when a keyboard's focus is on it, which its cleared semantics would
   otherwise hide.
 - A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history

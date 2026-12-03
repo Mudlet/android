@@ -16,14 +16,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.traversalIndex
@@ -111,15 +106,10 @@ fun GameTitle(
         if (previous != null) add(action(stringResource(R.string.game_previous, previous)) { onSwitch(previous) })
     }
     val colors = MaterialTheme.colorScheme
-    // Surface's own focus is under the cleared semantics, so a keyboard's focus on the title is told from here
-    var keyboardFocus by remember { mutableStateOf(false) }
     Surface(
         onClick = onShowGames,
-        modifier = modifier.testTag(GAME_TITLE_TAG).gameSwipe(swipe, { leftward }, { rightward }, { currentSwitch(it) }, tick).onFocusChanged {
-            keyboardFocus = it.hasFocus
-        }.clearAndSetSemantics {
+        modifier = modifier.testTag(GAME_TITLE_TAG).gameSwipe(swipe, { leftward }, { rightward }, { currentSwitch(it) }, tick).clearAndSetSemantics {
             contentDescription = description
-            focused = keyboardFocus
             role = Role.Button
             traversalIndex = TITLE_TRAVERSAL_INDEX
             onClick(showLabel) {

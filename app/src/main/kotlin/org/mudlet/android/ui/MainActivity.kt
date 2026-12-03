@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
     // Android goes Back on an Esc nothing took only where the keyboard's layout says so. A dialog or a menu is a window
     // of its own, which takes its own Esc
     private fun escape(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_ESCAPE || !event.hasNoModifiers()) return false
+        if (event.keyCode != KeyEvent.KEYCODE_ESCAPE || event.hasNoModifiers()) return false
         if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) EscapeKey.press(onBackPressedDispatcher)
         return true
     }

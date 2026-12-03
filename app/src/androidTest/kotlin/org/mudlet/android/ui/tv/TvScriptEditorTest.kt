@@ -52,7 +52,7 @@ import org.mudlet.android.ui.television
  * shows on the way passes the accessibility checks, and its text fits.
  */
 @RunWith(Parameterized::class)
-class TvScriptEditorTest(private val design: ScriptEditorDesign, private val locale: String) {
+class TvScriptEditorTest(private val design: ScriptEditorDesign, private val locale: String, @Suppress("unused") private val n: Int) {
     private val fake = FakeEngineRule()
     private val compose = createAndroidComposeRule<MainActivity>()
     private val remote = UinputRemote()
@@ -71,8 +71,21 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
     // Toward the item beside the library, which a TV's width shows; on the left in a right-to-left language
     private val across by lazy { if (compose.activity.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT }
 
+    private val keyLog = java.util.Collections.synchronizedList(mutableListOf<String>())
+
     @Before
     fun openTheLibrary() {
+        compose.runOnUiThread {
+            val w = compose.activity.window
+            val original = w.callback
+            w.callback = object : android.view.Window.Callback by original {
+                override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                    val r = original.dispatchKeyEvent(event)
+                    keyLog.add("${KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_")} a=${event.action} rep=${event.repeatCount} held=${event.eventTime - event.downTime} dev=${event.deviceId} at=${event.eventTime} now=${SystemClock.uptimeMillis()} handled=$r")
+                    return r
+                }
+            }
+        }
         assertTrue("not a TV: the TV tests are for CI's Android TV emulator", compose.activity.resources.configuration.television)
         // The emulator has a hardware keyboard, with which Android shows no on-screen one unless told to; a TV has none
         showWithHardKeyboard = shell("settings get secure $SHOW_WITH_HARD_KEYBOARD").trim()
@@ -96,7 +109,11 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         walkTo("Greet in the library", t.row("Greet"), DOWN)
         t.assertTextFits(locale, "$design, the library, by the remote")
         press(CENTRE)
+        SystemClock.sleep(1_500)
+        path.append("PROBE after open centre: focus=${focus()} keys=$keyLog\n")
+        android.util.Log.i("PROBE", path.toString())
         assertEquals(3, t.answerOpen().getInt("item"))
+        throw AssertionError("PROBE ok open; keys=$keyLog")
 
         if (design == ScriptEditorDesign.RECIPES) {
             val then = hasText(t.string(R.string.recipes_then)) and hasClickAction() and hasAnyAncestor(t.page)
@@ -238,7 +255,7 @@ class TvScriptEditorTest(private val design: ScriptEditorDesign, private val loc
         private const val KEYBOARD_SHOWS_MS = 2_000L
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0},{1}")
-        fun cases() = ScriptEditorDesign.entries.flatMap { design -> listOf("en-XA", "ar-XB").map { arrayOf<Any>(design, it) } }
+        @Parameterized.Parameters(name = "{0},{1},{2}")
+        fun cases() = (1..4).flatMap { n -> listOf(ScriptEditorDesign.ONE_PAGE, ScriptEditorDesign.CURRENT).flatMap { design -> listOf("en-XA", "ar-XB").map { arrayOf<Any>(design, it, n) } } }
     }
 }

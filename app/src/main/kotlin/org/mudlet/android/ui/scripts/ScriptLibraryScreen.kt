@@ -68,6 +68,7 @@ import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.ansiText
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.scripts.designs.EditorDesignRow
 import org.mudlet.android.ui.settings.MAX_WIDTH
 import org.mudlet.android.ui.settings.Overline
@@ -234,10 +235,11 @@ internal fun SearchAsTyped(scripts: ScriptItemsClient, query: String, options: S
 
 @Composable
 internal fun LibrarySearchField(query: String, onQuery: (String) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         query,
         onQuery,
-        itemWidth.padding(vertical = 8.dp),
+        itemWidth.padding(vertical = 8.dp).then(tv.modifier),
         placeholder = { Text(stringResource(R.string.scripts_search)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -247,6 +249,7 @@ internal fun LibrarySearchField(query: String, onQuery: (String) -> Unit) {
         },
         singleLine = true,
         shape = CircleShape,
+        readOnly = tv.readOnly,
     )
 }
 

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.protocol.LuaProblem
 import org.mudlet.android.ui.ScriptItemsClient
+import org.mudlet.android.ui.keyboardOnCentre
 
 /** The Lua field of an item's page, for tests to find. */
 const val LUA_EDITOR_TAG = "luaEditor"
@@ -181,10 +182,12 @@ internal fun LuaField(state: LuaFieldState, viewport: Int, focus: FocusRequester
         BoxWithConstraints(Modifier.weight(1f).padding(start = if (numbered) 0.dp else 16.dp)) {
             // At least as wide as its place, so that a tap beside a short line reaches the field
             val width = maxWidth
+            val tv = keyboardOnCentre()
             BasicTextField(
                 value,
                 state::type,
-                Modifier.then(if (numbered) Modifier.horizontalScroll(rememberScrollState()) else Modifier).focusRequester(focus).onFocusChanged { state.focused = it.isFocused }.testTag(LUA_EDITOR_TAG),
+                Modifier.then(if (numbered) Modifier.horizontalScroll(rememberScrollState()) else Modifier).focusRequester(focus).onFocusChanged { state.focused = it.isFocused }.testTag(LUA_EDITOR_TAG).then(tv.modifier),
+                readOnly = tv.readOnly,
                 textStyle = style,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 onTextLayout = { layout = it },

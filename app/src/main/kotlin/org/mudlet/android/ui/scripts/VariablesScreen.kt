@@ -60,6 +60,7 @@ import org.mudlet.android.protocol.shownName
 import org.mudlet.android.protocol.variableRows
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.VariablesClient
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.settings.MAX_WIDTH
 
 /** The Variables screen's list, for tests to scroll. */
@@ -138,10 +139,11 @@ private fun rowKey(row: VariableRow): String {
 
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         query,
         onQuery,
-        rowWidth.padding(vertical = 8.dp),
+        rowWidth.padding(vertical = 8.dp).then(tv.modifier),
         placeholder = { Text(stringResource(R.string.variables_search)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -151,6 +153,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         },
         singleLine = true,
         shape = CircleShape,
+        readOnly = tv.readOnly,
     )
 }
 

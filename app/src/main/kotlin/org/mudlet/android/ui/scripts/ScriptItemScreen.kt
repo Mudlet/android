@@ -82,6 +82,7 @@ import org.mudlet.android.ui.LocalInDetailPane
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ScriptItemsClient
 import org.mudlet.android.ui.SectionHeader
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.settings.MAX_WIDTH
 import org.mudlet.android.ui.sheetInsets
 
@@ -279,12 +280,14 @@ internal fun NotRunningBanner(error: String, modifier: Modifier) {
 
 @Composable
 internal fun NameField(item: ScriptItem, onChange: (ScriptItem) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         item.node.name,
         { onChange(item.copy(node = item.node.copy(name = it))) },
-        fieldWidth.padding(top = 8.dp),
+        fieldWidth.padding(top = 8.dp).then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_name)) },
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }
 
@@ -382,24 +385,28 @@ internal fun ColumnScope.TriggerOptions(trigger: ScriptItemDetails.Trigger, onCh
     }
     SwitchField(R.string.scripts_sound, R.string.scripts_sound_hint, trigger.sound) { onChange(trigger.copy(sound = it)) }
     if (trigger.sound) {
+        val tv = keyboardOnCentre()
         OutlinedTextField(
             trigger.soundFile,
             { onChange(trigger.copy(soundFile = it)) },
-            fieldWidth,
+            fieldWidth.then(tv.modifier),
             label = { Text(stringResource(R.string.scripts_sound_file)) },
             singleLine = true,
+            readOnly = tv.readOnly,
         )
     }
 }
 
 @Composable
 internal fun TriggerCommand(trigger: ScriptItemDetails.Trigger, onChange: (ScriptItemDetails.Trigger) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         trigger.command,
         { onChange(trigger.copy(command = it)) },
-        fieldWidth.padding(top = 8.dp),
+        fieldWidth.padding(top = 8.dp).then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_trigger_command)) },
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }
 
@@ -455,6 +462,7 @@ private fun PatternRow(
             }
         }
         val label = stringResource(R.string.scripts_pattern, number)
+        val tv = keyboardOnCentre()
         when (pattern.type) {
             TriggerPatternType.PROMPT -> Text(stringResource(R.string.pattern_prompt_description), Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -467,7 +475,7 @@ private fun PatternRow(
             else -> OutlinedTextField(
                 pattern.text,
                 onText,
-                Modifier.fillMaxWidth().padding(end = 8.dp),
+                Modifier.fillMaxWidth().padding(end = 8.dp).then(tv.modifier),
                 label = { Text(label) },
                 textStyle = if (pattern.type == TriggerPatternType.REGEX || pattern.type == TriggerPatternType.LUA) {
                     MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
@@ -475,6 +483,7 @@ private fun PatternRow(
                     MaterialTheme.typography.bodyLarge
                 },
                 singleLine = true,
+                readOnly = tv.readOnly,
             )
         }
     }
@@ -532,25 +541,29 @@ private fun PatternTypeSheet(current: TriggerPatternType, onDismiss: () -> Unit,
 @Composable
 internal fun ColumnScope.AliasPattern(alias: ScriptItemDetails.Alias, onChange: (ScriptItemDetails.Alias) -> Unit) {
     SectionHeader(stringResource(R.string.scripts_patterns), fieldWidth)
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         alias.pattern,
         { onChange(alias.copy(pattern = it)) },
-        fieldWidth,
+        fieldWidth.then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_alias_pattern)) },
         supportingText = { Text(stringResource(R.string.scripts_alias_pattern_hint)) },
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }
 
 @Composable
 internal fun AliasCommand(alias: ScriptItemDetails.Alias, onChange: (ScriptItemDetails.Alias) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         alias.command,
         { onChange(alias.copy(command = it)) },
-        fieldWidth,
+        fieldWidth.then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_alias_command)) },
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }
 
@@ -570,10 +583,11 @@ internal fun ColumnScope.EventHandlers(script: ScriptItemDetails.Script, onChang
     }
     var adding by rememberSaveable { mutableStateOf("") }
     val event = adding.trim()
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         adding,
         { adding = it },
-        fieldWidth.padding(top = 8.dp),
+        fieldWidth.padding(top = 8.dp).then(tv.modifier),
         label = { Text(stringResource(R.string.scripts_event_new)) },
         singleLine = true,
         trailingIcon = {
@@ -582,6 +596,7 @@ internal fun ColumnScope.EventHandlers(script: ScriptItemDetails.Script, onChang
                 adding = ""
             }, enabled = event.isNotEmpty() && event !in handlers) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.scripts_event_add)) }
         },
+        readOnly = tv.readOnly,
     )
 }
 
@@ -621,13 +636,14 @@ private fun NumberField(@StringRes label: Int, value: Int, range: IntRange, onVa
 internal fun NumberField(label: String, value: Int, range: IntRange, modifier: Modifier, onInvalid: () -> Unit = {}, onValue: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     val typed = text.toIntOrNull()
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         text,
         {
             text = it
             it.toIntOrNull()?.takeIf { n -> n in range }?.let(onValue) ?: onInvalid()
         },
-        modifier,
+        modifier.then(tv.modifier),
         label = { Text(label) },
         isError = typed == null || typed !in range,
         supportingText = if (typed == null || typed !in range) {
@@ -637,6 +653,7 @@ internal fun NumberField(label: String, value: Int, range: IntRange, modifier: M
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }
 
@@ -645,13 +662,14 @@ internal fun NumberField(label: String, value: Int, range: IntRange, modifier: M
 private fun ColorField(@StringRes label: Int, color: Int?, onColor: (Int?) -> Unit) {
     var text by remember(color) { mutableStateOf(rgbText(color)) }
     val valid = text.isEmpty() || rgbColor(text) != null
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         text,
         {
             text = it.trim()
             if (text.isEmpty()) onColor(null) else rgbColor(text)?.let(onColor)
         },
-        fieldWidth,
+        fieldWidth.then(tv.modifier),
         label = { Text(stringResource(label)) },
         leadingIcon = {
             Box(
@@ -662,5 +680,6 @@ private fun ColorField(@StringRes label: Int, color: Int?, onColor: (Int?) -> Un
         isError = !valid,
         supportingText = { Text(stringResource(R.string.scripts_color_hint)) },
         singleLine = true,
+        readOnly = tv.readOnly,
     )
 }

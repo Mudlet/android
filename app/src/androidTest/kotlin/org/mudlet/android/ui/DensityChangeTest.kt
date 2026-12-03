@@ -99,7 +99,25 @@ class DensityChangeTest {
             assertSame("the Activity the game started in", activity, compose.activity)
 
             // dp and sp are fewer pixels now: what is laid out in them is measured again
-            compose.waitUntil(WAIT_MS) { abs(inputHeightPx() - inputBefore * lower / dpi) <= ROUNDING_PX }
+            run {
+                val samples = mutableListOf<String>()
+                val until = SystemClock.uptimeMillis() + WAIT_MS
+                var ok = false
+                while (SystemClock.uptimeMillis() < until) {
+                    compose.waitForIdle()
+                    val node = compose.onNode(input).fetchSemanticsNode()
+                    val root = compose.onRoot().fetchSemanticsNode()
+                    var dm = 0f
+                    instrumentation.runOnMainSync { dm = compose.activity.resources.displayMetrics.density }
+                    samples.add("h=${node.size.height} w=${node.size.width} li=${node.layoutInfo.density.density} rootLi=${root.layoutInfo.density.density} root=${root.size} dm=$dm")
+                    if (abs(node.size.height - inputBefore * lower / dpi) <= ROUNDING_PX) {
+                        ok = true
+                        break
+                    }
+                    Thread.sleep(500)
+                }
+                assertTrue("DIAG input before=$inputBefore dpi=$dpi lower=$lower samples=${samples.distinct()}", ok)
+            }
             val after = settledScreenSize()
             assertTrue("smaller text in pixels, more columns: $columnsBefore, then ${after.first}", after.first > columnsBefore)
             assertConsoleFits(after)

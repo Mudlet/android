@@ -311,7 +311,18 @@ class ScreenshotTest {
 
         if (mode == "light") {
             onATablet {
-                compose.pickFromGameMenu(string(R.string.settings_title))
+                try {
+                    compose.pickFromGameMenu(string(R.string.settings_title))
+                } catch (e: AssertionError) {
+                    val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().joinToString { r ->
+                        "root size=${r.size} win=${r.boundsInWindow} d=${r.layoutInfo.density.density}"
+                    }
+                    val items = compose.onAllNodes(hasText(string(R.string.settings_title))).fetchSemanticsNodes().joinToString { n ->
+                        "item win=${n.boundsInWindow} root=${n.boundsInRoot} d=${n.layoutInfo.density.density}"
+                    }
+                    val config = compose.activity.resources.configuration
+                    throw AssertionError("DIAG roots=[$roots] items=[$items] config=${config.screenWidthDp}x${config.screenHeightDp} dpi=${config.densityDpi} o=${config.orientation}", e)
+                }
                 compose.scrollSettingsHubTo(hasText(string(R.string.settings_appearance)))
                 activate(hasText(string(R.string.settings_appearance)))
                 waitFor(hasText(string(R.string.settings_text_size)))

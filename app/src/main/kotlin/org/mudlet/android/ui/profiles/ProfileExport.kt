@@ -79,7 +79,7 @@ internal sealed interface ExportState {
 
 /**
  * The exports under way and just ended, by profile, in the app's process rather than the editor's composition: a
- * language or density change recreates the activity, and Back can leave the editor, while a large profile is still
+ * language or dark theme change recreates the activity, and Back can leave the editor, while a large profile is still
  * being written.
  */
 internal object Exports {

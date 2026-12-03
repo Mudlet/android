@@ -2126,7 +2126,7 @@ that attaches later is told too. The UI shows it as a marker line.
   Qt's default of 37.
 
 ## Lifecycle
-- **Activity finished ("Kill UI") or recreated (a density, language or dark theme change).**
+- **Activity finished ("Kill UI") or recreated (a language or dark theme change).**
   - *Verified on the host; expected on the phone.*
   - `onStop` stops the UI's link. Qt is in another process and does not notice
     anything except the socket closing. The game connection stays up (host test:
@@ -2146,11 +2146,20 @@ that attaches later is told too. The UI shows it as a marker line.
     changes itself, so the Activity is not remade: Compose lays the screen out
     again and the link stays up. A remade Activity's window would go mid-frame,
     and Compose's test wait for the next frame, which has no deadline, would
-    wait on it for ever (API 28 remakes it without keeping the window). A
-    density change still remakes it.
+    wait on it for ever (API 28 remakes it without keeping the window).
   - It takes `orientation`, `keyboard`, `keyboardHidden` and `navigation` too: a
     rotation, a desktop window dragged from wide to tall, and a keyboard plugged
     in or taken away, as on a Chromebook, lay it out again in place as well.
+  - It takes `density` as well: ChromeOS's display size setting, Android's own,
+    and a window moved to a monitor of another density lay the screen out
+    again at the new density. What is measured in pixels is remembered with
+    the density as a key: the console's character cell and so its columns and
+    rows (`setScreenSize`), the main window's size and `dpr`
+    (`setMainWindowDevice`), the mapper's `setMapScale` and the app map's size
+    are measured and sent again. The map's zoom, which the engine keeps, and
+    the scrollback's position and what is typed, which the composition keeps,
+    stay as they were. `DensityChangeTest` checks the Activity, the columns,
+    the `dpr` and what is typed.
 - **Service stopped** (the "Stop engine" button, or the notification's Quit action).
   - *Expected.*
   - `stopService` leads to `QtServiceBase.onDestroy`: Qt terminates and then

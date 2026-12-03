@@ -134,9 +134,14 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         } catch (e: Throwable) {
             throw AssertionError("$locale: the remote's up did not put the caret on the line. BEFORE: $before AFTER: ${state()}", e)
         }
+        val atCaret = state()
         remote(KeyEvent.KEYCODE_DPAD_CENTER)
         val copy = string(R.string.console_copy_line)
-        waitFor(hasText(copy) and hasClickAction())
+        try {
+            waitFor(hasText(copy) and hasClickAction())
+        } catch (e: Throwable) {
+            throw AssertionError("$locale: CENTRE-LOST AT-CARET: $atCaret AFTER: ${state()}", e)
+        }
         // The open menu is a window, and a root, of its own
         val root = isRoot() and hasAnyDescendant(hasText(copy))
         compose.onNode(root).tryPerformAccessibilityChecks()
@@ -158,7 +163,7 @@ class TvLineMenuPseudoLocaleTest(private val locale: String, private val gate: B
         // Closed, as a menu's window left open would take the next test's keys
         remote(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(copy)).fetchSemanticsNodes().isEmpty() }
-        throw AssertionError("DIAG-OK BEFORE: $before")
+        throw AssertionError("DIAG-OK keys=${org.mudlet.android.ui.diag.DiagKeys.log.takeLast(40)}")
     }
 
     // As the system injects a remote's key: from the D-pad source

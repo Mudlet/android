@@ -315,6 +315,7 @@ fun Console(
         }
     }
     val caretKeys = Modifier.onKeyEvent { event ->
+        org.mudlet.android.ui.diag.DiagKeys.add("caret:${event.nativeKeyEvent.keyCode}/${event.nativeKeyEvent.action} caret=$caret")
         if (!caret) return@onKeyEvent false
         if (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter) {
             // On the key's release: the menu opened on its press would take the release as a choice

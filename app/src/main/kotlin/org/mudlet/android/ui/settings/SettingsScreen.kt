@@ -50,6 +50,7 @@ import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.SectionHeader
+import org.mudlet.android.ui.keyboardOnCentre
 import java.util.Locale
 
 /** The settings hub's test tag. */
@@ -142,12 +143,13 @@ private val itemWidth = Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth()
 
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         query,
         onQuery,
         // Over the list: Compose gives a row the list's top cuts a touch area 24 dp above the cut, and takes it out of
         // whatever is drawn before the list, which left accessibility a field 40 dp high
-        Modifier.zIndex(1f).padding(horizontal = 16.dp).then(itemWidth).padding(vertical = 8.dp),
+        Modifier.zIndex(1f).padding(horizontal = 16.dp).then(itemWidth).padding(vertical = 8.dp).then(tv.modifier),
         placeholder = { Text(stringResource(R.string.settings_search)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -157,6 +159,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         },
         singleLine = true,
         shape = CircleShape,
+        readOnly = tv.readOnly,
     )
 }
 

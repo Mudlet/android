@@ -68,6 +68,7 @@ import org.mudlet.android.ui.game.CloseGameQuestion
 import org.mudlet.android.ui.game.ConnectionState
 import org.mudlet.android.ui.game.closeGame
 import org.mudlet.android.ui.game.live
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.settings.MAX_WIDTH
 
 /**
@@ -267,32 +268,38 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                 Text(stringResource(R.string.game_link_check), style = MaterialTheme.typography.bodyMedium)
             }
             if (name == null) {
+                val nameKeys = keyboardOnCentre()
                 OutlinedTextField(
                     newName,
                     { newName = it },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().then(nameKeys.modifier),
                     label = { Text(stringResource(R.string.profile_name)) },
                     singleLine = true,
+                    readOnly = nameKeys.readOnly,
                 )
             }
+            val hostKeys = keyboardOnCentre()
             OutlinedTextField(
                 host,
                 { host = it },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().then(hostKeys.modifier),
                 label = { Text(stringResource(R.string.profile_host)) },
                 singleLine = true,
                 supportingText = { Text(stringResource(R.string.profile_host_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                readOnly = hostKeys.readOnly,
             )
+            val portKeys = keyboardOnCentre()
             OutlinedTextField(
                 port,
                 { port = it },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().then(portKeys.modifier),
                 label = { Text(stringResource(R.string.profile_port)) },
                 singleLine = true,
                 isError = portNumber == null,
                 supportingText = if (portNumber == null) ({ Text(stringResource(R.string.profile_port_invalid)) }) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                readOnly = portKeys.readOnly,
             )
             SwitchRow(stringResource(R.string.profile_tls), tls) { tls = it }
 
@@ -302,23 +309,27 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                 is LoginSummary.As -> stringResource(if (summary.password) R.string.profile_login_as_password else R.string.profile_login_as, summary.login)
             }
             FoldedSection(stringResource(R.string.profile_login_section), loginSummary, loginOpen, { loginOpen = !loginOpen }) {
+                val loginKeys = keyboardOnCentre()
                 OutlinedTextField(
                     login,
                     { login = it },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().then(loginKeys.modifier),
                     label = { Text(stringResource(R.string.profile_login)) },
                     singleLine = true,
+                    readOnly = loginKeys.readOnly,
                 )
+                val passwordKeys = keyboardOnCentre()
                 OutlinedTextField(
                     password,
                     { password = it },
                     // PasswordVisualTransformation marks it too; said here as well, as TalkBack must not read it out
-                    Modifier.fillMaxWidth().semantics { password() },
+                    Modifier.fillMaxWidth().semantics { password() }.then(passwordKeys.modifier),
                     label = { Text(stringResource(R.string.profile_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     supportingText = if (passwordStored) ({ Text(stringResource(R.string.profile_password_stored)) }) else null,
+                    readOnly = passwordKeys.readOnly,
                 )
                 if (passwordStored && name != null) {
                     TextButton({
@@ -351,44 +362,52 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                 if (proxyShown) {
                     SwitchRow(stringResource(R.string.profile_proxy_use), proxyUse) { proxyUse = it }
                     val hostMissing = proxyUse && proxyHost.isBlank()
+                    val proxyHostKeys = keyboardOnCentre()
                     OutlinedTextField(
                         proxyHost,
                         { proxyHost = it },
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().then(proxyHostKeys.modifier),
                         label = { Text(stringResource(R.string.profile_proxy_host)) },
                         singleLine = true,
                         isError = hostMissing,
                         supportingText = if (hostMissing) ({ Text(stringResource(R.string.profile_proxy_host_needed)) }) else null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        readOnly = proxyHostKeys.readOnly,
                     )
                     val portWrong = proxyPortNumber == null || (proxyUse && proxyPortNumber == 0)
+                    val proxyPortKeys = keyboardOnCentre()
                     OutlinedTextField(
                         proxyPort,
                         { proxyPort = it },
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().then(proxyPortKeys.modifier),
                         label = { Text(stringResource(R.string.profile_proxy_port)) },
                         singleLine = true,
                         isError = portWrong,
                         supportingText = if (portWrong) ({ Text(stringResource(R.string.profile_port_invalid)) }) else null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        readOnly = proxyPortKeys.readOnly,
                     )
+                    val proxyUserKeys = keyboardOnCentre()
                     OutlinedTextField(
                         proxyUser,
                         { proxyUser = it },
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().then(proxyUserKeys.modifier),
                         label = { Text(stringResource(R.string.profile_proxy_user)) },
                         singleLine = true,
+                        readOnly = proxyUserKeys.readOnly,
                     )
+                    val proxyPasswordKeys = keyboardOnCentre()
                     OutlinedTextField(
                         proxyPassword,
                         { proxyPassword = it },
                         // As the game's password field
-                        Modifier.fillMaxWidth().semantics { password() },
+                        Modifier.fillMaxWidth().semantics { password() }.then(proxyPasswordKeys.modifier),
                         label = { Text(stringResource(R.string.profile_proxy_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         supportingText = if (proxyPasswordStored) ({ Text(stringResource(R.string.profile_password_stored)) }) else null,
+                        readOnly = proxyPasswordKeys.readOnly,
                     )
                 } else {
                     Text(stringResource(R.string.profile_proxy_while_open), style = MaterialTheme.typography.bodyMedium)

@@ -83,6 +83,7 @@ import org.mudlet.android.ui.ScriptWindowsClient
 import org.mudlet.android.ui.ScriptWindowsClient.ImageRequest
 import org.mudlet.android.ui.game.engineImage
 import org.mudlet.android.ui.inBackground
+import org.mudlet.android.ui.keyboardOnCentre
 import org.mudlet.android.ui.settings.MAX_WIDTH
 import java.io.File
 import java.util.UUID
@@ -234,10 +235,11 @@ private fun LazyListScope.repositoryRows(repository: PackageRepositoryClient<Ima
 
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    val tv = keyboardOnCentre()
     OutlinedTextField(
         query,
         onQuery,
-        Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).then(tv.modifier),
         placeholder = { Text(stringResource(R.string.packages_search)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -247,6 +249,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         },
         singleLine = true,
         shape = CircleShape,
+        readOnly = tv.readOnly,
     )
 }
 
@@ -414,12 +417,15 @@ private fun UrlDialog(onDismiss: () -> Unit, onInstall: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.packages_install_url)) },
         text = {
+            val tv = keyboardOnCentre()
             OutlinedTextField(
                 url,
                 { url = it },
                 label = { Text(stringResource(R.string.packages_url)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = tv.modifier,
+                readOnly = tv.readOnly,
             )
         },
         confirmButton = { TextButton({ onInstall(url.trim()) }, enabled = usable) { Text(stringResource(R.string.packages_install)) } },

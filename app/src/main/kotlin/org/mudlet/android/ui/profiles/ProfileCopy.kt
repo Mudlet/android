@@ -41,6 +41,7 @@ import org.mudlet.android.data.ProfileArchive
 import org.mudlet.android.data.ProfileFolderCopy
 import org.mudlet.android.data.Settings
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.keyboardOnCentre
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
@@ -117,10 +118,11 @@ private fun CopyDialog(source: String, kind: CopyKind, passwordStored: Boolean, 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(kind.text))
+                val tv = keyboardOnCentre()
                 OutlinedTextField(
                     name,
                     { name = it },
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp).then(tv.modifier),
                     label = { Text(stringResource(R.string.profile_name)) },
                     singleLine = true,
                     isError = taken != null || !usable,
@@ -129,6 +131,7 @@ private fun CopyDialog(source: String, kind: CopyKind, passwordStored: Boolean, 
                         !usable -> ({ Text(stringResource(R.string.profile_import_name_rules)) })
                         else -> null
                     },
+                    readOnly = tv.readOnly,
                 )
                 if (passwordStored) {
                     SwitchRow(stringResource(R.string.profile_copy_password), withPassword) { withPassword = it }

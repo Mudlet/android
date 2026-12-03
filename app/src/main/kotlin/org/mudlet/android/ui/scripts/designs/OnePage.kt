@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -494,6 +496,7 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
     var more by rememberSaveable { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     val luaFocus = remember { FocusRequester() }
+    val doneFocus = remember { FocusRequester() }
     val name = item?.node?.let { nameOf(it) } ?: stringResource(R.string.scripts_loading)
     Surface(itemWidth.padding(vertical = 4.dp), shape = MaterialTheme.shapes.large, color = colors.surfaceContainerHigh, border = BorderStroke(1.dp, colors.primary)) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -529,15 +532,18 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
             }
             // The buttons go on more lines where they do not fit on one, as on a narrow phone in a wordy language
             FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                // Down from the others goes to Done: on one line with them, Done is beside them, and a D-pad's down
+                // would go past it to the next item
+                val toDone = Modifier.focusProperties { down = doneFocus }
                 if (item != null) {
                     TextButton({
                         scripts.deleteLater(key, name)
                         onGone()
-                    }) { Text(stringResource(R.string.scripts_delete, name), color = colors.error) }
-                    if (page.targets.isNotEmpty()) TextButton({ moving = true }) { Text(stringResource(R.string.scripts_move, name)) }
-                    TextButton({ scripts.discard(key) }, enabled = page.dirty) { Text(stringResource(R.string.scripts_discard)) }
+                    }, toDone) { Text(stringResource(R.string.scripts_delete, name), color = colors.error) }
+                    if (page.targets.isNotEmpty()) TextButton({ moving = true }, toDone) { Text(stringResource(R.string.scripts_move, name)) }
+                    TextButton({ scripts.discard(key) }, toDone, enabled = page.dirty) { Text(stringResource(R.string.scripts_discard)) }
                 }
-                Button(onFold) { Text(stringResource(R.string.onepage_done)) }
+                Button(onFold, Modifier.focusRequester(doneFocus)) { Text(stringResource(R.string.onepage_done)) }
             }
         }
     }

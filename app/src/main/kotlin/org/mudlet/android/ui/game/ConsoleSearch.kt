@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import org.mudlet.android.R
 import org.mudlet.android.protocol.nextMatchingLine
 import org.mudlet.android.ui.UiLine
+import org.mudlet.android.ui.takesEscape
 
 // Typing pauses this long before the count of matching lines is read
 private const val COUNT_SETTLE_MS = 600L
@@ -86,10 +87,18 @@ internal class ConsoleSearch {
 
 /**
  * The bar of a [search] of [lines], the last of [linesAdded]: its field, older and newer matches, and closing it with
- * [onClose]. Once typing pauses it says how many lines match, and after each step the line found, or that there is none.
+ * [onClose], or with a hardware keyboard's Esc while it has the focus, [onEscape]. Once typing pauses it says how many
+ * lines match, and after each step the line found, or that there is none.
  */
 @Composable
-internal fun ConsoleSearchBar(search: ConsoleSearch, lines: List<UiLine>, linesAdded: Long, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ConsoleSearchBar(
+    search: ConsoleSearch,
+    lines: List<UiLine>,
+    linesAdded: Long,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    onEscape: () -> Unit = onClose,
+) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     var counted by remember { mutableStateOf<Int?>(null) }
@@ -110,7 +119,8 @@ internal fun ConsoleSearchBar(search: ConsoleSearch, lines: List<UiLine>, linesA
         else -> null
     }
     fun step(up: Boolean) = search.step(lines, linesAdded, up)
-    Column(modifier.padding(horizontal = 8.dp)) {
+    // From any of its parts, as desktop's find bar's Esc
+    Column(modifier.takesEscape(onEscape).padding(horizontal = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 query,

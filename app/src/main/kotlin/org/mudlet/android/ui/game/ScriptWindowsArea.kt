@@ -134,6 +134,7 @@ import org.mudlet.android.ui.ConsoleZoomClient
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.ansiText
+import org.mudlet.android.ui.takesEscape
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -837,6 +838,7 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
                 notSent = false
             },
             modifier = Modifier.weight(1f).padding(start = 4.dp)
+                .takesEscape { text = text.copy(selection = TextRange(0, text.text.length)) }
                 .keptCommand(text.text == kept && text.selection == TextRange(0, text.text.length), text.text.length, stringResource(R.string.input_kept)),
             label = { Text(stringResource(R.string.window_command_line, name)) },
             supportingText = if (notSent) {

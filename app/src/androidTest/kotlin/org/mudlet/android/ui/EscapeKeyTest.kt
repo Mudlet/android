@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +39,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.mudlet.android.R
+import org.mudlet.android.protocol.LayoutMode
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 
@@ -45,7 +48,9 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * (docs/architecture.md, "Hardware keyboard"): from the editor and Settings to the profiles, and on the game screen
  * it closes the map in front first, but never leaves the game: there it does what desktop's command line does, the
  * line taking the focus with its text selected whole, or, on the masked field, emptying it and then closing it. Back
- * itself still leaves the game. The game's title tells TalkBack when Tab gives it the focus.
+ * itself still leaves the game. A focused field of a script's has Esc first, as on the desktop: a command line selects
+ * its own text, a text box leaves it be. The console's search bar closes on Esc while it has the focus, and only then.
+ * The game's title tells TalkBack when Tab gives it the focus.
  */
 @RunWith(AndroidJUnit4::class)
 class EscapeKeyTest {
@@ -131,6 +136,72 @@ class EscapeKeyTest {
     }
 
     @Test
+    fun escSelectsAScriptsCommandLineAndLeavesATextBoxBe() {
+        openTheGame()
+        compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.FITTED }
+        try {
+            session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)
+            val console = FakeEngine.window("chat", x = 0, y = 300, w = 800, h = 300)
+            val commandLine = FakeEngine.window("chat", kind = "commandLine", w = 0, h = 0, parent = "chat", parentKind = "miniConsole")
+            val box = FakeEngine.window("notes", kind = "textBox", x = 0, y = 0, w = 400, h = 300)
+            session.windows(listOf(console, commandLine, box), full = true)
+            session.textBox("notes", text = "first", placeholder = "Write here")
+            val windowLine = hasSetTextAction() and hasText(string(R.string.window_command_line, "chat"))
+            val textBox = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText) and
+                (hasContentDescription("Write here") or hasAnyDescendant(hasContentDescription("Write here")))
+            shows(windowLine)
+            shows(textBox and editableText("first"))
+
+            // As desktop's TCommandLine: its own text selected whole, the focus kept
+            compose.onNode(windowLine).performTextInput("say hi")
+            key(KeyEvent.KEYCODE_ESCAPE)
+            compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
+            compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+
+            // As desktop's QPlainTextEdit, which leaves Esc be: not the input line's either
+            compose.onNode(textBox).requestFocus()
+            key(KeyEvent.KEYCODE_ESCAPE)
+            compose.onNode(textBox).assertIsFocused().assert(editableText("first"))
+            compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+            shows(title)
+        } finally {
+            session.windows(emptyList(), full = true)
+            compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.AUTO }
+        }
+    }
+
+    @Test
+    fun escClosesTheSearchBarOnlyFromItAndBackStillLeaves() {
+        openTheGame()
+        val find = hasSetTextAction() and hasText(string(R.string.console_search_field))
+        compose.onNode(mainLine()).performTextInput("north")
+        key(KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        shows(find and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        compose.onRoot().tryPerformAccessibilityChecks()
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(find).fetchSemanticsNodes().isEmpty() }
+        // On to the line, where keys type, but not the line's Esc, which would select it whole
+        shows(mainLine() and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(5)))
+        shows(title)
+
+        // Esc from the input line is the line's, as the find bar's on the desktop is the bar's alone
+        key(KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        shows(find and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        compose.onNode(mainLine()).requestFocus()
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.onNode(mainLine()).assertIsFocused()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 5)))
+        shows(find)
+
+        // Back goes back as before, from the bar too
+        compose.onNode(find).requestFocus()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(profiles).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun escGoesBackFromTheEditorAndSettings() {
         activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
         shows(hasText(string(R.string.profile_host)))
@@ -164,6 +235,8 @@ class EscapeKeyTest {
         session.profiles(listOf(GAME), session.receive("openProfile"))
         shows(title)
     }
+
+    private fun mainLine() = input and hasText(string(R.string.input_label))
 
     // Through the window, as a keyboard's key comes, not to a Compose node: Esc is taken before the views
     private fun key(code: Int, meta: Int = 0) {

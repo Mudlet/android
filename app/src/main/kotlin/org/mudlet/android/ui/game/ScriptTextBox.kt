@@ -53,6 +53,7 @@ import org.mudlet.android.protocol.LabelStyle
 import org.mudlet.android.protocol.PlacedWindow
 import org.mudlet.android.protocol.TextBoxContent
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.takesEscape
 import kotlin.math.min
 
 // What the player types is sent once they have stopped for this long, not at each key
@@ -155,7 +156,8 @@ internal fun ScriptTextBox(placed: PlacedWindow, content: TextBoxContent?, edit:
         BasicTextField(
             value = value,
             onValueChange = { value = it },
-            modifier = Modifier.fillMaxSize().onFocusChanged {
+            // Esc stays here, as desktop's QPlainTextEdit leaves it be, rather than going to the input line
+            modifier = Modifier.fillMaxSize().takesEscape {}.onFocusChanged {
                 if (it.isFocused) {
                     client.focusedTextBox = name
                 } else {

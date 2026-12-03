@@ -2,6 +2,10 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
@@ -59,9 +63,9 @@ import java.io.File
 
 /**
  * The command history and the pinned commands against a fake engine: the sheet the input line's History button and
- * Ctrl+R open, its search, its rows' actions, the quick bar's pinned buttons, and none of them while the game hides
- * input. Each test has a profile of its own, so it starts with nothing sent or pinned. Controls are found by the labels
- * TalkBack reads and activated through their accessibility actions.
+ * Ctrl+R open, from the title bar too, its search, its rows' actions, the quick bar's pinned buttons, and none of them
+ * while the game hides input. Each test has a profile of its own, so it starts with nothing sent or pinned. Controls
+ * are found by the labels TalkBack reads and activated through their accessibility actions.
  */
 @RunWith(AndroidJUnit4::class)
 class HistorySheetTest {
@@ -209,6 +213,19 @@ class HistorySheetTest {
         compose.onNode(input).assert(editableText(""))
     }
 
+    // As desktop's window takes its shortcuts wherever its focus is
+    @Test
+    fun ctrlROpensTheSheetFromTheTitleBarToo() {
+        send("look")
+        compose.onNode(input).requestFocus()
+        // Through the window, as a keyboard's keys come, which ends touch mode: a button takes no focus in it
+        keyboardKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        waitFor(hasContentDescription(string(R.string.game_menu)) and isFocused())
+        keyboardKey(KeyEvent.KEYCODE_R, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        waitFor(row("look"))
+        waitFor(search and isFocused())
+    }
+
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun whileTheGameHidesInputThereIsNeitherHistoryNorPinsAndThePasswordIsKeptOutOfBoth() {
@@ -297,6 +314,15 @@ class HistorySheetTest {
     private val historyButton get() = hasContentDescription(string(R.string.history_open)) and hasClickAction()
 
     private fun string(@StringRes id: Int) = compose.activity.getString(id)
+
+    private fun keyboardKey(code: Int, meta: Int) {
+        val down = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+            InstrumentationRegistry.getInstrumentation().sendKeySync(event)
+        }
+        compose.waitForIdle()
+    }
 
     private fun labelled(@StringRes id: Int, command: String) = hasContentDescription(compose.activity.getString(id, command))
 

@@ -1360,6 +1360,9 @@ kept by `ScriptItemsClient`:
   screens the app has: Alt+E the scripts, Alt+P the settings, Alt+M the map, Alt+C the games, Alt+D, Alt+R and Alt+W
   disconnect, reconnect and close the game. Not yet: mute, notepad, packages, modules, multi-view, the
   input line's toggle and the Ctrl+Alt ones.
+  These, Ctrl+F, Ctrl+R and Ctrl+Tab work from the title bar too, as desktop's window takes its shortcuts wherever
+  its focus is: what the text's own handler did not see comes up to the screen's. The caret key and the bindings stay
+  the text's, as on the desktop they are the command line's and the console's.
 - Accessibility's caret key (`caretShortcut`: no key, Tab, Ctrl+Tab or F6, `Host::caretShortcutMatches`'s keys) beats
   the shortcuts and the bindings, as on the desktop, and moves the keyboard's focus between the input line and the
   main console's lines (`Console`'s `caret`): the line it is on, the last at first, is a node TalkBack reads. Up and Down
@@ -1378,8 +1381,12 @@ kept by `ScriptItemsClient`:
   desktop's command line does (`TCommandLine`): the input line takes the focus with its text selected whole and the
   history walk starts again. On the masked field it empties it, or closes it once empty (`TPasswordEntry`). A plain
   Esc is therefore no key binding's on the game screen, as on the desktop. Back from a button or a gesture still
-  leaves. A dialog or a menu is a window of its own, which takes its own Esc. Not yet: Esc resetting the engine's
-  completion, and closing the console's search bar while it has the focus. `EscapeKeyTest` checks it.
+  leaves. A dialog or a menu is a window of its own, which takes its own Esc.
+  Where Esc would reach the input line, a focused field that `takesEscape` has it, as desktop's focused widget: a
+  script's command line selects its own text (`TCommandLine`), a script's text box keeps it and its focus (a
+  `QPlainTextEdit`, which does nothing with Esc), and the console's search bar closes, from any of its parts, as
+  desktop's find bar does, and gives the input line the focus. Back is not theirs, so it still leaves the game from
+  them. Not yet: Esc resetting the engine's completion. `EscapeKeyTest` checks it.
 - The game's title (`GameTitle`) tells TalkBack when a keyboard's focus is on it, which its cleared semantics would
   otherwise hide.
 - A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history

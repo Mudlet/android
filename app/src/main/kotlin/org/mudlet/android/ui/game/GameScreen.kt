@@ -81,6 +81,7 @@ import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.ui.CertificateFacts
 import org.mudlet.android.ui.ConsoleColors
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.EscapeEnd
 import org.mudlet.android.ui.Feature
 import org.mudlet.android.ui.FeatureCallout
 import org.mudlet.android.ui.FeatureCallouts
@@ -164,6 +165,9 @@ fun GameScreen(
     // Not the profile's either: a slide carries on across the switch it makes
     val scope = rememberCoroutineScope()
     val swipe = remember { GameSwipe(scope) }
+    // Esc is the input line's once nothing open on the screen takes it, as on the desktop, so it never leaves the game
+    var escaping by remember { mutableStateOf(false) }
+    EscapeEnd { escaping = true }
     ScriptWebPageOpener()
     GameTourHost(tourHeld) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -183,7 +187,10 @@ fun GameScreen(
                 val gameScreen = if (beside) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).semantics { isTraversalGroup = true } else Modifier
                 Box(Modifier.weight(1f).fillMaxHeight().then(gameScreen)) {
                     kept.SaveableStateProvider(front.name) {
-                        ProfileGameScreen(front, switched, place == MapPlace.IN_FRONT, beside, onMapButton, { mapOpen = it }, swipe, onBack, onOpenSettings, onOpenScripts, onOpenPackages, onMakeTrigger)
+                        ProfileGameScreen(
+                            front, switched, place == MapPlace.IN_FRONT, beside, onMapButton, { mapOpen = it }, swipe, onBack, onOpenSettings, onOpenScripts,
+                            onOpenPackages, onMakeTrigger, escaping, { escaping = false },
+                        )
                     }
                 }
                 if (beside) {
@@ -214,6 +221,8 @@ private fun ProfileGameScreen(
     onOpenScripts: () -> Unit,
     onOpenPackages: () -> Unit,
     onMakeTrigger: (String) -> Unit,
+    escape: Boolean,
+    onEscaped: () -> Unit,
 ) {
     val suggestions = rememberEngineSuggestions()
     var historyOpen by rememberSaveable { mutableStateOf(false) }
@@ -551,6 +560,8 @@ private fun ProfileGameScreen(
                     typed = typedInCaret,
                     onTypedShown = { typedInCaret = null },
                     onCopyConsole = { consoleCopy.copySelection() },
+                    escape = escape,
+                    onEscaped = onEscaped,
                 )
             }
             if (c.replay.playing) {

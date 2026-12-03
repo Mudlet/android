@@ -1367,6 +1367,17 @@ kept by `ScriptItemsClient`:
   under "In a game" (`gameShortcuts()` in `ui/game/KeyboardShortcuts.kt`): the desktop shortcuts from the same
   `DesktopShortcut` table the game screen reads, Ctrl+F, Ctrl+R, Ctrl+Tab and Ctrl+Shift+Tab, Tab's completion, Up and
   Down's history, and the front game's caret key, listed alone for a key it takes from Tab or Ctrl+Tab.
+- Esc goes back as Back does, but on the game screen it never leaves the game (`EscapeKey`). `MainActivity` takes a
+  plain Esc ahead of the screens, as Android goes Back on an Esc nothing took only where the keyboard's layout says so,
+  and runs Back's callbacks with the game screen's `EscapeEnd` enabled for that one dispatch: whatever is open on the
+  screen and takes Back (the caret, a selection, the map in front, the tour) closes first, and then Esc does what
+  desktop's command line does (`TCommandLine`): the input line takes the focus with its text selected whole and the
+  history walk starts again. On the masked field it empties it, or closes it once empty (`TPasswordEntry`). A plain
+  Esc is therefore no key binding's on the game screen, as on the desktop. Back from a button or a gesture still
+  leaves. A dialog or a menu is a window of its own, which takes its own Esc. Not yet: Esc resetting the engine's
+  completion, and closing the console's search bar while it has the focus. `EscapeKeyTest` checks it.
+- The game's title (`GameTitle`) tells TalkBack when a keyboard's focus is on it, which its cleared semantics would
+  otherwise hide.
 - A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history
   (`HardwareKeys.fromRemote`: a D-pad key from a device whose keyboard is not alphabetic, or from the D-pad source
   alone; a remote may call itself a keyboard, never an alphabetic one, and keys made up in code come from the virtual

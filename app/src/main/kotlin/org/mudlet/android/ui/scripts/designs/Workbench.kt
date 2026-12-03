@@ -374,7 +374,7 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(code)) {
                         LuaField(lua, code.viewportSize, luaFocus, Modifier.fillMaxWidth())
                     }
-                    if (lua.focused) LuaKeys(lua)
+                    if (lua.editing) LuaKeys(lua)
                 } else {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag(SCRIPT_ITEM_TAG), horizontalAlignment = Alignment.CenterHorizontally) {
                         val listed = page.listed

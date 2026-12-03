@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -76,6 +79,15 @@ import org.mudlet.android.ui.profiles.ProfileLogs
 import kotlin.math.roundToInt
 
 internal val MAX_WIDTH = 640.dp
+
+/** A list filling what [padding] leaves, its items no wider than [MAX_WIDTH] and centred; the margins scroll it too. */
+@Composable
+internal fun ReadingList(padding: PaddingValues, content: LazyListScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val margin = ((maxWidth - MAX_WIDTH) / 2).coerceAtLeast(0.dp)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = margin, vertical = 8.dp), content = content)
+    }
+}
 
 // How long the row search opened a page at stays tinted
 private const val HIGHLIGHT_MS = 1500L

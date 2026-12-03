@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -136,39 +137,36 @@ class EscapeKeyTest {
     }
 
     @Test
-    fun escSelectsAScriptsCommandLineAndLeavesATextBoxBe() {
-        openTheGame()
-        compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.FITTED }
-        try {
-            session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)
-            val console = FakeEngine.window("chat", x = 0, y = 300, w = 800, h = 300)
-            val commandLine = FakeEngine.window("chat", kind = "commandLine", w = 0, h = 0, parent = "chat", parentKind = "miniConsole")
-            val box = FakeEngine.window("notes", kind = "textBox", x = 0, y = 0, w = 400, h = 300)
-            session.windows(listOf(console, commandLine, box), full = true)
-            session.textBox("notes", text = "first", placeholder = "Write here")
-            val windowLine = hasSetTextAction() and hasText(string(R.string.window_command_line, "chat"))
-            val textBox = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText) and
-                (hasContentDescription("Write here") or hasAnyDescendant(hasContentDescription("Write here")))
-            shows(windowLine)
-            shows(textBox and editableText("first"))
+    fun escSelectsAScriptsCommandLineAndLeavesATextBoxBe() = withScriptWindows { windowLine, textBox ->
+        // As desktop's TCommandLine: its own text selected whole, the focus kept
+        compose.onNode(windowLine).performTextInput("say hi")
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
+        compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
 
-            // As desktop's TCommandLine: its own text selected whole, the focus kept
-            compose.onNode(windowLine).performTextInput("say hi")
-            key(KeyEvent.KEYCODE_ESCAPE)
-            compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
-            compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+        // As desktop's QPlainTextEdit, which leaves Esc be: not the input line's either
+        compose.onNode(textBox).requestFocus()
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.onNode(textBox).assertIsFocused().assert(editableText("first"))
+        compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+        shows(title)
+    }
 
-            // As desktop's QPlainTextEdit, which leaves Esc be: not the input line's either
-            compose.onNode(textBox).requestFocus()
-            key(KeyEvent.KEYCODE_ESCAPE)
-            compose.onNode(textBox).assertIsFocused().assert(editableText("first"))
-            compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
-            shows(title)
-        } finally {
-            session.windows(emptyList(), full = true)
-            compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.AUTO }
+    @Test
+    fun aScriptsCommandLineKeepsItsSelectionThroughTheKeyboardsNextEdit() = withScriptWindows { windowLine, _ ->
+        compose.onNode(windowLine).performTextInput("say hi")
+        compose.runOnUiThread {
+            val connection = checkNotNull(compose.activity.window.decorView.findFocus()?.onCreateInputConnection(EditorInfo())) { "The line has no input connection" }
+            val now = SystemClock.uptimeMillis()
+            for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                compose.activity.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_ESCAPE, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+            }
+            // Before the line composes again, as a keyboard following the caret marks the word at it
+            connection.setComposingRegion(4, 6)
         }
+        compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
     }
 
     @Test
@@ -237,6 +235,29 @@ class EscapeKeyTest {
     }
 
     private fun mainLine() = input and hasText(string(R.string.input_label))
+
+    // A console "chat" with its command line, and a text box "notes" holding "first"
+    private fun withScriptWindows(test: (windowLine: SemanticsMatcher, textBox: SemanticsMatcher) -> Unit) {
+        openTheGame()
+        compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.FITTED }
+        try {
+            session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)
+            val console = FakeEngine.window("chat", x = 0, y = 300, w = 800, h = 300)
+            val commandLine = FakeEngine.window("chat", kind = "commandLine", w = 0, h = 0, parent = "chat", parentKind = "miniConsole")
+            val box = FakeEngine.window("notes", kind = "textBox", x = 0, y = 0, w = 400, h = 300)
+            session.windows(listOf(console, commandLine, box), full = true)
+            session.textBox("notes", text = "first", placeholder = "Write here")
+            val windowLine = hasSetTextAction() and hasText(string(R.string.window_command_line, "chat"))
+            val textBox = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText) and
+                (hasContentDescription("Write here") or hasAnyDescendant(hasContentDescription("Write here")))
+            shows(windowLine)
+            shows(textBox and editableText("first"))
+            test(windowLine, textBox)
+        } finally {
+            session.windows(emptyList(), full = true)
+            compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.AUTO }
+        }
+    }
 
     // Through the window, as a keyboard's key comes, not to a Compose node: Esc is taken before the views
     private fun key(code: Int, meta: Int = 0) {

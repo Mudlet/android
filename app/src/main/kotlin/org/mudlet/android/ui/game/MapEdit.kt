@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -72,6 +73,7 @@ import org.mudlet.android.protocol.RoomInfo
 import org.mudlet.android.protocol.RoomMatch
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.MapRooms
+import org.mudlet.android.ui.overscanInsets
 
 // The ways a room is moved or added towards, as on a compass, then up and down; null leaves a cell empty
 private val PLACE_WAYS = listOf(
@@ -181,6 +183,7 @@ private fun RoomPropertiesDialog(info: RoomInfo, rooms: MapRooms, onDismiss: () 
     val weightValue = weight.toIntOrNull()?.takeIf { it >= 1 }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         confirmButton = {
             TextButton(
                 {
@@ -353,6 +356,7 @@ private fun RoomExitsDialog(info: RoomInfo, rooms: MapRooms, onDismiss: () -> Un
     val toRoom = to.trim().toIntOrNull()?.takeIf { it > 0 }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         confirmButton = {},
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.room_edit_cancel)) } },
         title = { Text(stringResource(R.string.room_edit_exits_title, roomName(info))) },

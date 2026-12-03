@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,7 @@ import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.about.openLink
 import org.mudlet.android.ui.about.readAsset
 import org.mudlet.android.ui.inBackground
+import org.mudlet.android.ui.overscanInsets
 import java.io.IOException
 import java.text.Collator
 
@@ -178,6 +180,7 @@ fun DefaultGameInfo(game: DefaultGame, onConnect: () -> Unit, onDismiss: () -> U
     val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         title = { Text(game.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

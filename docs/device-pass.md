@@ -300,7 +300,8 @@ top of the screen and pick the desktop view), with a game connected:
 On an Android TV or Google TV, with the remote alone (no keyboard), from where you would sit:
 
 1. Mudlet is in the TV's list of apps with its banner, and opens from it.
-2. Nothing is cut off at the edges of the screen, on the profile list, the game screen or the settings.
+2. Nothing is cut off at the edges of the screen, on the profile list, the game screen or the settings, nor in a
+   sheet or a long list that opens over them (the command history, the settings' list of languages).
 3. You can always see which control the remote is on.
 4. With the arrows and the centre button, open a game. Choose the input line: the TV's keyboard comes up, and what
    you type is sent.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
+import org.mudlet.android.ui.overscanInsets
 import kotlin.math.roundToInt
 
 /** What a colour is seen with in the dialog's preview: [other], the background it is drawn on or, for a background, the text drawn on it. */
@@ -114,6 +116,7 @@ internal fun ColourDialog(title: String, initial: Int, mudlets: Int, preview: Co
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         // OK takes only a whole colour, never the last one picked while the typed name is not one
         confirmButton = {
             TextButton({ onPick(rgb) }, enabled = Settings.parseColourName(typed) != null) { Text(stringResource(R.string.settings_colour_ok)) }

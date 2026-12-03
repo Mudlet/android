@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.suggest.FuzzyMatch
 import org.mudlet.android.suggest.PinnedCommands
+import org.mudlet.android.ui.sheetInsets
 
 /** The command history's test tag. */
 const val HISTORY_SHEET_TAG = "historySheet"
@@ -120,6 +121,7 @@ fun HistorySheet(state: SuggestionState, onPick: (String) -> Unit, onSend: (Stri
         sheetState = sheet,
         // No handle: its full-width target is shorter than 48 dp, and the close button and Back do what it offers
         dragHandle = null,
+        contentWindowInsets = { sheetInsets() },
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

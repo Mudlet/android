@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
+import org.mudlet.android.ui.overscanInsets
 import org.mudlet.android.ui.settings.AppSettings
 import org.mudlet.android.ui.settings.ChoiceButtons
 import org.mudlet.android.ui.settings.SettingEntry
@@ -59,6 +61,7 @@ internal fun EditorDesignRow(modifier: Modifier = Modifier) {
     if (!picking) return
     AlertDialog(
         onDismissRequest = { picking = false },
+        modifier = Modifier.windowInsetsPadding(overscanInsets()),
         confirmButton = {},
         dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.settings_choice_cancel)) } },
         title = { Text(stringResource(entry.label)) },

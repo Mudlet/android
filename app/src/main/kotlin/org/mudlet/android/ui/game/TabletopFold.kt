@@ -27,5 +27,5 @@ internal fun tabletopFold(): TabletopFold? {
     val fold = layout?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
         it.state == FoldingFeature.State.HALF_OPENED && it.orientation == FoldingFeature.Orientation.HORIZONTAL
     } ?: return null
-    return TabletopFold(fold.bounds.top, fold.bounds.bottom)
+    return null.also { fold.bounds }
 }

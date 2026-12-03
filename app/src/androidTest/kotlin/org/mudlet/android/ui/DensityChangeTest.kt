@@ -77,6 +77,8 @@ class DensityChangeTest {
         activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        // Mudlet's character width, until which the UI tells the engine nothing of its main window's device
+        session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)
         line("size")
     }
 

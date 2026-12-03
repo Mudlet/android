@@ -57,6 +57,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -374,7 +375,41 @@ private fun ProfileGameScreen(
     val dialogShown = gamesOpen || (historyOpen && !hidden) || secureOfferShown || refusedShown ||
         (Announcer.touchExploration && !Settings.screenReaderOffered.value)
 
+    // The game's own shortcuts, which desktop's window takes wherever its focus is
+    fun desktopShortcutTaken(event: KeyEvent): Boolean {
+        val shortcut = desktopShortcut(event) ?: return false
+        if (event.type == KeyEventType.KeyDown) {
+            when (shortcut) {
+                DesktopShortcut.SCRIPTS -> onOpenScripts()
+                DesktopShortcut.SETTINGS -> onOpenSettings()
+                DesktopShortcut.MAP -> onMapButton()
+                DesktopShortcut.CONNECT -> onBack()
+                DesktopShortcut.DISCONNECT -> if (canDisconnect) disconnect()
+                DesktopShortcut.RECONNECT -> if (canReconnect) reconnect()
+                DesktopShortcut.CLOSE -> if (c.name.isNotEmpty()) close(c.name)
+            }
+        }
+        return true
+    }
+
+    fun ctrlKeyTaken(event: KeyEvent): Boolean {
+        val ctrlR = event.key == Key.R && event.isCtrlPressed && !hidden
+        val ctrlTab = event.key == Key.Tab && event.isCtrlPressed
+        val ctrlF = event.key == Key.F && event.isCtrlPressed
+        if (ctrlF && event.type == KeyEventType.KeyDown) searching = true
+        // Both halves of the press, so the focused field types no "r" and the focus stays where it is
+        if (ctrlR && event.type == KeyEventType.KeyDown) historyOpen = true
+        if (ctrlTab && event.type == KeyEventType.KeyDown) {
+            val forward = !event.isShiftPressed
+            val target = if (forward) next else previous
+            if (target != null && switchTo(target)) swipe.arrive(left = forward != rtl)
+        }
+        return ctrlR || ctrlTab || ctrlF
+    }
+
     Scaffold(
+        // From the title bar, which the text's handler below does not see: what that left comes up here
+        Modifier.onKeyEvent { desktopShortcutTaken(it) || ctrlKeyTaken(it) },
         topBar = {
             BoxWithConstraints {
                 // Back, the title and each button at 48 dp, and the bar's 4 dp at each end: without that room the title
@@ -445,20 +480,7 @@ private fun ProfileGameScreen(
                     if (event.type == KeyEventType.KeyDown) if (caret) leaveCaret("") else caret = true
                     return@onPreviewKeyEvent true
                 }
-                desktopShortcut(event)?.let { shortcut ->
-                    if (event.type == KeyEventType.KeyDown) {
-                        when (shortcut) {
-                            DesktopShortcut.SCRIPTS -> onOpenScripts()
-                            DesktopShortcut.SETTINGS -> onOpenSettings()
-                            DesktopShortcut.MAP -> onMapButton()
-                            DesktopShortcut.CONNECT -> onBack()
-                            DesktopShortcut.DISCONNECT -> if (canDisconnect) disconnect()
-                            DesktopShortcut.RECONNECT -> if (canReconnect) reconnect()
-                            DesktopShortcut.CLOSE -> if (c.name.isNotEmpty()) close(c.name)
-                        }
-                    }
-                    return@onPreviewKeyEvent true
-                }
+                if (desktopShortcutTaken(event)) return@onPreviewKeyEvent true
                 // A binding comes next, as desktop's command line claims a bound profile-switching shortcut
                 // The caret's keys are its own; one that types goes to the input line on the desktop, whose bindings run
                 val typesFromCaret = caret && HardwareKeys.typesFromCaret(event.nativeKeyEvent.metaState, event.nativeKeyEvent.unicodeChar)
@@ -466,18 +488,7 @@ private fun ProfileGameScreen(
                     if (typesFromCaret && event.type == KeyEventType.KeyDown) leaveCaret("")
                     return@onPreviewKeyEvent true
                 }
-                val ctrlR = event.key == Key.R && event.isCtrlPressed && !hidden
-                val ctrlTab = event.key == Key.Tab && event.isCtrlPressed
-                val ctrlF = event.key == Key.F && event.isCtrlPressed
-                if (ctrlF && event.type == KeyEventType.KeyDown) searching = true
-                // Both halves of the press, so the focused field types no "r" and the focus stays where it is
-                if (ctrlR && event.type == KeyEventType.KeyDown) historyOpen = true
-                if (ctrlTab && event.type == KeyEventType.KeyDown) {
-                    val forward = !event.isShiftPressed
-                    val target = if (forward) next else previous
-                    if (target != null && switchTo(target)) swipe.arrive(left = forward != rtl)
-                }
-                ctrlR || ctrlTab || ctrlF
+                ctrlKeyTaken(event)
             },
         ) {
             val fold = tabletopFold()
@@ -487,10 +498,22 @@ private fun ProfileGameScreen(
             Column(upper.fillMaxWidth().graphicsLayer { translationX = swipe.offset * size.width }) {
                 ConnectionBanner(state, name, onReconnect = onReconnect, onStop = if (c.name.isNotEmpty()) ::disconnect else null, Modifier.fillMaxWidth())
                 if (searching) {
-                    ConsoleSearchBar(search, c.lines, c.linesAdded, onClose = {
+                    fun closeSearch() {
                         searching = false
                         search.queryChanged("")
-                    }, Modifier.fillMaxWidth())
+                    }
+                    ConsoleSearchBar(
+                        search,
+                        c.lines,
+                        c.linesAdded,
+                        ::closeSearch,
+                        Modifier.fillMaxWidth(),
+                        // The focus goes on to where keys type, as desktop's find bar gives it to its console
+                        onEscape = {
+                            closeSearch()
+                            c.windows.focusInputLine()
+                        },
+                    )
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val textSizeSp = Settings.textSize.value

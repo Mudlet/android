@@ -309,7 +309,7 @@ internal fun OnePage(
                 if (added.folder) setCollapsed(collapsed - added.key) else unfold(added.key)
             }
         },
-        bottomBar = { if (lua?.focused != true) ConsoleStrip(console, colors, onGame = leave) },
+        bottomBar = { if (lua?.editing != true) ConsoleStrip(console, colors, onGame = leave) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             LazyColumn(
@@ -370,7 +370,7 @@ internal fun OnePage(
                 if (query.isBlank() && kinds.any { lists[it] == null }) item(key = "loading") { Hint(stringResource(R.string.scripts_loading)) }
                 item(key = "design") { EditorDesignRow(itemWidth) }
             }
-            if (lua?.focused == true) {
+            if (lua?.editing == true) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) { LuaKeys(lua) }
             }
         }

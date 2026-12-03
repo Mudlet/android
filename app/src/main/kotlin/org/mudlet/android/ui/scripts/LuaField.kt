@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.protocol.LuaProblem
 import org.mudlet.android.ui.ScriptItemsClient
+import org.mudlet.android.ui.keyboardOnCentre
 
 /** The Lua field of an item's page, for tests to find. */
 const val LUA_EDITOR_TAG = "luaEditor"
@@ -81,8 +83,14 @@ internal class LuaFieldState(
 ) {
     private var typed by mutableStateOf(typed)
 
-    /** Whether the field has the keyboard: what goes over the keyboard for it shows only then. */
+    /** Whether the field has the focus: on a phone it has the keyboard then, on a TV once the remote's centre asks for it. */
     var focused by mutableStateOf(false)
+
+    /** Whether one of [LuaKeys] has the focus, as a remote's D-pad gives it. */
+    var keysFocused by mutableStateOf(false)
+
+    /** Whether [LuaKeys] show: while the field has the keyboard, and while the remote is on one of them. */
+    val editing: Boolean get() = focused || keysFocused
 
     /** How many times [goTo] was asked, for the field to show the cursor's line again when the cursor was on it already. */
     var wentTo by mutableIntStateOf(0)
@@ -181,10 +189,12 @@ internal fun LuaField(state: LuaFieldState, viewport: Int, focus: FocusRequester
         BoxWithConstraints(Modifier.weight(1f).padding(start = if (numbered) 0.dp else 16.dp)) {
             // At least as wide as its place, so that a tap beside a short line reaches the field
             val width = maxWidth
+            val tv = keyboardOnCentre()
             BasicTextField(
                 value,
                 state::type,
-                Modifier.then(if (numbered) Modifier.horizontalScroll(rememberScrollState()) else Modifier).focusRequester(focus).onFocusChanged { state.focused = it.isFocused }.testTag(LUA_EDITOR_TAG),
+                Modifier.then(if (numbered) Modifier.horizontalScroll(rememberScrollState()) else Modifier).focusRequester(focus).onFocusChanged { state.focused = it.isFocused }.testTag(LUA_EDITOR_TAG).then(tv.modifier),
+                readOnly = tv.readOnly,
                 textStyle = style,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 onTextLayout = { layout = it },
@@ -209,7 +219,9 @@ internal data class LuaSnippet(val label: String, val text: String)
  */
 @Composable
 internal fun LuaKeys(state: LuaFieldState, modifier: Modifier = Modifier, snippets: List<LuaSnippet> = emptyList()) {
-    Column(modifier) {
+    // Gone with the focus on one of them, as when the item closes, they would show again with the field's next focus
+    DisposableEffect(state) { onDispose { state.keysFocused = false } }
+    Column(modifier.onFocusChanged { state.keysFocused = it.hasFocus }) {
         val offered = state.offered
         if (offered.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

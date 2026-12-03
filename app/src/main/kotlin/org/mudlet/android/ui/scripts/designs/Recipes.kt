@@ -526,7 +526,7 @@ internal fun RecipesItem(scripts: ScriptItemsClient, key: ScriptItemKey, functio
                 }
             }
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                if (item != null && lua.focused) {
+                if (item != null && lua.editing) {
                     LuaKeys(lua, snippets = SNIPPETS)
                 } else {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {

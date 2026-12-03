@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
     // of its own, which takes its own Esc
     private fun escape(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_ESCAPE || !event.hasNoModifiers()) return false
+        org.mudlet.android.ui.game.CommandLineProbe.add("esc action=${event.action} canceled=${event.isCanceled} taker=${EscapeKey.taker != null}")
         if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) EscapeKey.press(onBackPressedDispatcher)
         return true
     }

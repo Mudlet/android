@@ -139,10 +139,23 @@ class EscapeKeyTest {
     @Test
     fun escSelectsAScriptsCommandLineAndLeavesATextBoxBe() = withScriptWindows { windowLine, textBox ->
         // As desktop's TCommandLine: its own text selected whole, the focus kept
+        org.mudlet.android.ui.game.CommandLineProbe.events.clear()
         compose.onNode(windowLine).performTextInput("say hi")
+        org.mudlet.android.ui.game.CommandLineProbe.add("typed; Esc next")
         key(KeyEvent.KEYCODE_ESCAPE)
-        compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
+        org.mudlet.android.ui.game.CommandLineProbe.add("Esc sent and idle")
+        Thread.sleep(1500)
+        compose.waitForIdle()
+        val probe = org.mudlet.android.ui.game.CommandLineProbe.events.joinToString("\n")
+        android.util.Log.i("CommandLineProbe", "API ${Build.VERSION.SDK_INT}:\n$probe")
+        try {
+            compose.onNode(windowLine).assertIsFocused().assert(editableText("say hi"))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 6)))
+        } catch (e: AssertionError) {
+            throw AssertionError("PROBE API ${Build.VERSION.SDK_INT}\n$probe", e)
+        }
+        // Always fail, to see the events on both levels
+        if (Build.VERSION.SDK_INT > 0) throw AssertionError("PROBE-PASSED API ${Build.VERSION.SDK_INT}\n$probe")
         compose.onNode(mainLine()).assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
 
         // As desktop's QPlainTextEdit, which leaves Esc be: not the input line's either

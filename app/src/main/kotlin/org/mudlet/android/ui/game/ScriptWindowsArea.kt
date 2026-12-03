@@ -804,9 +804,13 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
     // The field gives its edit buffer the line only when it next composes, so an IME's edit before then, such as the
     // keyboard marking the word at the caret, comes back with the old caret: a select-all holds over it until then
     val selectingAll = remember { booleanArrayOf(false) }
-    SideEffect { selectingAll[0] = false }
+    SideEffect {
+        CommandLineProbe.add("composed sel=${text.selection} comp=${text.composition} held=${selectingAll[0]}")
+        selectingAll[0] = false
+    }
 
     fun selectAll() {
+        CommandLineProbe.add("selectAll from sel=${text.selection}")
         selectingAll[0] = true
         text = TextFieldValue(text.text, TextRange(0, text.text.length))
     }
@@ -843,6 +847,7 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
         OutlinedTextField(
             value = text,
             onValueChange = {
+                CommandLineProbe.add("change text=${it.text} sel=${it.selection} comp=${it.composition} held=${selectingAll[0]}", Throwable())
                 text = if (selectingAll[0] && it.text == text.text) it.copy(selection = TextRange(0, it.text.length)) else it
                 notSent = false
             },
@@ -930,5 +935,14 @@ private fun WindowSwitcher(pages: List<ScriptWindow>, selected: WindowKey?, onSe
                 FilterChip(selected = page.key == selected, onClick = { onSelect(page.key) }, label = { Text(title(page)) })
             }
         }
+    }
+}
+
+object CommandLineProbe {
+    val events: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
+    fun add(what: String, where: Throwable? = null) {
+        val frames = where?.stackTrace?.drop(1)?.take(40)?.joinToString("\n    ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+        events += "${android.os.SystemClock.uptimeMillis()} $what" + (frames?.let { "\n    $it" } ?: "")
     }
 }

@@ -16,55 +16,68 @@ or networking change.
 
 ## Name and descriptions
 
-- **App name** (30 characters at most): `Mudlet`; the PTB's is `Mudlet PTB` (`app/build.gradle.kts:39-44`).
-- **Short description** (80 characters at most; this one is 72):
+- **App name** (30 characters at most; this one is 28): `Mudlet: Live Text Adventures`. It is the listing's title only: the
+  launcher label stays `Mudlet`, and the PTB's `Mudlet PTB` (`app/build.gradle.kts:39-44`).
+- **Short description** (80 characters at most; this one is 78):
 
   ```text
-  Play text-based online games (MUDs) with Mudlet's triggers, Lua and more
+  A text adventure where the stranger on the road is a real person, playing now.
   ```
 
-- **Full description** (4000 characters at most; this one is 1975):
+- **Full description** (4000 characters at most; this one is 1,793). It is written for someone who has never
+  played a MUD or heard of Mudlet; players who know MUDs know Mudlet already:
 
   ```text
-  Mudlet is a client for MUDs: text-based online games, many of them running for decades, where you explore, fight, talk and role-play by reading and typing. This is Mudlet for Android, built on the same engine as Mudlet on Windows, macOS and Linux.
+  You're standing at a crossroads. North of you, a dark forest. East, the lights of a town. Someone comes up the road and says hello.
 
-  Play your games
-  • Pick a game from Mudlet's list, or connect to any MUD by its address and port, with TLS where the game offers it.
-  • Read the game in its colours, from the 16 ANSI colours to 24-bit colour.
-  • Type commands with history and word completion; the keyboard stays open after you send.
-  • Log in safely: when a game asks for your password, the input line turns into a masked password field.
-  • Keep playing in the background: Mudlet keeps your connection and your scripts running while you use other apps, and tells you when the game sends a tell your scripts pick out.
-  • If Android stops the engine to free memory, Mudlet starts it again and reconnects.
+  That someone is a real person, somewhere else in the world, playing right now.
 
-  Mudlet's engine, in your pocket
-  • Triggers, aliases and timers, written in Lua, as on the desktop, and edited on your phone; make a trigger from any line of the game's text.
-  • Your game's map from Mudlet's mapper, faintly behind the text or opened on its own.
-  • Your game's own packages and Mudlet's built-in Lua functions.
-  • GMCP, MSDP, MSSP, MXP and the other protocols games use to send data alongside the text.
+  This is a MUD: an online game made of text. The game describes where you are. You type what you do (north, look, say hello) and the world answers. Mudlet is the app you play it in.
 
-  Accessible
-  Every control has a label for TalkBack, the connection state is announced as it changes, and every action has a button: nothing needs a gesture. Text follows Android's font size setting.
+  Pick a world
 
-  Private
-  Mudlet has no ads, no analytics and no account. It connects only to the games you choose, and to addresses those games or your scripts ask for. What you type goes to the game.
+  Open "More games" and you'll find more than forty MUDs. Tap one and it connects. There are fantasy worlds, war games, horror, a space trading game, a post-apocalyptic one. Some have been running for over thirty years. A few are in German, Spanish, Italian or Chinese.
 
-  Free and open source
-  Mudlet is free software under the GNU GPL, made by volunteers. The Android app's source is at github.com/Mudlet/android and Mudlet's at github.com/Mudlet/Mudlet. Report problems and ideas there, or join us at mudlet.org.
+  Most games ask you to make a character, with a name and a password. That account is the game's. Mudlet doesn't have one.
+
+  Playing on a phone
+
+  The first time you open a game, a short tour shows you the screen. Then:
+  • Mudlet suggests commands as you type
+  • Pin a command and it becomes a one-tap button
+  • A movement pad lets you walk without typing
+  • Switch apps and the game stays connected, with a notification when new text arrives
+
+  When you want more
+
+  Many games offer a map. Mudlet shows it beside the text or behind it. Keep several games open and swipe between them. Triggers, aliases and timers, written in Lua, let Mudlet react to the game for you. It's the same engine as Mudlet on Windows, macOS and Linux.
+
+  Screen readers and bigger screens
+
+  Every screen works with TalkBack, and TalkBack reads new game text as it arrives. On tablets and Chromebooks Mudlet works with a keyboard and mouse, and on Android TV with the remote.
+
+  Free, open source, made by volunteers
+
+  No ads, no in-app purchases in Mudlet itself, no tracking. It only connects to the games you choose.
+
+  github.com/Mudlet/android
+  mudlet.org
   ```
 
   While Mudlet's only release on Play is the nightly test ([`ptb.md`](ptb.md)), the listing starts with this
-  paragraph instead of the first one:
+  paragraph, and a blank line, before the full description:
 
   ```text
   This is the nightly public test build of Mudlet for Android: built every night from the latest code, so it has the newest features and the newest bugs. Please report what breaks at github.com/Mudlet/android/issues.
   ```
 
-Each line in these blocks is a paragraph, so they paste into Play Console as they are. Count them again after an
-edit (characters, line breaks included; `awk` counts characters, not bytes, in a UTF-8 locale):
+Each line in these blocks is a paragraph, and the full description's headings and `•` lines are paragraphs of their
+own, so they paste into Play Console as they are. Count them again after an edit (characters, not bytes, line breaks
+included; `mawk`, Debian's and Ubuntu's `awk`, counts bytes, so `•` counts as three):
 
 ```sh
-LC_ALL=C.UTF-8 awk '/^  ```text$/ { n++; on = 1; c = -1; next } on && /^  ```$/ { print "block " n ": " c; on = 0 }
-    on { c += length(substr($0, 3)) + 1 }' docs/store-listing.md
+python3 -c 'import re,sys; [print("block", n, len(re.sub(r"(?m)^  ", "", b))) for n, b in
+    enumerate(re.findall(r"(?ms)^  ```text\n(.*?)\n  ```$", open(sys.argv[1], encoding="utf-8").read()), 1)]' docs/store-listing.md
 ```
 
 ### Claims to check
@@ -73,18 +86,18 @@ Each claim, and what on `main` makes it true. "Not yet" claims are left out of a
 
 | Claim | On `main` | Evidence, or what it waits for |
 |---|---|---|
-| Pick a game from Mudlet's list, or connect by address and port, with TLS | Yes | `ProfileListScreen.kt` ("More games", from `DefaultGames.kt`) and `ProfileEditor.kt` (host, port, TLS); `ProfilesTest.addsAProfileAndStoresItsPassword` |
-| Colours, ANSI to 24-bit | Yes | `app/src/main/kotlin/org/mudlet/android/ui/AnsiText.kt`, `runColour`; [`protocol.md`](protocol.md), "Runs" |
-| History and completion, keyboard stays open | Yes | `InputLine.kt`, `HistoryPosition` and the completion button; `GameScreenTest.aSendReachesTheEngineAndLeavesFocusOnTheInputLine` |
-| Masked password field | Yes | `InputLine.kt`, the field with `KeyboardType.Password` |
-| Background running, tells as notifications | Yes | `engine-service/src/main/AndroidManifest.xml:13-24`; `EngineNotifications.kt`, `postTell` |
-| Engine restarted and reconnected after a kill | Yes, with libmudlet | [`architecture.md`](architecture.md), "Restoring the session" |
-| Triggers, aliases, timers, Lua, packages, GMCP and the rest | Yes, in the engine | libmudlet's `THeadlessSession` runs Mudlet's own core ([`architecture.md`](architecture.md), "libmudlet as the engine") |
-| Edited on the phone; a trigger from a line | Yes | `ui/scripts/ScriptLibraryScreen.kt`, `ScriptItemScreen.kt`, `TriggerFromLineScreen.kt`; `ScriptLibraryTest`, `LineTriggerTest` |
-| The game's map, behind the text or on its own | Yes | `ui/game/AppMap.kt` with `AppMapClient.kt`; `AppMapTest` |
-| TalkBack labels, announced connection state, no gesture-only actions | Yes | "Accessibility" below |
-| Text follows the font size setting | Yes | "Accessibility" below |
-| No ads, analytics or account; only the games you choose | Yes | "Data safety" below |
+| More than forty games in "More games"; a tap connects | Yes | `app/src/main/assets/games/games.json` (46, from Mudlet's `TGameDetails.h` by `scripts/sync-mudlet-games.py`); `ProfileListScreen.kt`, `connectGame` |
+| Fantasy, war, horror, space trading, post-apocalyptic; over thirty years; German, Spanish, Italian, Chinese | Yes | The games' own descriptions in `games.json`: one online since 1989, several since 1991; MorgenGrauen and Avalon.de, Petria and Reinos de Leyenda, Clessidra, Pku XKX. Check again after `sync-mudlet-games.py` runs |
+| The game's account is the game's; no Mudlet account | Yes | Nothing in the app is behind a login ("App access" below); "Data safety" below |
+| A short tour the first time a game opens | Yes | `ui/game/GameTour.kt`; `GameTourTest`; [`divergences.md`](divergences.md), "The UI tour" |
+| Suggestions as you type, one-tap pinned commands, movement pad | Yes | `suggest/`, [`architecture.md`](architecture.md), "Command suggestions"; `QuickBar.kt`; `MovementPad.kt`, `MovementPadTest` |
+| Stays connected in the background; a notification for new text | Yes | `engine-service/src/main/AndroidManifest.xml`; `EngineNotifications.kt`; `NewTextNotificationTest`; [`divergences.md`](divergences.md), "New game text while the app is away" |
+| Several games open, swiped between | Yes | `GameSwitcherTest`; the `gameSwitching` callout (`ui/FeatureCallout.kt`) |
+| The game's map, beside or behind the text | Yes | `ui/game/AppMap.kt`; `mapBesideText` and `mapBehindText` in `data/Settings.kt`; `AppMapTest` |
+| Triggers, aliases and timers in Lua; the same engine as the desktop | Yes, in the engine | libmudlet's `THeadlessSession` runs Mudlet's own core ([`architecture.md`](architecture.md), "libmudlet as the engine"); `ui/scripts/` |
+| Every screen works with TalkBack; new game text read as it arrives | Yes | "Accessibility" below; `ui/game/Announcer.kt`, `readNewText` in `data/Settings.kt` |
+| Keyboard and mouse on tablets and Chromebooks; the remote on Android TV | Yes, once the listing opts in to TV | `app/src/main/AndroidManifest.xml` (touchscreen and leanback not required); `MouseSelectTest`, `TvTextFieldsTest`; "Android TV and Google TV" below |
+| No ads, no in-app purchases in Mudlet, no tracking; only the games you choose | Yes | "Data safety" below; no billing, ads or analytics library in `gradle/libs.versions.toml` |
 
 ## Category, tags and contact
 
@@ -196,9 +209,8 @@ once the listing has opted in, and reviews it against its TV app quality guideli
 
 ## Accessibility
 
-What the app on `main` does, for the listing's "Accessible" paragraph and for anyone who asks. It claims nothing the
-code does not do; the rest of the roadmap's TalkBack work ([`roadmap.md`](roadmap.md), "TalkBack, a first-class
-requirement") is listed as not yet done.
+What the app on `main` does, for the listing's TalkBack sentence and for anyone who asks. It claims nothing the code
+does not do.
 
 **Works with TalkBack now:**
 
@@ -227,10 +239,12 @@ the newest text after scrolling is a button. The app has no swipe, long press or
 monospace (`Console.kt:96`). The row of pinned commands below the input line scrolls sideways when its buttons do not
 fit (`QuickBar.kt`). The keyboard pushes the screen up and the console keeps its bottom line in view.
 
-**Not yet** (on the roadmap): new game text read out as it arrives, and Lua's `announce()` spoken; the console as a
-list with links as TalkBack actions; a text size setting of the app's own and pinch-to-zoom with it as the
-equivalent; telling games a screen reader is in use (`advertiseScreenReader`). Until then a TalkBack user reads new
-text by moving to the console.
+**Read aloud.** New game lines are read as they arrive while TalkBack is on and the game's "Read new text aloud"
+holds, and what a script's `announce()` asks for is said, a burst as its count and its last lines
+(`ui/game/Announcer.kt`). The console's links are TalkBack actions on their line (`Console.kt`). The app has a text size
+setting (`textSizeSp` in `data/Settings.kt`) with pinch-to-zoom on the console as its gesture (`Console.kt`,
+`pinchToZoom`), and offers "tell games I use a screen reader" (`advertiseScreenReader`) on the first run with
+TalkBack on (`AppNavigation.kt`).
 
 ## Data safety
 

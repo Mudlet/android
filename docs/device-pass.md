@@ -88,6 +88,8 @@ Multi-Users in Middle-earth (MUME) in the list let you make a character in a few
 5. Tap "History" below the line: the commands you sent are listed. Tap one to put it on the line.
 6. Scroll the game's text up while the game is sending text: the text stays where you are, and a "Jump to the bottom"
    button counts the new lines. Tap it: you are back at the newest line.
+   Before you tap it, **write down** whether the game's text shows through the button and whether its own words are
+   still easy to read over that text; while your finger is on it, it is solid.
 7. Turn the phone sideways and back: nothing is lost or shown twice, and a half-typed command stays.
 8. Pinch the game's text with two fingers: it grows and shrinks.
 9. Walk with the strip below the input line: swipe across it the way you want to go, one room per swipe, or tap it

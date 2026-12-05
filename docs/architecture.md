@@ -2630,6 +2630,9 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
     - Scroll up while the game sends text: the console stays put and "Jump to the bottom: N new lines" counts up; the
       button goes back to the newest line, which the console then follows again. Rotate the phone while scrolled up,
       and again with a half-typed line: both stay. The same in split screen.
+      Over the text the button is see-through, its label still readable, in the light and dark themes and with
+      high-contrast text; pressed, under a mouse, with a keyboard's or the remote's focus, or with TalkBack on, it is
+      opaque.
     - With TalkBack on: the input line reads as "Command, edit box"; the up, down and Send buttons read their names;
       the game title, read first on the screen, reads "<profile>, <state>, game 1 of 1", and each change of the connection is read out once, with
       the profile's name first ("Achaea: Connection lost"), without moving focus.

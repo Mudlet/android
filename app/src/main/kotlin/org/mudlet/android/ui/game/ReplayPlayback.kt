@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
 import org.mudlet.android.protocol.EngineMessage
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ProfileSession
 import java.io.File
 import java.io.IOException
@@ -96,8 +97,8 @@ internal fun ReplayBar(replay: EngineMessage.Replay, onPaused: (Boolean) -> Unit
 
 @Composable
 private fun BarButton(icon: Int, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick, enabled = enabled) {
-        Icon(painterResource(icon), contentDescription = stringResource(label))
+    HoverTip(stringResource(label)) {
+        IconButton(onClick, enabled = enabled) { Icon(painterResource(icon), it) }
     }
 }
 

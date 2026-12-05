@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.mudlet.android.R
 import org.mudlet.android.protocol.nextMatchingLine
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.takesEscape
 
@@ -132,13 +133,13 @@ internal fun ConsoleSearchBar(
                 // As desktop's Enter in its search box: the next match up
                 keyboardActions = KeyboardActions(onSearch = { step(up = true) }),
             )
-            IconButton({ step(up = true) }, enabled = query.isNotEmpty()) {
-                Icon(painterResource(R.drawable.ic_arrow_upward), stringResource(R.string.console_search_older))
+            HoverTip(stringResource(R.string.console_search_older)) {
+                IconButton({ step(up = true) }, enabled = query.isNotEmpty()) { Icon(painterResource(R.drawable.ic_arrow_upward), it) }
             }
-            IconButton({ step(up = false) }, enabled = query.isNotEmpty()) {
-                Icon(painterResource(R.drawable.ic_arrow_downward), stringResource(R.string.console_search_newer))
+            HoverTip(stringResource(R.string.console_search_newer)) {
+                IconButton({ step(up = false) }, enabled = query.isNotEmpty()) { Icon(painterResource(R.drawable.ic_arrow_downward), it) }
             }
-            IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.console_search_close)) }
+            HoverTip(stringResource(R.string.console_search_close)) { IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), it) } }
         }
         status?.let {
             Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, maxLines = 2)

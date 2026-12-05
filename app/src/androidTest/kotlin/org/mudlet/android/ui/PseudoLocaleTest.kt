@@ -5,10 +5,12 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -49,13 +52,15 @@ import kotlin.math.abs
 
 /**
  * The app in the debug build's pseudo-locales (docs/translations.md, "Pseudo-locales"): en-XA, whose accented text
- * runs longer than the English, and ar-XB, right to left. On the profile list, empty and with a game, the profile
+ * runs longer than the English, and ar-XB, right to left. On the profile list, empty, with its About button's tooltip,
+ * and with a game, the profile
  * editor, new and at a profile's Export, the settings with the list of server data encodings and the Input page, the
  * game screen, connecting, with the connection banner and the password field, the page that makes a trigger from a line,
  * the script library, and a trigger's page, with its Lua being typed, no text is
  * cut off, overflows its box or leaves the screen, and in ar-XB the screens are mirrored. The app's language is set as the system's per-app language setting sets it,
  * which Android 13 brought.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
 class PseudoLocaleTest(private val locale: String) {
@@ -88,6 +93,22 @@ class PseudoLocaleTest(private val locale: String) {
         waitFor(hasText(string(R.string.profiles_empty)))
         assertTextFits("the empty profile list")
         assertAtStart("the empty profile list's text", hasText(string(R.string.profiles_empty)))
+
+        // The tooltip a mouse resting on the About button shows: a window of its own, inside the app's
+        val about = string(R.string.about_title)
+        val aboutButton = hasContentDescription(about) and hasClickAction()
+        compose.onNode(aboutButton).performMouseInput { moveTo(center) }
+        waitFor(hasText(about))
+        assertTextFits("the About button's tooltip", hasText(about))
+        val tip = compose.onNode(isRoot() and hasAnyDescendant(hasText(about))).fetchSemanticsNode()
+        val app = compose.onNode(isRoot() and hasAnyDescendant(aboutButton)).fetchSemanticsNode()
+        val inside = tip.positionOnScreen.x >= app.positionOnScreen.x - SLACK_PX &&
+            tip.positionOnScreen.y >= app.positionOnScreen.y - SLACK_PX &&
+            tip.positionOnScreen.x + tip.size.width <= app.positionOnScreen.x + app.size.width + SLACK_PX &&
+            tip.positionOnScreen.y + tip.size.height <= app.positionOnScreen.y + app.size.height + SLACK_PX
+        assertTrue("$locale: the About button's tooltip at ${tip.positionOnScreen} ${tip.size} leaves the app's ${app.positionOnScreen} ${app.size}", inside)
+        compose.onNode(aboutButton).performMouseInput { moveTo(Offset(centerX, height * 4f)) }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(about), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
 
         activate(hasContentDescription(string(R.string.profiles_add)))
         waitFor(hasText(string(R.string.profile_new_title)))

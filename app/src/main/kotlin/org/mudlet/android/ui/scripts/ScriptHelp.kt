@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.mudlet.android.R
 import org.mudlet.android.protocol.ScriptItemKind
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.about.Help
 import org.mudlet.android.ui.about.openLink
 
@@ -30,7 +31,7 @@ internal fun ScriptHelpButton(kind: ScriptItemKind) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     Box {
-        IconButton({ expanded = true }) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.scripts_help)) }
+        HoverTip(stringResource(R.string.scripts_help)) { IconButton({ expanded = true }) { Icon(painterResource(R.drawable.ic_help), it) } }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             for (link in listOf(Help.introduction(kind), Help.LUA_FUNCTIONS, Help.MANUAL)) {
                 DropdownMenuItem(

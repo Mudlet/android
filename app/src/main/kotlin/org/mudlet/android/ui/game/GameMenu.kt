@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.mudlet.android.R
+import org.mudlet.android.ui.HoverTip
 
 /**
  * The game screen's title bar menu, last on the bar: Reconnect to [reconnectGame] ([onReconnect]), Disconnect from
@@ -50,7 +51,7 @@ internal fun GameMenuButton(
     )
 
     Box {
-        IconButton({ expanded = true }, modifier) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.game_menu)) }
+        HoverTip(stringResource(R.string.game_menu)) { IconButton({ expanded = true }, modifier) { Icon(painterResource(R.drawable.ic_more_vert), it) } }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             if (onReconnect != null) Item(stringResource(R.string.connection_reconnect_to, reconnectGame), R.drawable.ic_refresh, onReconnect)
             if (onDisconnect != null) {

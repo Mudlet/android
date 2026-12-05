@@ -58,6 +58,7 @@ import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.Feature
 import org.mudlet.android.ui.FeatureCallouts
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.ProfileSession
@@ -186,8 +187,8 @@ fun ProfileListScreen(
     MudletScaffold(
         stringResource(R.string.profiles_title),
         actions = {
-            IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title)) }
-            IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_info), stringResource(R.string.about_title)) }
+            HoverTip(stringResource(R.string.settings_title)) { IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), it) } }
+            HoverTip(stringResource(R.string.about_title)) { IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_info), it) } }
         },
         floatingActionButton = {
             val add = stringResource(R.string.profiles_add)
@@ -350,8 +351,8 @@ private fun ProfileItem(profile: Profile, index: Int, count: Int, selected: Bool
             }
             // 48 dp laid out, not 40 with its touch area grown to 48: at a density such as a tablet's 0.625 that growth
             // splits into half pixels, and the button can come out a pixel short of 48 dp
-            IconButton(onEdit, Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.profile_edit, profile.name))
+            HoverTip(stringResource(R.string.profile_edit, profile.name)) {
+                IconButton(onEdit, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_edit), it) }
             }
             Button(onConnect, Modifier.semantics { contentDescription = connectLabel }) { Text(stringResource(R.string.profile_connect)) }
         }
@@ -381,8 +382,8 @@ private fun OpenGameItem(game: ProfileSession, index: Int, count: Int, onShow: (
                 GameBadges(game.unread, game.attention)
             }
             // As ProfileItem's Edit, 48 dp laid out
-            IconButton(onClose, Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.game_close, game.name))
+            HoverTip(stringResource(R.string.game_close, game.name)) {
+                IconButton(onClose, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_close), it) }
             }
         }
     }

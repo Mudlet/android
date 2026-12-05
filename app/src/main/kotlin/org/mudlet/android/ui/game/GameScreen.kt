@@ -92,6 +92,7 @@ import org.mudlet.android.ui.EscapeEnd
 import org.mudlet.android.ui.Feature
 import org.mudlet.android.ui.FeatureCallout
 import org.mudlet.android.ui.FeatureCallouts
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MudletTopBar
 import org.mudlet.android.ui.ProfileSession
 import org.mudlet.android.ui.ScriptWindowsClient
@@ -447,11 +448,11 @@ private fun ProfileGameScreen(
                     }
                 }) {
                     if (connectShown) {
-                        FilledTonalIconButton(::reconnect) { Icon(painterResource(R.drawable.ic_link), stringResource(R.string.connection_connect_to, reconnectName)) }
+                        HoverTip(stringResource(R.string.connection_connect_to, reconnectName)) { FilledTonalIconButton(::reconnect) { Icon(painterResource(R.drawable.ic_link), it) } }
                     }
                     ScriptCommandsButton()
-                    IconButton(onOpenScripts, Modifier.tourTarget(TourTarget.SCRIPTS)) {
-                        Icon(painterResource(R.drawable.ic_auto_fix_high), stringResource(R.string.scripts_open, c.name))
+                    HoverTip(stringResource(R.string.scripts_open, c.name)) {
+                        IconButton(onOpenScripts, Modifier.tourTarget(TourTarget.SCRIPTS)) { Icon(painterResource(R.drawable.ic_auto_fix_high), it) }
                     }
                     MapButton(mapOpen || mapBeside) { onMapButton() }
                     GameMenuButton(
@@ -617,7 +618,7 @@ private fun ProfileGameScreen(
                 val padFoldedAway = padFolded && padDesign == Settings.MovementPadDesign.THUMB
                 QuickBar(if (hidden) emptyList() else suggestions.pinned, onSend = ::sendNow, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                     if (padShown && padFoldedAway) {
-                        IconButton({ padFolded = false }) { Icon(painterResource(R.drawable.ic_directions_walk), stringResource(R.string.movement_pad_unfold)) }
+                        HoverTip(stringResource(R.string.movement_pad_unfold)) { IconButton({ padFolded = false }) { Icon(painterResource(R.drawable.ic_directions_walk), it) } }
                     }
                     val sounds = c.sounds
                     if (sounds.played || sounds.scriptsMuted || sounds.gameMuted) {

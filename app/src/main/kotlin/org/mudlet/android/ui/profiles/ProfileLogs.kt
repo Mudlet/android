@@ -44,6 +44,7 @@ import kotlinx.coroutines.withContext
 import org.mudlet.android.R
 import org.mudlet.android.data.LogFile
 import org.mudlet.android.data.LogFiles
+import org.mudlet.android.ui.HoverTip
 import java.io.File
 import java.io.IOException
 
@@ -118,11 +119,11 @@ private fun LogRow(log: LogFile, enabled: Boolean, onOpen: () -> Unit, onShare: 
             Text(log.name, style = MaterialTheme.typography.bodyLarge)
             Text(facts, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onOpen, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_open_in_new), stringResource(R.string.profile_log_open, log.name))
+        HoverTip(stringResource(R.string.profile_log_open, log.name)) {
+            IconButton(onOpen, enabled = enabled) { Icon(painterResource(R.drawable.ic_open_in_new), it) }
         }
-        IconButton(onShare, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.profile_log_share, log.name))
+        HoverTip(stringResource(R.string.profile_log_share, log.name)) {
+            IconButton(onShare, enabled = enabled) { Icon(painterResource(R.drawable.ic_share), it) }
         }
     }
 }

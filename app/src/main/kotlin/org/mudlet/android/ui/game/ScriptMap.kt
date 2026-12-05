@@ -123,6 +123,7 @@ import org.mudlet.android.protocol.wholeIn
 import org.mudlet.android.ui.AppMapClient
 import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MapMover
 import org.mudlet.android.ui.MapRooms
 import org.mudlet.android.ui.ScriptWindowsClient
@@ -362,7 +363,7 @@ internal fun CornerMap(corner: MapCorner, density: Density, modifier: Modifier, 
         Box(Modifier.placeAt(bounds, density).then(modifier)) {
             map(Modifier.placeAt(mapRect, density).readAsOne(0f))
             Box(Modifier.placeAt(mapRect, density)) {
-                MapControlsButton(open, { open = !open }, Modifier.align(if (corner.right) Alignment.TopEnd else Alignment.TopStart).readAt(1f))
+                MapControlsButton(open, { open = !open }, Modifier.align(if (corner.right) Alignment.TopEnd else Alignment.TopStart))
             }
             if (open) {
                 Box(Modifier.placeAt(corner.panel.from(bounds), density)) {
@@ -377,12 +378,15 @@ internal fun CornerMap(corner: MapCorner, density: Density, modifier: Modifier, 
 @Composable
 private fun MapControlsButton(open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(if (open) R.string.map_controls_hide else R.string.map_controls_show)
-    Box(
-        modifier.size(CONTROLS_BUTTON_TOUCH).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(CONTROLS_BUTTON_SIZE).background(MaterialTheme.colorScheme.surface.copy(alpha = CONTROLS_ALPHA), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(if (open) R.drawable.ic_close else R.drawable.ic_tune), null, Modifier.size(CONTROLS_ICON_SIZE), tint = MaterialTheme.colorScheme.onSurface)
+    HoverTip(label, modifier) {
+        // The reading order on the button itself: on the tip's box it would make that box a node of its own
+        Box(
+            Modifier.size(CONTROLS_BUTTON_TOUCH).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }.readAt(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(CONTROLS_BUTTON_SIZE).background(MaterialTheme.colorScheme.surface.copy(alpha = CONTROLS_ALPHA), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(if (open) R.drawable.ic_close else R.drawable.ic_tune), null, Modifier.size(CONTROLS_ICON_SIZE), tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
     }
 }
@@ -498,11 +502,10 @@ internal fun MapView(
             Box(Modifier.fillMaxWidth()) {
                 placeBar?.let { MapPlaceBar(it, source.rooms, above, below, Modifier.align(Alignment.BottomStart).padding(end = if (followHere) FOLLOW_SPACE else 0.dp)) }
                 if (followHere) {
-                    SmallFloatingActionButton(
-                        { mover.followPlayer() },
-                        Modifier.align(Alignment.BottomEnd).padding(FOLLOW_PADDING).minimumInteractiveComponentSize(),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_my_location), stringResource(R.string.map_follow))
+                    HoverTip(stringResource(R.string.map_follow), Modifier.align(Alignment.BottomEnd).padding(FOLLOW_PADDING)) {
+                        SmallFloatingActionButton({ mover.followPlayer() }, Modifier.minimumInteractiveComponentSize()) {
+                            Icon(painterResource(R.drawable.ic_my_location), it)
+                        }
                     }
                 }
             }
@@ -539,8 +542,8 @@ internal fun MapPanel(
             FlowRow(Modifier.readAsOne(0f)) {
                 MapButtons(source, frame, fit, viewOnly, drawn, Modifier.readAsOne(0f), edit)
                 if (view != null && !source.mover.following) {
-                    IconButton({ source.mover.followPlayer() }, Modifier.readAt(1f)) {
-                        Icon(painterResource(R.drawable.ic_my_location), stringResource(R.string.map_follow))
+                    HoverTip(stringResource(R.string.map_follow)) {
+                        IconButton({ source.mover.followPlayer() }, Modifier.readAt(1f)) { Icon(painterResource(R.drawable.ic_my_location), it) }
                     }
                 }
                 Box(Modifier.readAsOne(2f)) { more() }
@@ -607,12 +610,12 @@ private fun MapPlaceBar(view: MapViewInfo, rooms: MapRooms, above: Int?, below: 
             }
             if (view.levels.size > 1) {
                 Row(Modifier.readAsOne(1f), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ below?.let(rooms::showLevel) }, enabled = attached && below != null) {
-                        Icon(painterResource(R.drawable.ic_arrow_downward), stringResource(R.string.map_level_down))
+                    HoverTip(stringResource(R.string.map_level_down)) {
+                        IconButton({ below?.let(rooms::showLevel) }, enabled = attached && below != null) { Icon(painterResource(R.drawable.ic_arrow_downward), it) }
                     }
                     Text(stringResource(R.string.map_level, view.level), Modifier.weight(1f, fill = false).readAt(1f), style = MaterialTheme.typography.labelLarge)
-                    IconButton({ above?.let(rooms::showLevel) }, Modifier.readAt(2f), enabled = attached && above != null) {
-                        Icon(painterResource(R.drawable.ic_arrow_upward), stringResource(R.string.map_level_up))
+                    HoverTip(stringResource(R.string.map_level_up)) {
+                        IconButton({ above?.let(rooms::showLevel) }, Modifier.readAt(2f), enabled = attached && above != null) { Icon(painterResource(R.drawable.ic_arrow_upward), it) }
                     }
                 }
             }
@@ -643,8 +646,8 @@ private fun RoomCard(info: RoomInfo, rooms: MapRooms, editing: Boolean, modifier
                         Text(stringResource(R.string.room_place, info.area, info.id), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(roomDistance(info.steps), style = MaterialTheme.typography.bodyMedium)
                     }
-                    IconButton(rooms::close) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.room_close))
+                    HoverTip(stringResource(R.string.room_close)) {
+                        IconButton(rooms::close) { Icon(painterResource(R.drawable.ic_close), it) }
                     }
                 }
                 if (info.exits.isNotEmpty()) {
@@ -958,16 +961,16 @@ internal fun MapButtons(source: MapSource, frame: ImageBitmap?, fit: MapFit, vie
     val attached = EngineClient.enginePid > 0
     val zoomEnabled = frame != null && attached
     Row(modifier) {
-        IconButton({ source.zoom(fit, -1) }, enabled = zoomEnabled) {
-            Icon(painterResource(R.drawable.ic_zoom_out), stringResource(R.string.map_zoom_out))
+        HoverTip(stringResource(R.string.map_zoom_out)) {
+            IconButton({ source.zoom(fit, -1) }, enabled = zoomEnabled) { Icon(painterResource(R.drawable.ic_zoom_out), it) }
         }
-        IconButton({ source.zoom(fit, 1) }, enabled = zoomEnabled) {
-            Icon(painterResource(R.drawable.ic_zoom_in), stringResource(R.string.map_zoom_in))
+        HoverTip(stringResource(R.string.map_zoom_in)) {
+            IconButton({ source.zoom(fit, 1) }, enabled = zoomEnabled) { Icon(painterResource(R.drawable.ic_zoom_in), it) }
         }
         // On while the map is edited; the engine's next map says whether it now is
         if (edit) {
-            IconToggleButton(checked = !viewOnly, onCheckedChange = { source.setViewOnly(!it) }, enabled = drawn && attached) {
-                Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.map_edit))
+            HoverTip(stringResource(R.string.map_edit)) { label ->
+                IconToggleButton(checked = !viewOnly, onCheckedChange = { source.setViewOnly(!it) }, enabled = drawn && attached) { Icon(painterResource(R.drawable.ic_edit), label) }
             }
         }
     }
@@ -986,8 +989,8 @@ private fun MapRefusal(text: String, onDismiss: () -> Unit, modifier: Modifier =
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            IconButton(onDismiss) {
-                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.map_refusal_dismiss), tint = MaterialTheme.colorScheme.inverseOnSurface)
+            HoverTip(stringResource(R.string.map_refusal_dismiss)) {
+                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), it, tint = MaterialTheme.colorScheme.inverseOnSurface) }
             }
         }
     }

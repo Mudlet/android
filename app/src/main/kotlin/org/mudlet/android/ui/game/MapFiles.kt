@@ -34,6 +34,7 @@ import org.mudlet.android.R
 import org.mudlet.android.data.MapFileStaging
 import org.mudlet.android.protocol.MapFileState
 import org.mudlet.android.ui.EngineClient
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MapFileClient
 
 /** The full-screen map's menu of map files: load one, save the map to one, or share it (docs/architecture.md, "Map files"). */
@@ -51,8 +52,8 @@ internal fun MapFileMenu(modifier: Modifier = Modifier) {
     }
     val enabled = EngineClient.enginePid > 0 && !files.busy
     Box(modifier) {
-        IconButton({ open = true }, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_folder), stringResource(R.string.map_file_menu))
+        HoverTip(stringResource(R.string.map_file_menu)) {
+            IconButton({ open = true }, enabled = enabled) { Icon(painterResource(R.drawable.ic_folder), it) }
         }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.map_file_load)) }, {
@@ -121,8 +122,8 @@ private fun MapFileEnd(ended: MapFileClient.State.Ended, onDismiss: () -> Unit) 
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
-        IconButton(onDismiss) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.map_file_dismiss))
+        HoverTip(stringResource(R.string.map_file_dismiss)) {
+            IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), it) }
         }
     }
 }

@@ -73,6 +73,7 @@ import org.mudlet.android.data.RepositoryPackage
 import org.mudlet.android.protocol.InstalledPackage
 import org.mudlet.android.protocol.PackageInstallResult
 import org.mudlet.android.protocol.undeclaredUi
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.IndexState
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.PackageNotice
@@ -136,8 +137,8 @@ internal fun PackagesScreen(packages: PackagesClient, repository: PackageReposit
         onBack = onBack,
         actions = {
             // Any type: a .mpackage has none that Android knows
-            IconButton({ pick.launch(arrayOf("*/*")) }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.packages_install_file)) }
-            IconButton({ urlOpen = true }) { Icon(painterResource(R.drawable.ic_lan), stringResource(R.string.packages_install_url)) }
+            HoverTip(stringResource(R.string.packages_install_file)) { IconButton({ pick.launch(arrayOf("*/*")) }) { Icon(painterResource(R.drawable.ic_add), it) } }
+            HoverTip(stringResource(R.string.packages_install_url)) { IconButton({ urlOpen = true }) { Icon(painterResource(R.drawable.ic_lan), it) } }
         },
         snackbarHost = { SnackbarHost(host) },
     ) { padding ->
@@ -244,7 +245,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.settings_search_clear)) }
+                HoverTip(stringResource(R.string.settings_search_clear)) { IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
         },
         singleLine = true,
@@ -274,7 +275,7 @@ private fun ViewChips(view: PackagesView, updates: Int, refreshing: Boolean?, on
             FilterChip(view == v, { onView(v) }, label = { Text(label) })
         }
         if (refreshing != null) {
-            IconButton(onRefresh, enabled = !refreshing) { Icon(painterResource(R.drawable.ic_refresh), stringResource(R.string.packages_refresh)) }
+            HoverTip(stringResource(R.string.packages_refresh)) { IconButton(onRefresh, enabled = !refreshing) { Icon(painterResource(R.drawable.ic_refresh), it) } }
         }
     }
 }
@@ -303,7 +304,7 @@ private fun InstalledRow(item: InstalledPackage, shownAnyway: Boolean?, largeWin
     val icon = engineImage(item.icon.takeIf { it.isNotEmpty() }?.let { ImageRequest(it, ICON_PX, ICON_PX) })
     val version = item.version.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.packages_version, it) }
     PackageRow(item.name, item.title, version, item.author, item.description, icon, note = null) {
-        IconButton(onRemove) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.packages_remove_named, item.name)) }
+        HoverTip(stringResource(R.string.packages_remove_named, item.name)) { IconButton(onRemove) { Icon(painterResource(R.drawable.ic_delete), it) } }
     }
     if (shownAnyway != null) LargerScreensRow(item.name, shownAnyway, largeWindow, onShownAnyway)
 }
@@ -340,12 +341,12 @@ private fun RepositoryRow(entry: RepositoryPackage, standing: RepositoryState, r
     }
     PackageRow(entry.name, entry.title, version, entry.author, entry.description, repository.icons[entry.name], note) {
         when (standing) {
-            RepositoryState.AVAILABLE -> IconButton({ repository.install(entry.name) }, enabled = !busy) {
-                Icon(painterResource(R.drawable.ic_download), stringResource(R.string.packages_install_named, entry.name))
+            RepositoryState.AVAILABLE -> HoverTip(stringResource(R.string.packages_install_named, entry.name)) {
+                IconButton({ repository.install(entry.name) }, enabled = !busy) { Icon(painterResource(R.drawable.ic_download), it) }
             }
 
-            RepositoryState.UPDATE -> IconButton({ repository.install(entry.name) }, enabled = !busy) {
-                Icon(painterResource(R.drawable.ic_system_update), stringResource(R.string.packages_update_named, entry.name))
+            RepositoryState.UPDATE -> HoverTip(stringResource(R.string.packages_update_named, entry.name)) {
+                IconButton({ repository.install(entry.name) }, enabled = !busy) { Icon(painterResource(R.drawable.ic_system_update), it) }
             }
 
             // Its state is read with the row; a mark beside it for the eye

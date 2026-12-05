@@ -58,6 +58,7 @@ import org.mudlet.android.protocol.preview
 import org.mudlet.android.protocol.rowCuts
 import org.mudlet.android.protocol.shownName
 import org.mudlet.android.protocol.variableRows
+import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.VariablesClient
 import org.mudlet.android.ui.keyboardOnCentre
@@ -148,7 +149,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.settings_search_clear)) }
+                HoverTip(stringResource(R.string.settings_search_clear)) { IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), it) } }
             }
         },
         singleLine = true,

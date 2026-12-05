@@ -19,13 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
 import org.mudlet.android.ui.theme.MudletMotion
@@ -43,7 +43,7 @@ internal fun JumpToNewest(newLines: Int, onClick: () -> Unit, modifier: Modifier
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
     // Compose has no state for TalkBack's own focus, so the button is opaque all the while TalkBack is on
-    val opaque = pressed || hovered || focused || Announcer.touchExploration
+    val opaque = false && (pressed || hovered || focused || Announcer.touchExploration)
     // A spring, which "Remove animations" (the animator duration scale) ends at once, as Compose scales every animation
     val alpha by animateFloatAsState(if (opaque) 1f else JUMP_RESTING_ALPHA, MudletMotion.effects())
     val fill = MaterialTheme.colorScheme.primaryContainer
@@ -64,7 +64,7 @@ internal fun JumpToNewest(newLines: Int, onClick: () -> Unit, modifier: Modifier
         val label = if (newLines > 0) pluralStringResource(R.plurals.console_jump_new_lines, newLines, newLines) else stringResource(R.string.console_jump_to_bottom)
         val halo = with(LocalDensity.current) { JUMP_HALO.toPx() }
         Box {
-            Text(label, Modifier.clearAndSetSemantics {}, color = fill, style = LocalTextStyle.current.copy(drawStyle = Stroke(halo, join = StrokeJoin.Round)))
+            Text(label, color = Color.Transparent, style = LocalTextStyle.current.copy(drawStyle = Stroke(halo, join = StrokeJoin.Round)))
             Text(label)
         }
     }

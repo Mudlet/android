@@ -801,15 +801,6 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
     var awaitingClear by remember { mutableStateOf(false) }
     // The line as it was sent and kept
     var kept by rememberSaveable(name) { mutableStateOf<String?>(null) }
-    // The field gives its edit buffer the line only when it next composes, so an IME's edit before then, such as the
-    // keyboard marking the word at the caret, comes back with the old caret: a select-all holds over it until then
-    val selectingAll = remember { booleanArrayOf(false) }
-    SideEffect { selectingAll[0] = false }
-
-    fun selectAll() {
-        selectingAll[0] = true
-        text = TextFieldValue(text.text, TextRange(0, text.text.length))
-    }
 
     LaunchedEffect(scriptText) {
         if (scriptText == null) return@LaunchedEffect
@@ -825,7 +816,7 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
         if (!sent) return
         val clears = EngineClient.front.setting(Settings.clearInputAfterSend)
         kept = text.text.takeUnless { clears || it.isEmpty() }
-        if (clears) text = TextFieldValue() else selectAll()
+        text = if (clears) TextFieldValue() else TextFieldValue(text.text, TextRange(0, text.text.length))
         awaitingClear = clears
     }
 
@@ -843,11 +834,11 @@ private fun WindowCommandLine(name: String, scriptText: String?, styleSheet: Str
         OutlinedTextField(
             value = text,
             onValueChange = {
-                text = if (selectingAll[0] && it.text == text.text) it.copy(selection = TextRange(0, it.text.length)) else it
+                text = it
                 notSent = false
             },
             modifier = Modifier.weight(1f).padding(start = 4.dp)
-                .takesEscape(::selectAll)
+                .takesEscape { text = text.copy(selection = TextRange(0, text.text.length)) }
                 .keptCommand(text.text == kept && text.selection == TextRange(0, text.text.length), text.text.length, stringResource(R.string.input_kept)),
             label = { Text(stringResource(R.string.window_command_line, name)) },
             supportingText = if (notSent) {

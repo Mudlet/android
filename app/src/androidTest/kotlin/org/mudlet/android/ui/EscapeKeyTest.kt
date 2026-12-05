@@ -269,8 +269,20 @@ class EscapeKeyTest {
     // the caret, keeps Esc to itself, as a keyboard showing takes Back first
     private fun hideTheSoftKeyboard() {
         val window = compose.activity.window
-        compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) }
-        compose.waitUntil(WAIT_MS) { compose.runOnUiThread<Boolean> { ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) != true } }
+        val hide = { compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) } }
+        val shown = { compose.runOnUiThread<Boolean> { ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true } }
+        // A field just focused asks for the keyboard once its input session starts, which can overtake a hide sent
+        // before then: hidden again each time it shows, until it has stayed away a while
+        compose.waitForIdle()
+        hide()
+        var awaySince = SystemClock.uptimeMillis()
+        compose.waitUntil(WAIT_MS) {
+            if (shown()) {
+                hide()
+                awaySince = SystemClock.uptimeMillis()
+            }
+            SystemClock.uptimeMillis() - awaySince > KEYBOARD_AWAY_MS
+        }
         compose.waitForIdle()
     }
 
@@ -303,6 +315,8 @@ class EscapeKeyTest {
         val GAME = Profile("Escape", "127.0.0.1", 4000, false, "", false)
 
         const val WAIT_MS = 10_000L
+
+        const val KEYBOARD_AWAY_MS = 500L
 
         // Below the per-test timeout native/tests/android_instrumented.py gives the runner, so this one reports first
         const val TIMEOUT_MS = 240_000L

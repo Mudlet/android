@@ -205,6 +205,7 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
 7. In a game, type a command but do not send it, and press Escape: you stay in the game and the command is selected.
    Back (the button or the gesture) still leaves the game. Open the map with its button: Escape closes it.
 8. In the Settings and in a profile's editor, Escape goes back, as Back does.
+9. In a game, press Ctrl+F: the search bar opens. Escape closes it, and typing goes into the input line again.
 
 ## Part 11. Look and size
 

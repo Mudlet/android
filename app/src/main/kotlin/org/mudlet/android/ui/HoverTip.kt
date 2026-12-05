@@ -54,8 +54,18 @@ fun HoverTip(label: String, modifier: Modifier = Modifier, content: @Composable 
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull() ?: continue
                 if (change.type == PointerType.Touch) continue
+                // Compose can send leaving as a Move outside the button, not an Exit (as on the emulators while the
+                // tooltip shows), so the bounds decide
+                val inside = change.position.x in 0f..size.width.toFloat() && change.position.y in 0f..size.height.toFloat()
                 when (event.type) {
                     PointerEventType.Enter -> hovered = !pressed
+
+                    PointerEventType.Move -> if (inside) {
+                        hovered = !pressed
+                    } else {
+                        pressed = false
+                        hovered = false
+                    }
 
                     PointerEventType.Exit -> {
                         pressed = false

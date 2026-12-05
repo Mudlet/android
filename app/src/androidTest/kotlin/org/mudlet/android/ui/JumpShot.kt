@@ -78,10 +78,11 @@ internal fun colourDistance(a: Color, b: Color): Float = maxOf(abs(a.red - b.red
 /** Two reads of an opaque fill over black and over white differ by at most this: a rounding, no more. */
 internal const val JUMP_OPAQUE = 2f / 255
 
+private const val JUMP_MANY = 200
+private const val JUMP_NEW = 3
+
 /** The line the console shows last once the button's lines have come. */
 internal const val JUMP_LAST = JUMP_MANY + JUMP_NEW
 
-private const val JUMP_MANY = 200
-private const val JUMP_NEW = 3
 private val JUMP_SPOT_INSET = 8.dp
 private const val JUMP_WAIT_MS = 10_000L

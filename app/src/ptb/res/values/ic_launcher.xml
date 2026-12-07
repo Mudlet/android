@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The PTB's launcher icon background: night, so a PTB is told from the stable app at a glance -->
+<!-- The PTB's launcher icon background: night, so a PTB is told from the stable app at a glance. The stable app's is
+     a gradient, a drawable, so ic_launcher.xml takes a drawable: here, this colour. -->
 <resources>
     <color name="ic_launcher_background">#1C2238</color>
+    <item name="ic_launcher_background" type="drawable">@color/ic_launcher_background</item>
 </resources>

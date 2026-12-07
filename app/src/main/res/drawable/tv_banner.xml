@@ -10,7 +10,8 @@
                 android:height="180dp" />
         </shape>
     </item>
-    <!-- The foreground's 108dp layer keeps the arch inside its middle 66dp, so at 180dp the arch is 110dp tall -->
+    <!-- The foreground's 108dp layer keeps the arch inside its middle 70dp (the PTB's, 66dp), so at 180dp the arch is
+         at most 117dp tall -->
     <item
         android:width="180dp"
         android:height="180dp"

@@ -4,18 +4,22 @@
 Usage: scripts/launcher-icons.py <Mudlet/Mudlet's mudlet.svg> [app/src]
 
 Writes, for each release channel (app/build.gradle.kts adds src/<channel>/res), the adaptive icon's foreground layer
-and its monochrome layer (Android 13's themed icons): src/stable/res/drawable/ic_launcher_{foreground,monochrome}.xml
-and the same under src/ptb. The PTB's arch looks out on night, as on Mudlet's desktop PTB icon. docs/launcher-icon.md
-says where the logo comes from and under which licence.
+and its monochrome layer (Android 13's themed icons),
+src/<channel>/res/drawable/ic_launcher_{foreground,monochrome}.xml, and the stable app's background layer,
+src/stable/res/drawable/ic_launcher_background.xml; the PTB's background is a colour, by hand. The PTB's arch looks out
+on night, as on Mudlet's desktop PTB icon. docs/launcher-icon.md says where the logo comes from and under which
+licence.
 
 The SVG is converted, not traced: paths, rectangles, transforms, solid and gradient fills and strokes, opacity and
-clip paths carry over, and arcs become cubic Béziers. A vector drawable has no filters or masks, so an element under
-a mask, or under a Gaussian blur too wide to leave out at icon size, is dropped; those are the logo's soft shading and
-the sun's glow. The logo is scaled to fit the adaptive icon's safe zone, the 66dp circle in its 108dp square that no
-launcher's mask cuts into.
+clip paths carry over, and arcs become cubic Béziers. A vector drawable has no filters or masks. The PTB's icon drops
+an element under a mask, or under a Gaussian blur too wide to leave out at icon size, and fits the logo in the adaptive
+icon's safe zone, the 66dp circle in its 108dp square that no launcher's mask cuts into. The stable icon draws the
+stones' narrowly blurred shading sharp, makes the masked sun a radial glow, and fits the arch larger, in the 72dp
+circle, the smallest mask launchers draw, with a dark edge and a shadow so its silhouette carries on any wallpaper.
 """
 
 import math
+import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -26,8 +30,13 @@ NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
 LAYER = 108.0  # an adaptive icon layer's size, in dp
 SAFE_RADIUS = 33.0  # the safe zone: the 66dp circle at the layer's centre
+# The stable arch's circle: past the safe zone, inside the 72dp circle, the smallest mask a launcher draws
+STABLE_RADIUS = 35.0
 # A blur narrower than this, in the logo's units (a third of a dp each in the icon), is left out and its element kept
 MAX_BLUR = 1.0
+# In the stable icon, a blur up to this is drawn sharp: the stones' shading, half a dp wide. A wider one, the
+# haze over the hills, would show as a hard-edged band.
+MAX_SOFT_BLUR = 2.0
 
 
 # --- affine transforms, as (a, b, c, d, e, f) like SVG's matrix() ---
@@ -318,9 +327,13 @@ class Shape:
 
 
 class Converter:
-    def __init__(self, root, ctm=IDENTITY):
+    """The logo's shapes. With soft, an element under a narrow blur is drawn sharp, as its blur is a fraction of a dp
+    at icon size, and a masked one, the sun, becomes a glow: [(centre, radius, colour)], which the caller draws as a
+    radial gradient."""
+
+    def __init__(self, root, ctm=IDENTITY, soft=False):
         self.ids = {e.get("id"): e for e in root.iter() if e.get("id")}
-        self.shapes, self.dropped = [], []
+        self.shapes, self.dropped, self.glows, self.soft = [], [], [], soft
         self.unit = scale_of(ctm)  # the output's units per logo unit
         self.walk(root, ctm, {"fill": "#000000"}, [])
 
@@ -389,16 +402,29 @@ class Converter:
                 segs += transform_segments(parse_path(d), multiply(cm, parse_transform(child.get("transform"))))
         return segs
 
+    def glow(self, e, ctm, style):
+        """A masked group as the circle around its first solid shape, in that shape's colour."""
+        shapes, self.shapes = self.shapes, []
+        for child in e:
+            self.walk(child, ctm, style_of(e, style), [])
+        solid = next(s for s in self.shapes if s.fill is not None and s.fill.kind == "solid")
+        self.shapes = shapes
+        (cx, cy), r = enclosing_circle(list(points(solid.segs)))
+        return (cx, cy), r, solid.fill.color
+
     def walk(self, e, ctm, style, clips):
         tag = e.tag.replace(SVG, "")
         if tag in ("defs", "linearGradient", "radialGradient", "clipPath", "mask", "filter", "metadata", "title",
                    "desc", "style") or tag.startswith("{"):
             return
         ctm = multiply(ctm, parse_transform(e.get("transform")))
+        if e.get("mask") and self.soft:
+            self.glows.append(self.glow(e, ctm, style))
+            return
         if e.get("mask"):
             self.dropped.append(f"{tag} under a mask")
             return
-        if e.get("filter") and self.blur_width(e, ctm) > MAX_BLUR:
+        if e.get("filter") and self.blur_width(e, ctm) > (MAX_SOFT_BLUR if self.soft else MAX_BLUR):
             self.dropped.append(f"{tag} under a blur of {self.blur_width(e, ctm):.2f}")
             return
         if e.get("display") == "none" or e.get("visibility") == "hidden":
@@ -431,6 +457,50 @@ def fit_to_safe_zone(shapes):
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     s = SAFE_RADIUS / max(math.hypot(x - cx, y - cy) for x, y in pts)
+    return (s, 0, 0, s, LAYER / 2 - s * cx, LAYER / 2 - s * cy)
+
+
+def enclosing_circle(pts):
+    """The smallest circle around the points (Welzl's algorithm, iteratively): ((cx, cy), r)."""
+    def circle2(a, b):
+        c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        return c, math.dist(a, c)
+
+    def circle3(a, b, c):
+        d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+        if abs(d) < 1e-12:
+            return max((circle2(a, b), circle2(a, c), circle2(b, c)), key=lambda k: k[1])
+        ux = sum((p[0] ** 2 + p[1] ** 2) * (q[1] - r[1]) for p, q, r in ((a, b, c), (b, c, a), (c, a, b))) / d
+        uy = sum((p[0] ** 2 + p[1] ** 2) * (r[0] - q[0]) for p, q, r in ((a, b, c), (b, c, a), (c, a, b))) / d
+        return (ux, uy), math.dist(a, (ux, uy))
+
+    def inside(k, p):
+        return math.dist(k[0], p) <= k[1] + 1e-9
+
+    pts = sorted(set(pts))
+    random.Random(0).shuffle(pts)  # expected linear time; seeded, so the output is reproducible
+    k = (pts[0], 0.0)
+    for i, p in enumerate(pts):
+        if inside(k, p):
+            continue
+        k = (p, 0.0)
+        for j, q in enumerate(pts[:i]):
+            if inside(k, q):
+                continue
+            k = circle2(p, q)
+            for r in pts[:j]:
+                if not inside(k, r):
+                    k = circle3(p, q, r)
+    return k
+
+
+def fit_to_circle(shapes, radius):
+    """The transform that puts the shapes' smallest enclosing circle at the layer's centre, with the radius given.
+
+    The arch's round top leaves the corners of its bounding box empty, so this fits it larger than centring that box
+    does."""
+    (cx, cy), r = enclosing_circle([p for s in shapes for p in points(s.segs)])
+    s = radius / r
     return (s, 0, 0, s, LAYER / 2 - s * cx, LAYER / 2 - s * cy)
 
 
@@ -561,6 +631,48 @@ def silhouette(shapes):
     return out
 
 
+# --- the stable icon ---
+
+def rect(x, y, w, h):
+    return parse_path(f"M{x} {y}h{w}v{h}h{-w}z")
+
+
+def glows(conv, sky):
+    """The sun's glow, which the logo blurs and masks, as a radial gradient the sky clips."""
+    out = []
+    for (cx, cy), r, rgb in conv.glows:
+        g = Paint("radial", stops=[(0, rgb, 0.7), (0.4, rgb, 0.25), (1, rgb, 0)], geometry=((cx, cy), r * 1.6))
+        out.append(Shape(disc(cx, cy, r * 1.6), g, clips=[sky.segs]))
+    return out
+
+
+def translated(shapes, dx, dy, rgb, alpha):
+    m = (1, 0, 0, 1, dx, dy)
+    return [Shape(transform_segments(s.segs, m), Paint("solid", rgb), fill_alpha=alpha, fill_rule=s.fill_rule,
+                  clips=[transform_segments(c, m) for c in s.clips]) for s in shapes]
+
+
+def outline(shapes, rgb, width):
+    """A stroke around each stone, drawn behind the arch so only its outer half shows: a darker edge for the arch."""
+    return [Shape(s.segs, None, Paint("solid", rgb), width, join="round", clips=s.clips) for s in shapes]
+
+
+def stable(root):
+    """The stable icon's layers: the arch, larger than the safe zone allows, with its shading, a dark edge and a
+    shadow, on a deep sky. A pale background left the launcher's own rim as the icon's edge."""
+    conv = Converter(root, fit_to_circle(Converter(root).shapes, STABLE_RADIUS), soft=True)
+    stones = [s for s in conv.shapes if is_stone(s)]
+    edge = outline(stones, (0x5c, 0x43, 0x22), 1.5)
+    # the logo's blurred shadow, which a vector drawable cannot draw, as a sharp one offset downwards
+    shadow = translated(stones + conv.shapes[:1], 0, 1.6, (0x0b, 0x2a, 0x4a), 0.35)
+    foreground = shadow + edge + conv.shapes[:1] + glows(conv, conv.shapes[0]) + conv.shapes[1:]
+    sky = Paint("radial", stops=[(0, parse_color("#5cc3ec"), 1), (0.55, parse_color("#2a8fd0"), 1),
+                                 (1, parse_color("#17549a"), 1)], geometry=((LAYER / 2, LAYER * 0.42), LAYER * 0.62))
+    background = [Shape(rect(0, 0, LAYER, LAYER), sky)]
+    monochrome = outline(stones, (0, 0, 0), 1.5) + silhouette(conv.shapes)
+    return background, foreground, monochrome
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__.strip().splitlines()[2])
@@ -577,12 +689,14 @@ def main():
                     for s in day]
     # the moon in front of the sky, behind the hills: the sky is the first shape
     night_shapes = night_shapes[:1] + moon(day, (0xf4, 0xf1, 0xe0)) + night_shapes[1:]
-    for channel, shapes, mono in (("stable", day, silhouette(day)),
-                                  ("ptb", night_shapes, silhouette(day) + moon(day, (0, 0, 0))[1:])):
+    background, foreground, monochrome = stable(root)
+    layers = {"stable": {"background": background, "foreground": foreground, "monochrome": monochrome},
+              "ptb": {"foreground": night_shapes, "monochrome": silhouette(day) + moon(day, (0, 0, 0))[1:]}}
+    for channel, files in layers.items():
         res = out / channel / "res" / "drawable"
         res.mkdir(parents=True, exist_ok=True)
-        (res / "ic_launcher_foreground.xml").write_text(vector_xml(shapes))
-        (res / "ic_launcher_monochrome.xml").write_text(vector_xml(mono))
+        for name, shapes in files.items():
+            (res / f"ic_launcher_{name}.xml").write_text(vector_xml(shapes))
 
 
 if __name__ == "__main__":

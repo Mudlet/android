@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The stable app's launcher icon background: a pale sky behind the arch -->
+<!-- The stable app's sky blue, from its launcher icon's background (drawable/ic_launcher_background.xml, which
+     scripts/launcher-icons.py makes), for the TV banner, where a gradient would stretch -->
 <resources>
-    <color name="ic_launcher_background">#E3EEF7</color>
+    <color name="ic_launcher_background">#2A8FD0</color>
 </resources>

@@ -1,0 +1,84 @@
+Find a listed module inside the profile when the path the save lists is not there
+
+A profile's save lists each module by the path it was installed from. A profile brought from Mudlet Web lists one by
+its place inside the profile (modules/Combat.xml), and one brought from another computer by that computer's path
+(/home/someone/mods/ext.xml); either way the profile's .zip brought the file along, but installModulesList() hands
+the listed path straight to installPackage(), so the module does not load.
+
+- Host::locateModuleFile() looks for a module whose listed file is not there inside the profile's folder: at the
+  relative path, at <profile>/<module>/<file>, and at each tail of the old path. A module whose file is where the
+  save says, or found nowhere, keeps its path.
+- installModulesList() loads each module from where it was found, and keeps that, so the next save lists it there.
+
+Taken from Mudlet/Mudlet#11411 (Host::installModulesList() and Host::locateModuleFile() only, not its profile export
+and import), which tests it in MudletWebImportTest.
+
+Also tested by Mudlet/android's native/tests/test_mudlet_engine.py (moved_modules: a save listing one module as
+modules/<file> and one by an absolute path that is not there, both files inside the profile's folder, loads both).
+
+Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
+Upstream: Mudlet/Mudlet#11411
+
+diff --git a/src/Host.cpp b/src/Host.cpp
+index 67f8c2d..c1f7955 100644
+--- a/src/Host.cpp
++++ b/src/Host.cpp
+@@ -944,8 +944,11 @@ void Host::startProfileScripts()
+ 
+ void Host::installModulesList(const QStringList& modules)
+ {
++    const QString profileHome = MudletApp::getMudletPath(enums::profileHomePath, getName());
+     for (const auto& module : modules) {
+         QStringList entry = mInstalledModules[module];
++        // Kept, so that the next save lists the module where it was found
++        entry[0] = locateModuleFile(profileHome, module, entry[0]);
+         if (!installPackage(entry[0], enums::PackageModuleType::ModuleFromUI).first) {
+             qWarning() << "Host::installModulesList() WARNING - failed to load module" << module;
+         }
+@@ -955,6 +958,33 @@ void Host::installModulesList(const QStringList& modules)
+     }
+ }
+ 
++QString Host::locateModuleFile(const QString& profileHome, const QString& module, const QString& filePath)
++{
++    const QFileInfo stored(filePath);
++    if (filePath.isEmpty() || (stored.isAbsolute() && stored.exists())) {
++        return filePath;
++    }
++    // Mudlet Web lists a module by its place inside the profile, and another
++    // computer by a path that only exists there - either way the file came along
++    const QString portable = QString(filePath).replace(QLatin1Char('\\'), QLatin1Char('/'));
++    QStringList candidates;
++    if (stored.isRelative()) {
++        candidates.append(qsl("%1/%2").arg(profileHome, portable));
++    }
++    candidates.append(qsl("%1/%2/%3").arg(profileHome, module, portable.section(QLatin1Char('/'), -1)));
++    // A module kept inside the profile travels at its place there, which is some tail of the old path
++    const QStringList segments = portable.split(QLatin1Char('/'), Qt::SkipEmptyParts);
++    for (qsizetype i = 1; i < segments.size(); ++i) {
++        candidates.append(qsl("%1/%2").arg(profileHome, segments.mid(i).join(QLatin1Char('/'))));
++    }
++    for (const auto& candidate : std::as_const(candidates)) {
++        if (QFileInfo(candidate).isFile()) {
++            return QDir::cleanPath(candidate);
++        }
++    }
++    return filePath;
++}
++
+ bool Host::runsMudletTutorial() const
+ {
+     return mHostName == qsl("Mudlet Tutorial") && mUrl.compare(qsl("localhost"), Qt::CaseInsensitive) == 0 && mPort == 0;
+diff --git a/src/Host.h b/src/Host.h
+index 0164c04..a6ec1b2 100644
+--- a/src/Host.h
++++ b/src/Host.h
+@@ -466,6 +466,8 @@ public:
+     void setMainConsoleView(TMainConsole* view);
+     // Keeps TMainConsole's translation context, so the existing translations still apply.
+     static QString loggingAnnouncementText(const bool isLogging, const QString& logFileName);
++    // Where a listed module's file is now, for one listed by a path inside the profile or on another computer
++    static QString locateModuleFile(const QString& profileHome, const QString& module, const QString& filePath);
+     // Colorizer triggers: select a run of the current line, paint it, restore the format. Model state
+     // only, so these run with no view; the two colour ones repaint the
+     // lines they touched when there is one.

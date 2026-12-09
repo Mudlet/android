@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
         checks = secure_offer
@@ -6491,6 +6491,64 @@ def own_ui_starter_ui():
         check("mudlet-base-ui" in names and own in names, f"{profile}'s first load installs the starter UI and {own}: {names}")
         code = stop_engine(proc)
         check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def moved_modules():
+    """A module the save lists by a path that is not there, as a profile imported from Mudlet Web (by its place in the
+    profile) or from another computer (by that computer's path) has them, loads from the profile's folder, where the
+    profile's .zip brought it: one listed as modules/<file>, one as an absolute path whose file is in <profile>/<module>/."""
+    profile = "Moved Modules Test"
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    c.send({"t": "setAppState", "active": False, "minimized": True})
+    m = wait_status(c, "save", lambda v: True, seen)
+    check(m["value"] == "saved", f"the profile saved: {m}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+    home = os.path.join(CONFIG, "profiles", profile)
+    modules = {"WebModule": ("modules/WebModule.xml", os.path.join(home, "modules", "WebModule.xml")),
+               "DesktopModule": (os.path.join(TMP, "elsewhere", "mods", "DesktopModule.xml"),
+                                 os.path.join(home, "DesktopModule", "DesktopModule.xml"))}
+    listed = ""
+    for name, (stored, present) in modules.items():
+        os.makedirs(os.path.dirname(present), exist_ok=True)
+        with open(present, "w") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE MudletPackage>\n<MudletPackage version="1.001">'
+                    f'<ScriptPackage><Script isActive="yes" isFolder="no"><name>{name} script</name><packageName>{name}'
+                    f'</packageName><script>_G["{name} loaded"] = true</script><eventHandlerList/></Script>'
+                    '</ScriptPackage></MudletPackage>\n')
+        listed += (f"<key>{name}</key><filepath>{xml_escape(stored)}</filepath><globalSave>0</globalSave>"
+                   "<priority>0</priority>")
+    check(not os.path.exists(modules["DesktopModule"][0]), "the absolute path the save lists is not there")
+    save, _ = newest_save(profile)
+    with open(save, encoding="utf-8") as f:
+        xml = f.read()
+    xml, count = re.subn(r"(<Host\b[^>]*>)", lambda m: m[1] + f"<mInstalledModules>{listed}</mInstalledModules>", xml, count=1)
+    check(count == 1, "the save lists both modules")
+    with open(save, "w", encoding="utf-8") as f:
+        f.write(xml)
+
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    since = len(seen)
+    c.send({"t": "runLua", "code": 'echo("modules: " .. tostring(_G["WebModule loaded"]) .. " "'
+                                   ' .. tostring(_G["DesktopModule loaded"]) .. "\\n")'})
+    m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith("modules: "), seen, since)
+    check(m["text"] == "modules: true true",
+          f"both load from the profile's folder, by modules/<file> and by <module>/<file>: {m['text']}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 
 def scripts_stopped():

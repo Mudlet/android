@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, ire_mapper_areas, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
         checks = secure_offer
@@ -6491,6 +6491,69 @@ def own_ui_starter_ui():
         check("mudlet-base-ui" in names and own in names, f"{profile}'s first load installs the starter UI and {own}: {names}")
         code = stop_engine(proc)
         check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def ire_mapper_areas():
+    """The IRE mapper an Achaea profile gets knows the areas of a map loaded with loadMap() after it started, as the
+    crowdmap service's download is: goto with an area's full name, one with an apostrophe and brackets, walks there,
+    and goto with a name two areas share lists both, rather than either saying "Invalid area ID selected"."""
+    profile = "IRE Mapper Test"
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "achaea.com", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen, timeout=60)
+    names = [p["name"] for p in c.ask({"t": "packages"}, answers=("packages", "error"), collect=seen).get("packages", [])]
+    check("mudlet-mapper" in names, f"an Achaea profile gets the IRE mapper: {names}")
+
+    def lua(tag, code):
+        since = len(seen)
+        c.send({"t": "runLua", "code": code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
+        m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since,
+                         timeout=30)
+        return m["text"][len(tag) + 1:]
+
+    path = os.path.join(TMP, "ire-mapper-map.dat")
+    # The map the mapper knew, then the one a download brings: the same rooms, the areas made again under new ids
+    made = lua("made", "\n".join([
+        'local port, town = addAreaName("Tasur\'ke (Port)"), addAreaName("Tasur\'ke")',
+        "for id, area in ipairs({port, town}) do",
+        "  addRoom(id)",
+        "  setRoomArea(id, area)",
+        "  setRoomCoordinates(id, id * 2, 0, 0)",
+        "end",
+        'setExit(1, 2, "e")',
+        'setExit(2, 1, "w")',
+        "mmp.regenerateAreas()",
+        "deleteArea(port)",
+        "deleteArea(town)",
+        "for id, name in ipairs({\"Tasur'ke (Port)\", \"Tasur'ke\"}) do",
+        "  setRoomArea(id, addAreaName(name))",
+        "end",
+        f"result = saveMap([==[{path}]==]) and mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]] == nil",
+    ]))
+    check(made == "true", f"a map with two areas the mapper does not know yet is saved: {made}")
+    loaded = lua("loaded", f"result = loadMap([==[{path}]==]) and mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]]")
+    check(loaded == "Tasur'ke (Port)", f"once loadMap() loads it, the mapper knows its areas: {loaded}")
+
+    lua("here", "mmp.currentroom = 2 result = true")
+    since = len(seen)
+    c.send({"t": "send", "text": "goto tasur'ke (port)"})
+    walked = lua("walked", "result = table.concat(mmp.speedWalkPath, ',')")
+    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith("(mapper): ")]
+    check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
+          f"goto tasur'ke (port) walks to that area's room: path {walked}, {said}")
+
+    since = len(seen)
+    c.send({"t": "send", "text": "goto tasur'ke"})
+    lua("listed", "result = true")
+    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith(("(mapper): ", "  "))]
+    check("(mapper): Which area would you like to go to?" in said and "(mapper): Invalid area ID selected" not in said,
+          f"goto tasur'ke asks which of the two areas, and says no more: {said}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 
 def moved_modules():

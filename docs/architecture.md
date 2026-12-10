@@ -1561,6 +1561,10 @@ chat tab along the bottom, no dock and no map, as the app's own map is a button 
 console over the console's text, and closes it (`BaseUI.compactWindow()`, Mudlet/Mudlet#13023).
 A console a script made over all of the main console's text, as such a tab is, hides it from TalkBack
 (`WindowLayout.consoleCovered`), as a pane of the stacked layout does.
+And the IRE mapper an IRE game's new profile gets reading the area table again after every map load (`sysMapLoaded`),
+so `goto <area>` finds an area of a map the crowdmap service loads (Mudlet/android#329). Mudlet bundles that mapper
+from IRE-Mudlet-Mapping's ire-mapping-script, where the fix belongs too; a profile made before it keeps the mapper it
+was given until it takes the mapper's own update.
 [`c-device.md`](decisions/hosting-results/c-device.md) has the emulator run of the earlier build, which read Mudlet's console model
 and needed a patch.
 

@@ -2184,6 +2184,15 @@ def seen_or_next(c, pred, seen, since, timeout=5.0, what=None):
         raise TimeoutError(f"message not received{waited}; since the request: {came}") from None
 
 
+def lua_result(c, seen, tag, code, timeout=30):
+    """What code leaves in the global result, echoed to the main console after tag."""
+    since = len(seen)
+    c.send({"t": "runLua", "code": "result = nil\n" + code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
+    m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since,
+                     timeout=timeout, what=tag)
+    return m["text"][len(tag) + 1:]
+
+
 def script_windows():
     """What scripts draw: a Geyser MiniConsole and UserWindow as windows, with the console's text as windowText; the
     main window's size from setMainWindowSize, and the borders a script sets and their colour, as mainArea; placeUserWindow raising
@@ -4655,10 +4664,7 @@ def map_files():
     wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen, timeout=60)
 
     def lua(tag, code, timeout=60):
-        since = len(seen)
-        c.send({"t": "runLua", "code": code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
-        m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since, timeout=timeout)
-        return m["text"][len(tag) + 1:]
+        return lua_result(c, seen, tag, code, timeout)
 
     def run(request, timeout=60):
         """The mapFile frames the request brings, up to its end, and any error."""
@@ -6510,11 +6516,15 @@ def ire_mapper_areas():
     check("mudlet-mapper" in names, f"an Achaea profile gets the IRE mapper: {names}")
 
     def lua(tag, code):
+        return lua_result(c, seen, tag, code)
+
+    def goto(tag, text):
+        lua(f"{tag}-from", "mmp.currentroom = 2 mmp.speedWalkPath = {} result = true")
         since = len(seen)
-        c.send({"t": "runLua", "code": code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
-        m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since,
-                         timeout=30)
-        return m["text"][len(tag) + 1:]
+        c.send({"t": "send", "text": text})
+        walked = lua(tag, "result = table.concat(mmp.speedWalkPath, ',')")
+        return walked, [m["text"] for m in seen[since:]
+                        if m["t"] in ("line", "tail") and m["text"].startswith(("(mapper): ", "  "))]
 
     old, new = (os.path.join(TMP, f"ire-mapper-{name}.dat") for name in ("old", "new"))
     rooms = "\n".join([
@@ -6539,26 +6549,14 @@ def ire_mapper_areas():
     loaded = lua("loaded", f"result = loadMap([==[{new}]==]) and {cached}")
     check(loaded == "Tasur'ke (Port)", f"once loadMap() loads it, the mapper knows its areas: {loaded}")
 
-    lua("here", "mmp.currentroom = 2 result = true")
-    since = len(seen)
-    c.send({"t": "send", "text": "goto tasur'ke (port)"})
-    walked = lua("walked", "result = table.concat(mmp.speedWalkPath, ',')")
-    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith("(mapper): ")]
+    walked, said = goto("walked", "goto tasur'ke (port)")
     check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
           f"goto tasur'ke (port) walks to that area's room: path {walked}, {said}")
-
-    lua("back", "mmp.currentroom = 2 result = true")
-    since = len(seen)
-    c.send({"t": "send", "text": "goto tasur'ke"})
-    lua("listed", "result = true")
-    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith(("(mapper): ", "  "))]
+    walked, said = goto("listed", "goto tasur'ke")
     port = next((text.split(")")[0].strip() for text in said if text.endswith(") Tasur'ke (Port)")), None)
     check("(mapper): Which area would you like to go to?" in said and port is not None,
           f"goto tasur'ke asks which of the two areas: {said}")
-    since = len(seen)
-    c.send({"t": "send", "text": f"goto tasur'ke {port}"})
-    walked = lua("picked", "result = table.concat(mmp.speedWalkPath, ',')")
-    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith("(mapper): ")]
+    walked, said = goto("picked", f"goto tasur'ke {port}")
     check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
           f"goto tasur'ke {port}, the port's number in that list, walks there: path {walked}, {said}")
     code = stop_engine(proc)

@@ -2,21 +2,24 @@ Rebuild the IRE mapper's area cache after every map load, so goto finds the area
 
 The IRE mapper keeps area ids to names in mmp.areatabler, rebuilt by mmp.regenerateAreas() on "mmapper map reloaded",
 which mmp.mapdata_changed() raises on sysMapLoad, sys2DMapLoad, sys3DMapLoad, sysMapDownloadEvent and mapOpenEvent.
-Mudlet raises none of the first three: a map loaded with loadMap() raises sysMapLoaded (Mudlet/Mudlet#12961). The
-crowdmap service's download (mapsource service) loads its map with loadMap(), so the cache keeps the areas of the map
-before it. goto <area> finds the area by getAreaTable(), then mmp.gotoAreaID() looks for its id in the stale cache
-and says "Invalid area ID selected": for every area whose id the new map changed, whether the name matched one area,
-was picked from the list of several, or given in full.
+Mudlet raises none of the first three: a map loaded with loadMap() raises sysMapLoaded (Mudlet/Mudlet#12961), and
+mapOpenEvent too only when that load opens the map for scripts. The crowdmap service's download (mapsource service)
+loads its map with loadMap() once the map is open, as the Android app's map opens it, so the cache keeps the areas of
+the map before it. goto <area> finds the area by getAreaTable(), then mmp.gotoAreaID() looks for its id in the stale
+cache and says "Invalid area ID selected": for every area whose id the new map changed, whether the name matched one
+area, was picked from the list of several, or given in full.
 
 - mmp.mapdata_changed() also runs on sysMapLoaded.
 
 mudlet-mapper.xml is IRE-Mudlet-Mapping/ire-mapping-script's, which Mudlet's update-3rdparty.yml copies in as it is
-published, so the change goes there too, or the next copy drops it. A profile keeps the mapper it was given at its
-making, so only a profile made after the change, or one that takes the mapper's own update, has it.
+published, so the change goes there too (its branch fix-area-cache-after-map-load), or the next copy drops it. A
+profile keeps the mapper it was given at its making, so only a profile made after the change, or one that takes the
+mapper's own update, has it.
 
-Tested by Mudlet/android's native/tests/test_mudlet_engine.py (ire_mapper_areas: an Achaea profile's mapper, a map
-loaded with loadMap() whose areas the mapper's cache does not hold, goto tasur'ke (port) walking there and goto
-tasur'ke listing both areas, neither saying "Invalid area ID selected"); Mudlet/android#329.
+Tested by Mudlet/android's native/tests/test_mudlet_engine.py (ire_mapper_areas: an Achaea profile's mapper, opened
+with one map, then a second loaded with loadMap() whose areas have other ids; goto tasur'ke (port), and goto tasur'ke
+then the port's number in the list it gives, each walking there rather than saying "Invalid area ID selected"), and in
+ire-mapping-script by tests/run-area-cache.py; Mudlet/android#329.
 
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
 Upstream: not opened yet

@@ -6495,8 +6495,9 @@ def own_ui_starter_ui():
 
 def ire_mapper_areas():
     """The IRE mapper an Achaea profile gets knows the areas of a map loaded with loadMap() after it started, as the
-    crowdmap service's download is: goto with an area's full name, one with an apostrophe and brackets, walks there,
-    and goto with a name two areas share lists both, rather than either saying "Invalid area ID selected"."""
+    crowdmap service's download is: goto with an area's full name, one with an apostrophe and brackets, walks there, and
+    so does goto with a name two areas share and the number of one in the list it gives, rather than saying "Invalid area
+    ID selected"."""
     profile = "IRE Mapper Test"
     proc, c = start_engine(profile)
     seen = []
@@ -6515,27 +6516,27 @@ def ire_mapper_areas():
                          timeout=30)
         return m["text"][len(tag) + 1:]
 
-    path = os.path.join(TMP, "ire-mapper-map.dat")
-    # The map the mapper knew, then the one a download brings: the same rooms, the areas made again under new ids
-    made = lua("made", "\n".join([
-        'local port, town = addAreaName("Tasur\'ke (Port)"), addAreaName("Tasur\'ke")',
-        "for id, area in ipairs({port, town}) do",
+    old, new = (os.path.join(TMP, f"ire-mapper-{name}.dat") for name in ("old", "new"))
+    rooms = "\n".join([
+        "for id, name in ipairs({\"Tasur'ke (Port)\", \"Tasur'ke\"}) do",
         "  addRoom(id)",
-        "  setRoomArea(id, area)",
+        "  setRoomArea(id, addAreaName(name))",
         "  setRoomCoordinates(id, id * 2, 0, 0)",
         "end",
         'setExit(1, 2, "e")',
         'setExit(2, 1, "w")',
-        "mmp.regenerateAreas()",
-        "deleteArea(port)",
-        "deleteArea(town)",
-        "for id, name in ipairs({\"Tasur'ke (Port)\", \"Tasur'ke\"}) do",
-        "  setRoomArea(id, addAreaName(name))",
-        "end",
-        f"result = saveMap([==[{path}]==]) and mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]] == nil",
-    ]))
+    ])
+    cached = "mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]]"
+    # The first map loaded opens the map for scripts, as the app's map does once a game has one, which raises
+    # mapOpenEvent too; the crowdmap service's download is a later load, which raises sysMapLoaded alone
+    first = lua("first", rooms + f"\nresult = saveMap([==[{old}]==]) and loadMap([==[{old}]==]) and {cached}")
+    check(first == "Tasur'ke (Port)", f"the mapper knows the areas of the map it opened with: {first}")
+    # The download's map: the same rooms, in areas under other ids, as Mudlet gives an area the lowest id free
+    made = lua("made", 'deleteArea("Tasur\'ke (Port)") deleteArea("Tasur\'ke") addAreaName("Ashtan") addAreaName("Hashan")\n'
+               + rooms
+               + f"\nresult = saveMap([==[{new}]==]) and {cached} == nil")
     check(made == "true", f"a map with two areas the mapper does not know yet is saved: {made}")
-    loaded = lua("loaded", f"result = loadMap([==[{path}]==]) and mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]]")
+    loaded = lua("loaded", f"result = loadMap([==[{new}]==]) and {cached}")
     check(loaded == "Tasur'ke (Port)", f"once loadMap() loads it, the mapper knows its areas: {loaded}")
 
     lua("here", "mmp.currentroom = 2 result = true")
@@ -6546,12 +6547,20 @@ def ire_mapper_areas():
     check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
           f"goto tasur'ke (port) walks to that area's room: path {walked}, {said}")
 
+    lua("back", "mmp.currentroom = 2 result = true")
     since = len(seen)
     c.send({"t": "send", "text": "goto tasur'ke"})
     lua("listed", "result = true")
     said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith(("(mapper): ", "  "))]
-    check("(mapper): Which area would you like to go to?" in said and "(mapper): Invalid area ID selected" not in said,
-          f"goto tasur'ke asks which of the two areas, and says no more: {said}")
+    port = next((text.split(")")[0].strip() for text in said if text.endswith(") Tasur'ke (Port)")), None)
+    check("(mapper): Which area would you like to go to?" in said and port is not None,
+          f"goto tasur'ke asks which of the two areas: {said}")
+    since = len(seen)
+    c.send({"t": "send", "text": f"goto tasur'ke {port}"})
+    walked = lua("picked", "result = table.concat(mmp.speedWalkPath, ',')")
+    said = [m["text"] for m in seen[since:] if m["t"] in ("line", "tail") and m["text"].startswith("(mapper): ")]
+    check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
+          f"goto tasur'ke {port}, the port's number in that list, walks there: path {walked}, {said}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

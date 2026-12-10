@@ -6537,11 +6537,12 @@ def ire_mapper_areas():
         'setExit(2, 1, "w")',
     ])
     cached = "mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]]"
-    # The first map loaded opens the map for scripts, as the app's map does once a game has one, which raises
-    # mapOpenEvent too; the crowdmap service's download is a later load, which raises sysMapLoaded alone
+    # The first map loaded opens the map for scripts, which raises mapOpenEvent before it reads the file: the mapper's
+    # cache then holds the map in memory, here the same as the file's
     first = lua("first", rooms + f"\nresult = saveMap([==[{old}]==]) and loadMap([==[{old}]==]) and {cached}")
     check(first == "Tasur'ke (Port)", f"the mapper knows the areas of the map it opened with: {first}")
-    # The download's map: the same rooms, in areas under other ids, as Mudlet gives an area the lowest id free
+    # The download's map: the same rooms, in areas under other ids. Loading a map starts Mudlet's new area ids from 1
+    # again, so Ashtan and Hashan take the two freed ones
     made = lua("made", 'deleteArea("Tasur\'ke (Port)") deleteArea("Tasur\'ke") addAreaName("Ashtan") addAreaName("Hashan")\n'
                + rooms
                + f"\nresult = saveMap([==[{new}]==]) and {cached} == nil")

@@ -31,6 +31,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -1021,6 +1022,64 @@ class AppMapTest {
         assertEquals("""{"rooms": [1]}""", chosen.readText())
         assertFalse("and the cache's copy is gone", written.exists())
         checkAccessibility()
+    }
+
+    @Test
+    fun aMapFileTheUiLeftRunningEndsAsItComesBackToTheSameEngine() {
+        openUndrawnMap()
+        val menu = hasContentDescription(string(R.string.map_file_menu)) and hasClickAction()
+        val context = compose.activity
+        val files = compose.runOnIdle { EngineClient.front.appMap.files }
+
+        // The player leaves the app while the engine saves the map, whose end goes to the connection that went with it
+        val chosen = File(context.filesDir, "chosen.json").apply { delete() }
+        compose.runOnIdle { files.save(Uri.fromFile(chosen), MapFileStaging.Format.JSON) }
+        val written = File(request("saveMapFile", "the map is saved to the cache first").getString("path"))
+        written.writeText("""{"rooms": [1]}""")
+        compose.onNode(menu).assertIsNotEnabled()
+        leaveAndComeBack()
+        // Why is in the app's words; that it was not saved is what the player is told
+        val notSaved = string(R.string.map_file_save_failed, "")
+        waitFor("the save says it was not saved") { compose.onAllNodes(hasText(notSaved, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle {
+            val told = Announcer.current
+            assertTrue("TalkBack is told: ${told?.text}", told != null && told.text.contains(notSaved) && told.assertive)
+        }
+        assertFalse("nothing goes where the player chose", chosen.exists())
+        assertFalse("and the cache's copy is gone", written.exists())
+        waitFor("the menu can be used again") { compose.onAllNodes(menu and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        checkAccessibility()
+        activate(hasContentDescription(string(R.string.map_file_dismiss)))
+
+        // A load the UI left: the main console has Mudlet's lines on how it went, so the bar goes, and TalkBack is told
+        val picked = File(context.filesDir, "picked map.json").apply { writeText("""{"areas": []}""") }
+        compose.runOnIdle { files.load(Uri.fromFile(picked)) }
+        val staged = File(request("loadMapFile", "a picked file is loaded from the cache").getString("path"))
+        session.send(mapFile("load", "running"))
+        val loading = hasText(string(R.string.map_file_loading))
+        waitFor("the load shows") { compose.onAllNodes(loading).fetchSemanticsNodes().isNotEmpty() }
+        val before = compose.runOnIdle { Announcer.current }
+        leaveAndComeBack()
+        waitFor("the load's bar goes, and the menu can be used again") {
+            compose.onAllNodes(loading).fetchSemanticsNodes().isEmpty() && compose.onAllNodes(menu and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.runOnIdle {
+            val told = Announcer.current
+            assertTrue("TalkBack is told: ${told?.text}", told != null && told.text != before?.text)
+        }
+        assertTrue("with no failure shown", compose.onAllNodes(hasContentDescription(string(R.string.map_file_dismiss))).fetchSemanticsNodes().isEmpty())
+        assertFalse("and the staged copy is gone", staged.exists())
+        checkAccessibility()
+    }
+
+    // As MainActivity's onStop and onStart detach and attach the UI
+    private fun leaveAndComeBack() {
+        compose.runOnIdle {
+            EngineClient.detach()
+            EngineClient.attach()
+        }
+        session = fake.engine.nextSession()
+        lastRequest("setAppMapSize", "the same engine is asked again when the UI comes back")
     }
 
     @Test

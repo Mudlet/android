@@ -13,26 +13,60 @@ import java.nio.ByteOrder
  * the same forms, but only where no letter touches it, so that a profile named "a" leaves the words holding an "a" be.
  */
 class Redactor(passwords: Collection<String>, logins: Collection<String>, names: Collection<String>, hosts: Collection<String>) {
-    // Longest first, so a secret that holds a shorter one goes whole
-    private val forms: List<Pair<String, String>> =
-        listOf(passwords to PASSWORD, logins to LOGIN, names to PROFILE, hosts to HOST)
-            .flatMap { (secrets, label) -> secrets.flatMap(::forms).map { it to label } }
+    private class Form(val text: String, val label: String, standsAlone: Boolean) {
+        // A digit stops a name only on a side where the name has a digit, so "Realm2" loses "Realm" but "12" keeps a "1"
+        val regex = Regex(
+            if (!standsAlone) {
+                Regex.escape(text)
+            } else {
+                (if (text.first().isDigit()) "(?<![\\p{L}\\p{N}])" else "(?<!\\p{L})") + Regex.escape(text) +
+                    (if (text.last().isDigit()) "(?![\\p{L}\\p{N}])" else "(?!\\p{L})")
+            },
+            RegexOption.IGNORE_CASE,
+        )
+    }
+
+    private val forms: List<Form> =
+        listOf(Triple(passwords, PASSWORD, false), Triple(logins, LOGIN, false), Triple(names, PROFILE, true), Triple(hosts, HOST, true))
+            .flatMap { (secrets, label, standsAlone) -> secrets.flatMap(::forms).map { Triple(it, label, standsAlone) } }
             .distinctBy { it.first.lowercase() }
-            .sortedByDescending { it.first.length }
+            .map { (text, label, standsAlone) -> Form(text, label, standsAlone) }
 
-    private val labels = forms.associate { (form, label) -> form.lowercase() to label }
-
-    // One pass, so that a label put in is never searched again: a profile named "game" would turn "[game address]"
-    // into "[[profile] address]"
-    private val all = Regex(
-        forms.joinToString("|") { (form, label) ->
-            if (label == PROFILE || label == HOST) "(?<!\\p{L})${Regex.escape(form)}(?!\\p{L})" else Regex.escape(form)
-        },
-        RegexOption.IGNORE_CASE,
-    )
-
-    // A match whose lowercase is not its form's, as some letters' case folds, still goes
-    fun redact(text: String): String = if (forms.isEmpty()) text else all.replace(text) { labels[it.value.lowercase()] ?: PASSWORD }
+    /**
+     * Every match of every form is found in [text] as it is, and matches that overlap go as one, under the longest's
+     * label: replacing one form after another would search the labels already put in (a profile named "game" turning
+     * "[game address]" into "[[profile] address]"), and one alternation would take login "ab" out of "abcdef" and leave
+     * the password "bcdef" around it.
+     */
+    fun redact(text: String): String {
+        val matches = forms.flatMap { form -> form.regex.findAll(text).map { Triple(it.range.first, it.range.last + 1, form.label) } }
+        if (matches.isEmpty()) return text
+        val out = StringBuilder()
+        var at = 0
+        var start = -1
+        var end = -1
+        var label = ""
+        var longest = 0
+        for ((s, e, l) in matches.sortedBy { it.first }) {
+            if (s >= end) {
+                if (start >= 0) {
+                    out.append(text, at, start).append(label)
+                    at = end
+                }
+                start = s
+                end = e
+                label = l
+                longest = e - s
+            } else {
+                end = maxOf(end, e)
+                if (e - s > longest) {
+                    label = l
+                    longest = e - s
+                }
+            }
+        }
+        return out.append(text, at, start).append(label).append(text, end, text.length).toString()
+    }
 
     private fun forms(secret: String): Set<String> {
         if (secret.isEmpty()) return emptySet()
@@ -134,4 +168,4 @@ const val ISSUES_URL = "https://github.com/Mudlet/android/issues/new"
 const val MAX_REPORT_CHARS = 60_000
 
 private const val LOG_HEADING = "Log (newest last):"
-const val LOG_WITHHELD = "Log: left out, as a saved password, login or game address could not be read to take it out of the log."
+const val LOG_WITHHELD = "Log: left out, as a saved password or a profile's name, game address or login could not be read to take it out of the log."

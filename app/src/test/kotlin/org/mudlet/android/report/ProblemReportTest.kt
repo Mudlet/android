@@ -72,6 +72,20 @@ class ProblemReportTest {
     }
 
     @Test
+    fun secretsThatOverlapGoAsOne() {
+        assertEquals("x ${Redactor.PASSWORD} y", Redactor(listOf("bcdef"), listOf("ab"), emptyList(), emptyList()).redact("x abcdef y"))
+    }
+
+    @Test
+    fun aNameOfDigitsIsNotTakenOutOfALongerNumber() {
+        val redactor = Redactor(emptyList(), emptyList(), listOf("1"), listOf("10.0.2.2"))
+        assertEquals(
+            "12-11 10:00:01.123 ${Redactor.PROFILE} at ${Redactor.HOST}:23, not 110.0.2.25",
+            redactor.redact("12-11 10:00:01.123 1 at 10.0.2.2:23, not 110.0.2.25"),
+        )
+    }
+
+    @Test
     fun readsTheProfilesNamesHostsAndLoginsFromTheEnginesFolders() {
         val profiles = Files.createTempDirectory("profiles").toFile()
         try {

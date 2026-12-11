@@ -301,7 +301,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 readOnly = portKeys.readOnly,
             )
-            SwitchRow(stringResource(R.string.profile_tls), tls, hint = if (tls) null else stringResource(R.string.profile_tls_off_hint)) { tls = it }
+            SwitchRow(stringResource(R.string.profile_tls), tls) { tls = it }
 
             val loginSummary = when (val summary = LoginSummary.of(login, passwordStored || password.isNotEmpty())) {
                 LoginSummary.NotSet -> stringResource(R.string.profile_login_not_set)
@@ -525,17 +525,14 @@ private fun FoldedSection(title: String, summary: String, open: Boolean, onToggl
     if (open) content()
 }
 
-// One control with its label and hint, so TalkBack reads them with the switch and a tap on the words toggles it
+// One control with its label, so TalkBack reads the label with the switch and a tap on the words toggles it
 @Composable
-internal fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().minimumInteractiveComponentSize().toggleable(checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(checked, null)
     }
 }

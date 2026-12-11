@@ -114,13 +114,16 @@ class ProfileEditorLayoutTest {
     }
 
     @Test
-    fun theSecureConnectionSwitchSaysWhatOffMeans() {
+    fun thePasswordFieldSaysItGoesUnencryptedWhileTheConnectionIsNotSecure() {
         listed()
         activate(hasContentDescription(string(R.string.profiles_add)))
         val tls = hasText(string(R.string.profile_tls)) and hasClickAction()
-        val hint = hasText(string(R.string.profile_tls_off_hint))
-        // One node, so TalkBack reads the hint with the switch and its state
-        compose.onNode(tls).assertIsDisplayed().assert(hint).assertIsOff()
+        val hint = hasText(string(R.string.profile_password_unencrypted))
+        compose.onNode(tls).assertIsOff()
+        absent(hint)
+        unfold(R.string.profile_login_section)
+        // Part of the field's node, so TalkBack reads it with the field
+        field(R.string.profile_password).performScrollTo().assertIsDisplayed().assert(hint)
         compose.onRoot().tryPerformAccessibilityChecks()
         activate(tls)
         compose.onNode(tls).assertIsOn()

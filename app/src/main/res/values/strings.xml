@@ -147,10 +147,6 @@
     <string name="profile_port_invalid">A port from 1 to 65535</string>
     <!-- The profile editor's switch: connect to the game over an encrypted connection (TLS is the protocol's name) -->
     <string name="profile_tls">Secure connection (TLS)</string>
-    <!-- Under the profile editor's "Secure connection (TLS)" switch while it is off, on lines of its own: what goes over
-         the connection then, and that turning it on needs the game's secure port, the port number typed in the Port
-         field above, not its usual one -->
-    <string name="profile_tls_off_hint">Without it, what you send and receive, your password included, can be read on the way. Turn it on with the game\'s secure port, not its usual one.</string>
     <!-- What a screen reader says of a folded heading of the profile editor (Log in automatically, Advanced, Manage
          profile), or of "Fine-tune" in the dialog that changes a colour, while what it holds shows -->
     <string name="profile_section_expanded">Expanded</string>
@@ -179,6 +175,9 @@
     <string name="profile_password">Password</string>
     <!-- Shown under the empty password field when a password is already stored for this game (it is never shown) -->
     <string name="profile_password_stored">A password is stored. Type a new one to replace it.</string>
+    <!-- Shown under the password field while the game's "Secure connection (TLS)" switch, above it, is off: the
+         password, as all the game is sent, goes over the network as it is, where others on the way could read it -->
+    <string name="profile_password_unencrypted">Sent to the game unencrypted, as Secure connection (TLS) is off.</string>
     <!-- The profile editor's button that deletes the stored password -->
     <string name="profile_password_forget">Forget password</string>
     <!-- Shown when saving a game worked but storing its password on the device did not -->

@@ -84,14 +84,16 @@ class ProfileEditorPseudoLocaleTest(private val locale: String) {
         compose.onNode(hasText(string(R.string.profile_host_help))).assertIsDisplayed()
         compose.onRoot().tryPerformAccessibilityChecks()
         assertFits(string(R.string.profile_host_help))
-        compose.onNode(hasText(string(R.string.profile_tls_off_hint))).performScrollTo().assertIsDisplayed()
-        assertFits(string(R.string.profile_tls_off_hint))
         for ((heading, summary) in headings.zip(summaries)) {
             compose.onNode(hasText(heading) and hasClickAction()).performScrollTo().assertIsDisplayed()
             compose.onRoot().tryPerformAccessibilityChecks()
             assertFits(heading, summary)
             assertStartsItsLine(heading)
         }
+        // The game's connection is not secure, so the password field says its password goes unencrypted
+        activate(hasText(string(R.string.profile_login_section)))
+        compose.onNode(hasText(string(R.string.profile_password_unencrypted))).performScrollTo().assertIsDisplayed()
+        assertFits(string(R.string.profile_password_unencrypted))
     }
 
     // Every node showing each text, as a field's label is a node of its own beside the field's

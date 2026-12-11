@@ -20,34 +20,46 @@ data class CollectedReport(val header: List<String>, val text: String)
 /**
  * Collects a report on this device, off the main thread: the versions, the device, this app's recent process exits and
  * the recent log. An app reads only its own lines of logcat, which are both processes', the UI's and the engine's, as
- * they share the app's user id; no permission is needed. Every stored password and every profile's login, from
- * [knownProfiles] and from the engine's own files, is taken out first ([Redactor]).
+ * they share the app's user id; no permission is needed. Every stored password and every profile's name, game host and
+ * login, from [knownProfiles] and from the engine's own files, is taken out first ([Redactor]).
  */
 object ReportCollector {
     fun collect(context: Context, knownProfiles: List<Profile>?): CollectedReport {
         val passwords = PasswordStore(context).all()
-        val logins = logins(context, knownProfiles)
-        val redactor = Redactor(passwords.orEmpty(), logins.orEmpty())
+        val profiles = profiles(context, knownProfiles)
+        val redactor = Redactor(passwords.orEmpty(), profiles?.logins.orEmpty(), profiles?.names.orEmpty(), profiles?.hosts.orEmpty())
         val header = header(context)
-        val log = if (passwords != null && logins != null) readLog() else null
+        val log = if (passwords != null && profiles != null) readLog() else null
         return CollectedReport(header.map(redactor::redact), composeReport(header, log, redactor))
     }
 
-    /** Every profile's login, from the engine's files and [knownProfiles]; null if a profile's login file is unreadable */
-    private fun logins(context: Context, knownProfiles: List<Profile>?): List<String>? {
-        // The engine's list, when it has given one, holds a login changed since the files were read
-        val stored = File(context.filesDir, "mudlet/profiles").listFiles().orEmpty().mapNotNull { folder ->
-            val file = File(folder, "login")
-            if (!file.exists()) return@mapNotNull null
-            val login = try {
-                readQString(file.readBytes())
-            } catch (_: IOException) {
-                null
-            }
-            login ?: return null
-        }
-        return (stored + knownProfiles.orEmpty().map { it.login }).mapNotNull { it.trim().ifEmpty { null } }.distinct()
+    private class Profiles(val names: List<String>, val hosts: List<String>, val logins: List<String>)
+
+    /**
+     * Every profile's name, game host and login, from the engine's files and [knownProfiles]; null if a profile's host
+     * or login file is unreadable
+     */
+    private fun profiles(context: Context, knownProfiles: List<Profile>?): Profiles? {
+        val folders = File(context.filesDir, "mudlet/profiles").listFiles().orEmpty().filter { it.isDirectory }
+        // The engine's list, when it has given one, holds a host or login changed since the files were read
+        val known = knownProfiles.orEmpty()
+        val hosts = (folders.map { item(it, "url") ?: return null } + known.map { it.host }).cleaned()
+        val logins = (folders.map { item(it, "login") ?: return null } + known.map { it.login }).cleaned()
+        return Profiles((folders.map { it.name } + known.map { it.name }).cleaned(), hosts, logins)
     }
+
+    // A profile's item as the engine wrote it, "" if it has none, or null if it is unreadable
+    private fun item(folder: File, name: String): String? {
+        val file = File(folder, name)
+        if (!file.exists()) return ""
+        return try {
+            readQString(file.readBytes())
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    private fun List<String>.cleaned() = mapNotNull { it.trim().ifEmpty { null } }.distinct()
 
     private fun header(context: Context): List<String> {
         val processes = context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty()

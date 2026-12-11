@@ -35,6 +35,29 @@ class ProblemReportTest {
     }
 
     @Test
+    fun takesOutTheProfilesNamesAndGameAddressesWhereTheyStandAsWords() {
+        val redactor = Redactor(emptyList(), emptyList(), names = listOf("Dark Realm", "a"), hosts = listOf("realm.example.org"))
+        val lines = listOf(
+            "MudletEngine: Dark Realm is given its login",
+            "loading /data/user/0/org.mudlet.mudlet/files/mudlet/profiles/Dark%20Realm/current/1.xml",
+            "Host::saveForClose() WARNING - \"dark realm\" is not saved",
+            "MudletEngine: downloading the map from www.realm.example.org",
+            "a map of a realm",
+        )
+        assertEquals(
+            listOf(
+                "MudletEngine: ${Redactor.PROFILE} is given its login",
+                "loading /data/user/0/org.mudlet.mudlet/files/mudlet/profiles/${Redactor.PROFILE}/current/1.xml",
+                "Host::saveForClose() WARNING - \"${Redactor.PROFILE}\" is not saved",
+                "MudletEngine: downloading the map from www.${Redactor.HOST}",
+                "${Redactor.PROFILE} map of ${Redactor.PROFILE} realm",
+            ),
+            lines.map(redactor::redact),
+        )
+        assertEquals("Darker Realms and data", redactor.redact("Darker Realms and data"))
+    }
+
+    @Test
     fun keepsTheNewestLinesThatFitAndSaysHowManyAreLeftOut() {
         val log = (1..100).map { "line $it ".padEnd(50, '.') }
         val text = composeReport(listOf("head"), log, redactor, maxChars = 1_000)

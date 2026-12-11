@@ -5,7 +5,7 @@
 > in [`store-listing.md`](store-listing.md#data-safety), which give the evidence in the code for each statement here;
 > change both together.
 
-**Effective date:** 2026-11-22; the file's
+**Effective date:** 2026-12-11; the file's
 [history](https://github.com/Mudlet/android/commits/main/docs/privacy-policy.md) shows every earlier version.
 
 This policy covers Mudlet for Android and Mudlet PTB, its nightly test build, made by the Mudlet team, a group of
@@ -76,10 +76,10 @@ to your files. Who can read it then depends on that app and where you send it.
 
 About > Report a problem shows you a report to send the Mudlet team when something goes wrong: Mudlet's recent
 messages from Android's system log, the versions of the app and of Mudlet, and your device's make, model and Android
-version. Your saved passwords and your characters' logins are taken out of it, and what you typed while a game hid
-your input is never in it. You see all of it before anything is sent, and Mudlet sends nothing itself: you choose to
-share it through Android's share sheet, copy it, or paste it into an issue on GitHub, and only the person or service
-you send it to receives it.
+version. Your saved passwords, your characters' logins, and your profiles' names and games' addresses are taken out of
+it, and what you typed while a game hid your input is never in it. You see all of it before anything is sent, and Mudlet
+sends nothing itself: you choose to share it through Android's share sheet, copy it, or paste it into an issue on
+GitHub, and only the person or service you send it to receives it.
 
 ## Permissions
 

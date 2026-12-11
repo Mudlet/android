@@ -7,16 +7,33 @@ import java.nio.ByteOrder
 /**
  * Takes the player's secrets out of a report's text: each of [passwords] becomes [PASSWORD] and each of [logins]
  * [LOGIN], ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's backslashes,
- * a URL's percent-encoding).
+ * a URL's percent-encoding). Each of the profiles' [names] becomes [PROFILE] and each of their game [hosts] [HOST] in
+ * the same forms, but only where it stands as a word of its own, so that a profile named "a" leaves the other words be.
  */
-class Redactor(passwords: Collection<String>, logins: Collection<String>) {
-    // Longest first, so a secret that holds a shorter one goes whole
-    private val replacements: List<Pair<String, String>> =
-        (passwords.flatMap { forms(it).map { form -> form to PASSWORD } } + logins.flatMap { forms(it).map { form -> form to LOGIN } })
-            .distinctBy { it.first.lowercase() }
-            .sortedByDescending { it.first.length }
+class Redactor(
+    passwords: Collection<String>,
+    logins: Collection<String>,
+    names: Collection<String> = emptyList(),
+    hosts: Collection<String> = emptyList(),
+) {
+    private class Replacement(val form: String, val label: String, wholeWord: Boolean) {
+        val word = if (wholeWord) Regex("(?<![\\p{L}\\p{N}_])" + Regex.escape(form) + "(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) else null
+    }
 
-    fun redact(text: String): String = replacements.fold(text) { acc, (secret, label) -> acc.replace(secret, label, ignoreCase = true) }
+    // Longest first, so a secret that holds a shorter one goes whole
+    private val replacements: List<Replacement> =
+        (
+            passwords.flatMap { forms(it).map { form -> Replacement(form, PASSWORD, false) } } +
+                logins.flatMap { forms(it).map { form -> Replacement(form, LOGIN, false) } } +
+                names.flatMap { forms(it).map { form -> Replacement(form, PROFILE, true) } } +
+                hosts.flatMap { forms(it).map { form -> Replacement(form, HOST, true) } }
+            )
+            .distinctBy { it.form.lowercase() }
+            .sortedByDescending { it.form.length }
+
+    fun redact(text: String): String = replacements.fold(text) { acc, r ->
+        r.word?.replace(acc, Regex.escapeReplacement(r.label)) ?: acc.replace(r.form, r.label, ignoreCase = true)
+    }
 
     private fun forms(secret: String): Set<String> {
         if (secret.isEmpty()) return emptySet()
@@ -28,6 +45,8 @@ class Redactor(passwords: Collection<String>, logins: Collection<String>) {
     companion object {
         const val PASSWORD = "[password]"
         const val LOGIN = "[login]"
+        const val PROFILE = "[profile]"
+        const val HOST = "[game address]"
     }
 }
 
@@ -87,4 +106,4 @@ const val ISSUES_URL = "https://github.com/Mudlet/android/issues/new"
 const val MAX_REPORT_CHARS = 60_000
 
 private const val LOG_HEADING = "Log (newest last):"
-const val LOG_WITHHELD = "Log: left out, as a saved password or login could not be read to take it out of the log."
+const val LOG_WITHHELD = "Log: left out, as a saved password, login or game address could not be read to take it out of the log."

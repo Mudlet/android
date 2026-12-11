@@ -535,7 +535,7 @@
     <!-- Title of the problem report screen -->
     <string name="report_title">Report a problem</string>
     <!-- Problem report screen: what it is, above the report itself -->
-    <string name="report_intro">Below is everything a report holds: the app\'s and the engine\'s recent log, the versions and this device. Saved passwords and your characters\' logins are taken out. Nothing leaves your device until you send it: Share opens Android\'s share sheet, and Open a GitHub issue copies the report and opens your browser.</string>
+    <string name="report_intro">Below is everything a report holds: the app\'s and the engine\'s recent log, the versions and this device. Saved passwords, your characters\' logins, and your profiles\' names and game addresses are taken out. Nothing leaves your device until you send it: Share opens Android\'s share sheet, and Open a GitHub issue copies the report and opens your browser.</string>
     <!-- Problem report screen: the button that opens Android's share sheet with the report as text -->
     <string name="report_share">Share</string>
     <!-- Problem report screen: the button that copies the report to the clipboard -->

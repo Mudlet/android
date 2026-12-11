@@ -38,8 +38,8 @@ whenever something looks wrong.
 
 When something goes wrong, the app can collect what the developers need to find out why: tap the "i" button at the
 top of "Profiles", then "Report a problem". The screen shows the whole report first: the app's recent log, its version
-and your phone's model, with saved passwords and logins taken out. Tap Copy and paste it into your report under the
-step's number, or Share to send it another way. Nothing leaves your phone until you do.
+and your phone's model, with saved passwords, logins, profile names and game addresses taken out. Tap Copy and paste
+it into your report under the step's number, or Share to send it another way. Nothing leaves your phone until you do.
 
 When you are done, copy your notes into the report form (the last section).
 

@@ -1,0 +1,48 @@
+Rebuild the IRE mapper's area cache after every map load, so goto finds the areas of the map loaded
+
+The IRE mapper keeps area ids to names in mmp.areatabler, rebuilt by mmp.regenerateAreas() on "mmp areas changed" and
+on "mmapper map reloaded", which mmp.mapdata_changed() raises on sysMapLoad, sys2DMapLoad, sys3DMapLoad,
+sysMapDownloadEvent and mapOpenEvent. Mudlet raises none of the first three. A map loaded with loadMap() raises
+sysMapLoaded (Mudlet/Mudlet#12961), and mapOpenEvent too when that load opens the map for scripts, but before it reads
+the file. A crowdmap download (mapsource published or service) and the mapper's "map load" load theirs with loadMap(),
+so the cache keeps the areas of the map before. goto <area> finds the area by getAreaTable(), then mmp.gotoAreaID()
+looks for its id in the stale cache and says "Invalid area ID selected" for any area whose id the cache does not hold,
+whether the name matched one area, was picked from the list of several, or given in full.
+
+- mmp.mapdata_changed() also runs on sysMapLoaded.
+- mmp.regenerateAreas() also runs on "mmapper updated map", which the mapper's own loads raise after loadMap(), for a
+  Mudlet from before sysMapLoaded.
+
+mudlet-mapper.xml is IRE-Mudlet-Mapping/ire-mapping-script's, which Mudlet's update-3rdparty.yml copies in as it is
+published, so the change goes there too (IRE-Mudlet-Mapping/ire-mapping-script#212), or the next copy drops it. A
+profile keeps the mapper it was given at its making, so only a profile made after the change has it, or one that takes
+the mapper's own update once ire-mapping-script has published the change.
+
+Tested by Mudlet/android's native/tests/test_mudlet_engine.py (ire_mapper_areas: an Achaea profile's mapper, opened
+with one map, then a second loaded with loadMap() whose areas have other ids; goto tasur'ke (port), and goto tasur'ke
+then the port's number in the list it gives, each walking there rather than saying "Invalid area ID selected");
+Mudlet/android#329.
+
+Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
+Upstream: not opened yet
+
+diff --git a/src/mudlet-mapper.xml b/src/mudlet-mapper.xml
+index c5438a7..499cd19 100644
+--- a/src/mudlet-mapper.xml
++++ b/src/mudlet-mapper.xml
+@@ -10854,6 +10854,7 @@ end</script>
+ 					<eventHandlerList>
+ 						<string>mmp areas changed</string>
+ 						<string>mmapper map reloaded</string>
++						<string>mmapper updated map</string>
+ 					</eventHandlerList>
+ 				</Script>
+ 				<Script isActive="yes" isFolder="no">
+@@ -13590,6 +13591,7 @@ function mmp.mapdata_changed()
+ end
+ 					</script>
+ 					<eventHandlerList>
++						<string>sysMapLoaded</string>
+ 						<string>sysMapLoad</string>
+ 						<string>sys2DMapLoad</string>
+ 						<string>sys3DMapLoad</string>

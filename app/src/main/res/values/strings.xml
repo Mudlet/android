@@ -513,8 +513,10 @@
     <!-- The title of the tour's step at the input line, where commands are typed -->
     <string name="tour_input_title">The input line</string>
     <!-- The text of the tour's step at the input line. "History" is history_open, the button beside the input line's
-         arrows: keep the two the same -->
-    <string name="tour_input">Type game commands here and send them. History, beside it, brings back commands you typed before.</string>
+         arrows: keep the two the same. The tour shows the first time a game opens, often before the player has made a
+         character, so the first commands are for once they play. "look" and "help" are commands most games understand
+         in English whatever the app's language: keep them in English, unless the games in your language use others -->
+    <string name="tour_input">Type game commands here and send them. Not sure what to type? Once you are playing, try “look” to see where you are, or “help” to learn what the game understands. History, beside it, brings back commands you typed before.</string>
     <!-- The title of the tour's step at the title bar's button that opens the scripts (triggers, aliases and the rest) -->
     <string name="tour_scripts_title">Automate your game</string>
     <!-- The text of the tour's step at the scripts button -->

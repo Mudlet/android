@@ -96,7 +96,7 @@ for check in "${checks[@]}"; do
         instrumented-watchdog)
             python3 native/tests/test_instrumented_watchdog.py || failed+=("$check") ;;
         doc-citations)
-            python3 scripts/check-doc-citations.py || failed+=("$check") ;;
+            python3 scripts/check-doc-citations.py --self-test || failed+=("$check") ;;
         *)
             echo "unknown check '$check': ktlint, clang-format, shellcheck, actionlint, strings, conflict-markers," \
                 "vendored, games, release-plan, ci-push-base, instrumented-watchdog or doc-citations" >&2

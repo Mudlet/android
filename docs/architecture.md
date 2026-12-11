@@ -513,7 +513,9 @@ asking first while it is connected) and "Open another game", which goes back to 
 Reconnect, and Disconnect (Stop connecting while connecting), and after the player's own Disconnect a tonal Connect
 button is in the title bar where it has room, the title then the name alone. After a drop a banner under it (`ConnectionBanner.kt`) offers Reconnect, Stop and
 Reconnect now while Mudlet's own "Reconnect automatically" retries (which read as one state, not each attempt), and Try
-again after an error. A drop is the connection ending without the player's Disconnect, which the UI tells from the
+again after an error, or after a connect that ended before it connected (`connecting` then `disconnected`, as when
+the game is down), with what may be wrong for a player new to these games: not with "Reconnect automatically" on, as
+Mudlet tries again itself then, nor for a refused certificate, whose question says why. A drop is the connection ending without the player's Disconnect, which the UI tells from the
 status as it changes. The game screen's Reconnect then
 sends `connect` with the front profile's address on its socket, and, while no profile is open, `openProfile` with the
 last one's stored password, as on an engine started again after the notification's Quit, where a bare `connect` would
@@ -1860,7 +1862,9 @@ device shows, below the UI's debug hook:
   the front and as its lines come, "New activity in" said once for a game in the background, and its `announce()`
   said politely after its name; the connection controls (`ConnectionControlsTest`): the menu's Disconnect and
   Reconnect, the title bar's Connect with no banner after the player's own Disconnect, a drop's banner read after the
-  title bar and before the console and above the map's room search, and the row below the input line taking no room
+  title bar and before the console and above the map's room search, the banner, with Try again, of a connect that ends
+  before it connects, but none after the player's Stop or under a refused certificate's question, a game that closes
+  the connection at once read as a drop, and the row below the input line taking no room
   with nothing in it, and in en-XA and ar-XB (`ConnectionTitlePseudoLocaleTest`) the title, the banner and the menu
   whole and on the screen; the
   way from the start screen to a profile's editor, the game screen and the self-test and back, through the labels
@@ -2668,7 +2672,9 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       name and state, and puts the focus on its input line. Closing a connected game asks first; closing the last one
       goes back to the profile list. Turn off the network for a moment: the title's state turns red and reads "Connection lost",
       and a banner under the title bar offers Reconnect, or Stop and "Reconnect now" when the profile reconnects by
-      itself. Disconnect from the ⋮ menu: no banner, and a Connect button in the title bar.
+      itself. Disconnect from the ⋮ menu: no banner, and a Connect button in the title bar. Connect to a profile on a
+      port nothing listens on: the banner says it could not connect, with what may be wrong, and Try again; Stop while it
+      connects brings no banner.
     - Three games open, TalkBack off: drag the title sideways. Its name and the console follow the finger, the next
       game's name comes in from the right; let go past about 40% of the title's width, or flick, and it switches with
       a tick; let go short and it springs back. At the first and the last game it only gives a little. The console

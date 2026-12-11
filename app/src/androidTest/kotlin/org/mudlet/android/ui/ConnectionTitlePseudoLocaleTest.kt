@@ -38,8 +38,8 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
 /**
  * The game screen's connection controls in the debug build's pseudo-locales, as PseudoLocaleTest checks the screens:
  * with the title bar's Connect button in, the game title keeps a touch target's width and every title bar button stays
- * on the screen, and the input line keeps its History button; the banner's text and buttons, failed and reconnecting,
- * and the menu's connection items and Settings are whole and within their window.
+ * on the screen, and the input line keeps its History button; the banner's text and buttons, failed, could not
+ * connect and reconnecting, and the menu's connection items and Settings are whole and within their window.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -98,6 +98,17 @@ class ConnectionTitlePseudoLocaleTest(private val locale: String) {
         session.status("connection", "error: $REASON")
         waitFor(bannerWith(string(R.string.connection_try_again_to, game.name)))
         assertTextFits("the banner, failed")
+
+        // Without "Reconnect automatically", as only then a connect that never connected brings its banner
+        session.profiles(listOf(game.copy(autoReconnect = false)))
+        compose.waitUntil(WAIT_MS) { EngineClient.profiles?.singleOrNull()?.autoReconnect == false }
+        session.status("connection", "connecting")
+        session.status("connection", "disconnected")
+        waitFor(hasText(string(R.string.connection_banner_unreachable, game.name)))
+        waitFor(bannerWith(string(R.string.connection_try_again_to, game.name)))
+        assertTextFits("the banner, could not connect")
+        session.profiles(listOf(game))
+        compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(game) }
 
         session.status("connection", "connected")
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(CONNECTION_BANNER_TAG)).fetchSemanticsNodes().isEmpty() }

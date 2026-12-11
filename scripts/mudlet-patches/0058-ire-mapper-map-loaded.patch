@@ -20,8 +20,8 @@ the mapper's own update once ire-mapping-script has published the change.
 
 Tested by Mudlet/android's native/tests/test_mudlet_engine.py (ire_mapper_areas: an Achaea profile's mapper, opened
 with one map, then a second loaded with loadMap() whose areas have other ids; goto tasur'ke (port), and goto tasur'ke
-then the port's number in the list it gives, each walking there rather than saying "Invalid area ID selected"), and in
-ire-mapping-script#212 by tests/run-area-cache.py; Mudlet/android#329.
+then the port's number in the list it gives, each walking there rather than saying "Invalid area ID selected");
+Mudlet/android#329.
 
 Carried by Mudlet/android's scripts/apply-mudlet-patches.sh until Mudlet/Mudlet has it.
 Upstream: not opened yet

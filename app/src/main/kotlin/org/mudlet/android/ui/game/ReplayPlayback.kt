@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
+import org.mudlet.android.data.fromOtherApp
 import org.mudlet.android.protocol.EngineMessage
 import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ProfileSession
@@ -114,7 +115,7 @@ internal object ReplayFiles {
             dir.listFiles()?.forEach(File::delete)
             dir.mkdirs()
             val copy = File(dir, "replay.dat")
-            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+            val input = fromOtherApp { context.contentResolver.openInputStream(uri) } ?: throw IOException("no stream")
             input.use { from -> copy.outputStream().use { from.copyTo(it) } }
             copy
         } catch (e: IOException) {

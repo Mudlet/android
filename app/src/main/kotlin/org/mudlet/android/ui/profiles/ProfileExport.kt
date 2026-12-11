@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
 import org.mudlet.android.data.ProfileArchive
+import org.mudlet.android.data.fromOtherApp
 import java.io.IOException
 import java.time.LocalDate
 
@@ -104,7 +105,7 @@ internal object Exports {
 
 /** Writes the profile [name] to [uri]; why it could not, null once done. A file left half written is deleted. */
 internal fun exportProfile(context: Context, name: String, uri: Uri): String? = try {
-    val out = context.contentResolver.openOutputStream(uri) ?: throw IOException("the file could not be opened")
+    val out = fromOtherApp { context.contentResolver.openOutputStream(uri) } ?: throw IOException("the file could not be opened")
     out.use { ProfileArchive.export(ProfileArchive.folder(context.filesDir, name), it) }
     null
 } catch (e: IOException) {
@@ -120,7 +121,8 @@ private fun deleteHalfWritten(context: Context, uri: Uri) {
     try {
         DocumentsContract.deleteDocument(context.contentResolver, uri)
     } catch (e: Exception) {
-        // The picker's provider may not delete; the player sees the export failed and can remove the file
-        Log.w("ProfileExport", "could not delete the half-written export: $e")
+        // The picker's provider may not delete; the player sees the export failed and can remove the file. Only the
+        // exception's class: its message can name the file the player chose, and logcat goes into problem reports
+        Log.w("ProfileExport", "could not delete the half-written export: ${e.javaClass.simpleName}")
     }
 }

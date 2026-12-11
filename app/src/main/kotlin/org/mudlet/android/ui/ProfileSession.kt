@@ -88,6 +88,13 @@ class ProfileSession internal constructor(
     var dropped by mutableStateOf(false)
         private set
 
+    /**
+     * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
+     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop.
+     */
+    var unreachable by mutableStateOf(false)
+        private set
+
     // The player asked to disconnect, so the end of the connection that follows is no drop; main thread only
     private var disconnectAsked = false
 
@@ -291,6 +298,9 @@ class ProfileSession internal constructor(
     private var pendingClear = false
     private var pendingStatus = HashMap<String, String>()
     private var pendingStatusReset = false
+
+    // A flush keeps only the last connection status, and a failure such as an unknown host follows connecting within it
+    private var pendingConnecting = false
     private var flushPosted = false
     private var lineSinceAttach = false
 
@@ -459,21 +469,32 @@ class ProfileSession internal constructor(
     private fun sendConnection(message: JSONObject, disconnecting: Boolean): Boolean {
         if (!send(message)) return false
         dropped = false
+        unreachable = false
         disconnectAsked = disconnecting
         return true
     }
 
     // Only a change seen as it happens counts: an attach resends the status from scratch, which is no drop
-    private fun connectionChanged(was: String?, now: String) {
+    private fun connectionChanged(was: String?, now: String, sawConnecting: Boolean) {
         if (now == CONNECTED) {
             dropped = false
+            unreachable = false
             disconnectAsked = false
             return
         }
         settingAwaitsConnection = false
-        if (was == CONNECTED) {
-            dropped = !disconnectAsked
-            disconnectAsked = false
+        when {
+            was == CONNECTED -> {
+                dropped = !disconnectAsked
+                disconnectAsked = false
+            }
+
+            now.startsWith(CONNECTING) -> unreachable = false
+
+            now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
+                unreachable = !disconnectAsked
+                disconnectAsked = false
+            }
         }
     }
 
@@ -706,6 +727,7 @@ class ProfileSession internal constructor(
                     lastLuaResult = ""
                     // A new engine restores the connection itself (status restore); the old one's drop is not this one's
                     dropped = false
+                    unreachable = false
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null
@@ -775,6 +797,7 @@ class ProfileSession internal constructor(
                     }
                     synchronized(pendingLock) {
                         pendingStatus[message.key] = message.value
+                        if (message.key == "connection" && message.value.startsWith(CONNECTING)) pendingConnecting = true
                         scheduleFlush()
                     }
                 }
@@ -968,6 +991,7 @@ class ProfileSession internal constructor(
     private fun resetStatus() = synchronized(pendingLock) {
         pendingStatus.clear()
         pendingStatusReset = true
+        pendingConnecting = false
         scheduleFlush()
     }
 
@@ -986,6 +1010,7 @@ class ProfileSession internal constructor(
         val news: List<String>
         val newStatus: Map<String, String>
         val statusReset: Boolean
+        val sawConnecting: Boolean
         val newTail: UiLine?
         val tailSet: Boolean
         val clear: Boolean
@@ -1013,12 +1038,14 @@ class ProfileSession internal constructor(
             pendingInstanceAt = -1
             pendingStatus = HashMap()
             pendingStatusReset = false
+            sawConnecting = pendingConnecting
+            pendingConnecting = false
             flushPosted = false
         }
         if (statusReset) status.clear()
         val wasConnection = status["connection"]
         status.putAll(newStatus)
-        newStatus["connection"]?.let { connectionChanged(wasConnection, it) }
+        newStatus["connection"]?.let { connectionChanged(wasConnection, it, sawConnecting) }
         newStatus["luaResult"]?.let { lastLuaResult = it }
         newStatus["profile"]?.let(::profileStatus)
         if (clear) lines.clear()
@@ -1083,6 +1110,8 @@ class ProfileSession internal constructor(
         private const val NO_PROFILE_SUGGESTIONS = "Android"
         private const val LOADED = " loaded"
         private const val CONNECTED = "connected"
+        private const val CONNECTING = "connecting"
+        private const val DISCONNECTED = "disconnected"
 
         // Each followed by the profile's name
         private const val PREF_LAST_HOST = "lastHost:"

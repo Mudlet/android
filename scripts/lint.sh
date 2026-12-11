@@ -15,12 +15,14 @@
 #   - ci-push-base: scripts/test-ci-push-base.sh, the tests of which commit CI compares a push to main with
 #   - instrumented-watchdog: native/tests/test_instrumented_watchdog.py, the tests of when the instrumented tests count
 #     as hung
+#   - doc-citations: scripts/check-doc-citations.py, the store listing and the privacy policy cite this repository's code
+#     by file and symbol, not by a line number that drifts
 # Android lint needs the Qt jars that scripts/build-apk.sh stages, so it runs after that script, in libmudlet.yml:
 #   ./gradlew :app:lintDebug :engine-service:lintDebug
 #
 # Usage: scripts/lint.sh [ktlint] [clang-format] [shellcheck] [actionlint] [strings] [conflict-markers] [vendored]
-#   [games] [release-plan] [ci-push-base] [instrumented-watchdog]
-# (all eleven when none is named)
+#   [games] [release-plan] [ci-push-base] [instrumented-watchdog] [doc-citations]
+# (all twelve when none is named)
 # clang-format, ShellCheck and actionlint are the versions in scripts/lint-requirements.txt, installed into
 # LINT_VENV (.lint-venv) on first use. ktlint runs through Gradle, with JDK 21.
 set -euo pipefail
@@ -29,7 +31,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 venv=${LINT_VENV:-$root/.lint-venv}
 checks=("$@")
-[ ${#checks[@]} -gt 0 ] || checks=(ktlint clang-format shellcheck actionlint strings conflict-markers vendored games release-plan ci-push-base instrumented-watchdog)
+[ ${#checks[@]} -gt 0 ] || checks=(ktlint clang-format shellcheck actionlint strings conflict-markers vendored games release-plan ci-push-base instrumented-watchdog doc-citations)
 
 # The pinned linters, installed once per run
 tools_ready=0
@@ -93,9 +95,11 @@ for check in "${checks[@]}"; do
             scripts/test-ci-push-base.sh || failed+=("$check") ;;
         instrumented-watchdog)
             python3 native/tests/test_instrumented_watchdog.py || failed+=("$check") ;;
+        doc-citations)
+            python3 scripts/check-doc-citations.py || failed+=("$check") ;;
         *)
             echo "unknown check '$check': ktlint, clang-format, shellcheck, actionlint, strings, conflict-markers," \
-                "vendored, games, release-plan, ci-push-base or instrumented-watchdog" >&2
+                "vendored, games, release-plan, ci-push-base, instrumented-watchdog or doc-citations" >&2
             exit 2 ;;
     esac
 done

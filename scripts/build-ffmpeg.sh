@@ -84,7 +84,7 @@ ln -sf "$openssl/lib/libcrypto_3.so" "$ssl_link/libcrypto.so"
 # Qt's, which keeps the libraries free of text relocations), with --enable-small, as decoding sound takes little of a
 # phone's CPU; --disable-autodetect, so that nothing in the NDK's sysroot is picked up unasked.
 decoders='aac,aac_fixed,aac_latm,ac3,ac3_fixed,eac3,alac,amrnb,amrwb,ape,flac,gsm,gsm_ms,mp1,mp1float,mp2,mp2float'
-decoders+=',mp3,mp3float,mpc7,mpc8,opus,vorbis,wavpack,wmav1,wmav2,wmapro,wmalossless,tta,pcm_*,adpcm_*'
+decoders+=',mp3,mp3float,mpc7,mpc8,wavpack,wmav1,wmav2,wmapro,wmalossless,tta,pcm_*,adpcm_*'
 demuxers='aac,ac3,aiff,amr,ape,asf,au,caf,eac3,flac,hls,loas,matroska,mov,mp3,mpc,mpc8,mpegts,ogg,tta,w64,wav,wv'
 parsers='aac,aac_latm,ac3,amr,flac,gsm,mpegaudio,opus,vorbis'
 protocols='crypto,file,http,https,httpproxy,tcp,tls'

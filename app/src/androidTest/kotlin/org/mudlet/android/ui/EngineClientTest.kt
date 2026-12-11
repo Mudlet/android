@@ -14,8 +14,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import org.mudlet.android.R
 import org.mudlet.android.protocol.EngineLink
 import org.mudlet.android.protocol.EngineMessage
+import org.mudlet.android.protocol.Profile
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -62,6 +64,27 @@ class EngineClientTest {
         session.close()
         fake.engine.nextSession().synced(0)
         waitUntil("moveTypedLine dropped by the new engine") { !EngineClient.front.moveTypedLine }
+    }
+
+    @Test
+    fun requestsWaitingAsTheUiDetachesAreAnswered() {
+        // The engine's status says the profile has loaded, which a proxy request waits for
+        session.status("profile", "$PROFILE loaded")
+        waitUntil("the profile loaded") { EngineClient.front.settingsAvailable }
+        val saved = LinkedBlockingQueue<String>()
+        val proxy = LinkedBlockingQueue<String>()
+        onMain {
+            EngineClient.saveProfile(Profile(PROFILE, "game.example", 23, false, "", false)) { saved.add(it ?: "answered with no error") }
+            assertTrue(EngineClient.front.requestProxy(null) { _, refused -> proxy.add(refused ?: "answered with no error") })
+        }
+        session.receive("saveProfile")
+        session.receive("getProxy")
+        // The player leaves the app before the engine answers, which it then does on the connection that went
+        detach()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals(context.getString(R.string.profiles_error_not_attached), proxy.poll(WAIT_S, TimeUnit.SECONDS))
+        val answer = saved.poll(WAIT_S, TimeUnit.SECONDS)
+        assertTrue("the save is answered with an error: $answer", answer != null && answer != "answered with no error")
     }
 
     @Test

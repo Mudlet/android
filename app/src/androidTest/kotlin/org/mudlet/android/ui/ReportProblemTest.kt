@@ -44,7 +44,8 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * About > Report a problem against a fake engine, with this device's real logcat. A profile has a saved password and
  * a login, the player types a password while the game hides input, and a line that leaks the saved password, the
  * login, the profile's name and its game's host is logged: the report holds that line, so the log was read, with none
- * of them in it, and nothing of the hidden input. The screen shows the report before anything is sent, found and activated as TalkBack would.
+ * of them in it, and nothing of the hidden input. The screen shows the report before anything is sent, found and
+ * activated as TalkBack would.
  */
 @RunWith(AndroidJUnit4::class)
 class ReportProblemTest {

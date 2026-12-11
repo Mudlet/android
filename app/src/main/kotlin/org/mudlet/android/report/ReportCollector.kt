@@ -26,37 +26,18 @@ data class CollectedReport(val header: List<String>, val text: String)
 object ReportCollector {
     fun collect(context: Context, knownProfiles: List<Profile>?): CollectedReport {
         val passwords = PasswordStore(context).all()
-        val profiles = profiles(context, knownProfiles)
-        val redactor = Redactor(passwords.orEmpty(), profiles?.logins.orEmpty(), profiles?.names.orEmpty(), profiles?.hosts.orEmpty())
-        val header = header(context)
-        val log = if (passwords != null && profiles != null) readLog() else null
-        return CollectedReport(header.map(redactor::redact), composeReport(header, log, redactor))
-    }
-
-    private class Profiles(val names: List<String>, val hosts: List<String>, val logins: List<String>)
-
-    /**
-     * Every profile's name, game host and login, from the engine's files and [knownProfiles]; null if a profile's host
-     * or login file is unreadable
-     */
-    private fun profiles(context: Context, knownProfiles: List<Profile>?): Profiles? {
-        val folders = File(context.filesDir, "mudlet/profiles").listFiles().orEmpty().filter { it.isDirectory }
+        val stored = StoredProfiles.read(File(context.filesDir, "mudlet/profiles"))
         // The engine's list, when it has given one, holds a host or login changed since the files were read
         val known = knownProfiles.orEmpty()
-        val hosts = (folders.map { item(it, "url") ?: return null } + known.map { it.host }).cleaned()
-        val logins = (folders.map { item(it, "login") ?: return null } + known.map { it.login }).cleaned()
-        return Profiles((folders.map { it.name } + known.map { it.name }).cleaned(), hosts, logins)
-    }
-
-    // A profile's item as the engine wrote it, "" if it has none, or null if it is unreadable
-    private fun item(folder: File, name: String): String? {
-        val file = File(folder, name)
-        if (!file.exists()) return ""
-        return try {
-            readQString(file.readBytes())
-        } catch (_: IOException) {
-            null
-        }
+        val redactor = Redactor(
+            passwords = passwords.orEmpty(),
+            logins = (stored?.logins.orEmpty() + known.map { it.login }).cleaned(),
+            names = (stored?.names.orEmpty() + known.map { it.name }).cleaned(),
+            hosts = (stored?.hosts.orEmpty() + known.map { it.host }).cleaned(),
+        )
+        val header = header(context)
+        val log = if (passwords != null && stored != null) readLog() else null
+        return CollectedReport(header.map(redactor::redact), composeReport(header, log, redactor))
     }
 
     private fun List<String>.cleaned() = mapNotNull { it.trim().ifEmpty { null } }.distinct()

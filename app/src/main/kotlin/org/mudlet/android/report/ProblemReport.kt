@@ -1,5 +1,7 @@
 package org.mudlet.android.report
 
+import java.io.File
+import java.io.IOException
 import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -8,32 +10,29 @@ import java.nio.ByteOrder
  * Takes the player's secrets out of a report's text: each of [passwords] becomes [PASSWORD] and each of [logins]
  * [LOGIN], ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's backslashes,
  * a URL's percent-encoding). Each of the profiles' [names] becomes [PROFILE] and each of their game [hosts] [HOST] in
- * the same forms, but only where it stands as a word of its own, so that a profile named "a" leaves the other words be.
+ * the same forms, but only where no letter touches it, so that a profile named "a" leaves the words holding an "a" be.
  */
-class Redactor(
-    passwords: Collection<String>,
-    logins: Collection<String>,
-    names: Collection<String> = emptyList(),
-    hosts: Collection<String> = emptyList(),
-) {
-    private class Replacement(val form: String, val label: String, wholeWord: Boolean) {
-        val word = if (wholeWord) Regex("(?<![\\p{L}\\p{N}_])" + Regex.escape(form) + "(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) else null
-    }
-
+class Redactor(passwords: Collection<String>, logins: Collection<String>, names: Collection<String>, hosts: Collection<String>) {
     // Longest first, so a secret that holds a shorter one goes whole
-    private val replacements: List<Replacement> =
-        (
-            passwords.flatMap { forms(it).map { form -> Replacement(form, PASSWORD, false) } } +
-                logins.flatMap { forms(it).map { form -> Replacement(form, LOGIN, false) } } +
-                names.flatMap { forms(it).map { form -> Replacement(form, PROFILE, true) } } +
-                hosts.flatMap { forms(it).map { form -> Replacement(form, HOST, true) } }
-            )
-            .distinctBy { it.form.lowercase() }
-            .sortedByDescending { it.form.length }
+    private val forms: List<Pair<String, String>> =
+        listOf(passwords to PASSWORD, logins to LOGIN, names to PROFILE, hosts to HOST)
+            .flatMap { (secrets, label) -> secrets.flatMap(::forms).map { it to label } }
+            .distinctBy { it.first.lowercase() }
+            .sortedByDescending { it.first.length }
 
-    fun redact(text: String): String = replacements.fold(text) { acc, r ->
-        r.word?.replace(acc, Regex.escapeReplacement(r.label)) ?: acc.replace(r.form, r.label, ignoreCase = true)
-    }
+    private val labels = forms.associate { (form, label) -> form.lowercase() to label }
+
+    // One pass, so that a label put in is never searched again: a profile named "game" would turn "[game address]"
+    // into "[[profile] address]"
+    private val all = Regex(
+        forms.joinToString("|") { (form, label) ->
+            if (label == PROFILE || label == HOST) "(?<!\\p{L})${Regex.escape(form)}(?!\\p{L})" else Regex.escape(form)
+        },
+        RegexOption.IGNORE_CASE,
+    )
+
+    // A match whose lowercase is not its form's, as some letters' case folds, still goes
+    fun redact(text: String): String = if (forms.isEmpty()) text else all.replace(text) { labels[it.value.lowercase()] ?: PASSWORD }
 
     private fun forms(secret: String): Set<String> {
         if (secret.isEmpty()) return emptySet()
@@ -47,6 +46,35 @@ class Redactor(
         const val LOGIN = "[login]"
         const val PROFILE = "[profile]"
         const val HOST = "[game address]"
+    }
+}
+
+/** The profiles' names, game hosts and logins, as the engine keeps them in its profiles' folders. */
+class StoredProfiles(val names: List<String>, val hosts: List<String>, val logins: List<String>) {
+    companion object {
+        /**
+         * Read from [profilesDir], the engine's `profiles` folder; null if it, or a profile's host or login, is
+         * unreadable
+         */
+        fun read(profilesDir: File): StoredProfiles? {
+            if (!profilesDir.exists()) return StoredProfiles(emptyList(), emptyList(), emptyList())
+            val folders = profilesDir.listFiles()?.filter { it.isDirectory } ?: return null
+            return StoredProfiles(
+                folders.map { it.name },
+                folders.map { item(it, "url") ?: return null },
+                folders.map { item(it, "login") ?: return null },
+            )
+        }
+
+        private fun item(folder: File, name: String): String? {
+            val file = File(folder, name)
+            if (!file.exists()) return ""
+            return try {
+                readQString(file.readBytes())
+            } catch (_: IOException) {
+                null
+            }
+        }
     }
 }
 

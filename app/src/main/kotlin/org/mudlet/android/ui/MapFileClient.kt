@@ -157,7 +157,7 @@ internal class MapFileClient(private val app: Context, private val send: (JSONOb
         when {
             !sameInstance -> end(job, MapFileState.FAILED, app.resources.getString(R.string.map_file_engine_restarted))
 
-            // Mudlet's lines on how it went are in the main console, which the app cannot read them from
+            // Mudlet's lines on how it went are in the main console; the app has no other word of it
             job == Job.LOAD -> {
                 state = null
                 Announcer.announce(app.resources.getString(R.string.map_file_load_away), assertive = false)

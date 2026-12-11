@@ -1058,16 +1058,18 @@ class AppMapTest {
         session.send(mapFile("load", "running"))
         val loading = hasText(string(R.string.map_file_loading))
         waitFor("the load shows") { compose.onAllNodes(loading).fetchSemanticsNodes().isNotEmpty() }
-        val before = compose.runOnIdle { Announcer.current }
         leaveAndComeBack()
         waitFor("the load's bar goes, and the menu can be used again") {
             compose.onAllNodes(loading).fetchSemanticsNodes().isEmpty() && compose.onAllNodes(menu and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
+        // By name, so that the test also builds where the string is not there, to show it fails there; the game screen
+        // also tells TalkBack it waits for the engine as the UI comes back, which is no word of the load
+        val loadAway = context.getString(context.resources.getIdentifier("map_file_load_away", "string", context.packageName))
         compose.runOnIdle {
             val told = Announcer.current
-            assertTrue("TalkBack is told: ${told?.text}", told != null && told.text != before?.text)
+            assertTrue("TalkBack is told: ${told?.text}", told != null && told.text.contains(loadAway) && !told.assertive)
         }
-        assertTrue("with no failure shown", compose.onAllNodes(hasContentDescription(string(R.string.map_file_dismiss))).fetchSemanticsNodes().isEmpty())
+        compose.onNode(hasContentDescription(string(R.string.map_file_dismiss))).assertDoesNotExist()
         assertFalse("and the staged copy is gone", staged.exists())
         checkAccessibility()
     }

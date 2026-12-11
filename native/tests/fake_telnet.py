@@ -17,6 +17,7 @@ Commands a client may send (one per line):
                      "Look" (sends "look stew") and "Eat" (sends "eat stew"), with the tooltip "the stew"
   map <path>      -> GMCP Client.Map offering MAP_URL_BASE + "/" + <path> as the game's map, then "Map offered", so the
                      URL, which can hold a user name and password, is never a line the client sent
+  gmcp <package> <json> -> GMCP <package> with <json>, as a game sends MCMP's Client.Media.Play, then "GMCP sent"
   mssp <port>     -> IAC WILL MSSP and the MSSP variable TLS with <port>, as a game tells of its secure port, then
                      "MSSP sent"
   identify        -> each way a game asks what the client is called: DO TTYPE and its SEND, DO NEW-ENVIRON and a SEND
@@ -223,6 +224,8 @@ class Session(threading.Thread):
         elif line.startswith("map "):
             offer = json.dumps({"url": f"{MAP_URL_BASE}/{line[4:]}"}).encode()
             conn.sendall(bytes([IAC, SB, GMCP]) + b"Client.Map " + offer + bytes([IAC, SE]) + b"Map offered\r\n")
+        elif line.startswith("gmcp "):
+            conn.sendall(bytes([IAC, SB, GMCP]) + line[5:].encode() + bytes([IAC, SE]) + b"GMCP sent\r\n")
         elif line.startswith("mssp "):
             variables = bytes([MSSP_VAR]) + b"TLS" + bytes([MSSP_VAL]) + line[5:].encode()
             conn.sendall(bytes([IAC, WILL, MSSP, IAC, SB, MSSP]) + variables + bytes([IAC, SE]) + b"MSSP sent\r\n")

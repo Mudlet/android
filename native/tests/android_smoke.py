@@ -279,9 +279,9 @@ def sound_lua(name, data):
             'playSoundFile({name = path, loops = -1})')
 
 
-def check_sound_plays(dev, what, file, play_lua, playing_lua):
-    """That play_lua's sound, looped, which Mudlet's events name file, plays one pass to its end and starts the next,
-    with no media error naming it in logcat, and that playing_lua still finds it playing; then stops every sound.
+def check_sound_plays(dev, what, file, play, stop, playing_lua=None):
+    """That the sound play() starts, looped, which Mudlet's events name file, plays one pass to its end and starts the next,
+    with no media error naming it in logcat, and that playing_lua, if given, still finds it playing; then stop()s it.
     Each pass raises sysMediaStarted, and sysMediaFinished at its end, so one finished says nothing."""
     started = f"[smoke sound] sysMediaStarted {file}"
     playing = f"[smoke sound] playing {file}"
@@ -292,7 +292,7 @@ def check_sound_plays(dev, what, file, play_lua, playing_lua):
     def media_errors():
         return [ln for ln in dev.log_text().splitlines() if "media player error" in ln and f'/{file}"' in ln]
 
-    dev.command("lua", code=play_lua)
+    play()
     try:
         dev.wait(f"{what} to play a pass and start the next", lambda s: shown(s, started) >= 2, 20)
     except SmokeFailure as e:
@@ -300,9 +300,10 @@ def check_sound_plays(dev, what, file, play_lua, playing_lua):
     errors = media_errors()
     if errors:
         raise SmokeFailure(f"{what} played, but logcat has media errors for it: {errors[-3:]}")
-    dev.command("lua", code=f'if {playing_lua} then echo("{playing}\\n") end')
-    dev.wait(f"{what} still playing", lambda s: shown(s, playing), 15)
-    dev.command("lua", code="stopSounds() stopMusic()")
+    if playing_lua:
+        dev.command("lua", code=f'if {playing_lua} then echo("{playing}\\n") end')
+        dev.wait(f"{what} still playing", lambda s: shown(s, playing), 15)
+    stop()
 
 
 def serve_sounds(tls):
@@ -549,15 +550,20 @@ def run(dev, apk):
                             'echo("[smoke sound] " .. name .. " " .. tostring(file) .. "\\n") end) end')
     for sound in SOUND_FILES:
         with open(os.path.join(SOUNDS, sound), "rb") as f:
-            check_sound_plays(dev, sound, f"smoke-format-{sound}", sound_lua(sound, f.read()),
+            code = sound_lua(sound, f.read())
+            check_sound_plays(dev, sound, f"smoke-format-{sound}", lambda: dev.command("lua", code=code),
+                              lambda: dev.command("lua", code="stopSounds()"),
                               f'#getPlayingSounds({{name = getMudletHomeDir() .. "/smoke-format-{sound}"}}) > 0')
     ok(f"each of {', '.join(SOUND_FILES)} starts and plays on")
-    # HLS over http: FFmpeg opens each segment with options of its own, not Qt's tls_verify=0, so with no CA store
-    # of its own it refuses every certificate there, the APK's as Qt's FFmpeg did
+    # As a game streams with MCMP (GMCP Client.Media.Play with stream, which no Lua function has for sound), over
+    # https, and HLS over http: FFmpeg opens each segment with options of its own, not Qt's tls_verify=0, so with no CA
+    # store of its own it refuses every certificate there, the APK's as Qt's FFmpeg did
     for name, scheme, port in (("tone.mp3", "https", serve_sounds(True)), ("radio.m3u8", "http", serve_sounds(False))):
+        play = json.dumps({"name": name, "url": f"{scheme}://{HOST_FROM_EMULATOR}:{port}/", "type": "music",
+                           "stream": True, "loops": -1})
         check_sound_plays(dev, f"{name} streamed over {scheme}", name,
-                          f'playMusicFile({{name = "{name}", url = "{scheme}://{HOST_FROM_EMULATOR}:{port}/", '
-                          'stream = true, loops = -1})', "#getPlayingMusic() > 0")
+                          lambda: dev.command("send", text=f"gmcp Client.Media.Play {play}"),
+                          lambda: dev.command("send", text="gmcp Client.Media.Stop {}"))
     ok("a sound streamed from an https URL plays, FFmpeg's TLS through the APK's OpenSSL, and an HLS stream over http")
 
     step("ttsSpeak(): the first thing a script says is spoken, while the engine is still starting")

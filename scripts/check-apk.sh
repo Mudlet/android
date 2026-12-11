@@ -1,10 +1,10 @@
 #!/bin/bash
 # Checks each debug APK in a directory: that it holds Qt and the engine library, which exports only what
-# native/enginehost/libengine.map names, and OpenSSL as Qt's TLS backend loads it, that its libraries are 16 KB
-# aligned (their offsets in the APK and their load segments), that they are stored or compressed as the manifest's
-# extractNativeLibs says, that its launcher icon is an adaptive icon with a monochrome layer, that Play can offer it
-# to TVs (a banner, the TV launcher's entry, no required feature), and that it lists the licence of each library and
-# Gradle module it bundles
+# native/enginehost/libengine.map names, OpenSSL as Qt's TLS backend loads it, and scripts/build-ffmpeg.sh's FFmpeg,
+# that its libraries are 16 KB aligned (their offsets in the APK and their load segments), that they are stored or
+# compressed as the manifest's extractNativeLibs says, that its launcher icon is an adaptive icon with a monochrome
+# layer, that Play can offer it to TVs (a banner, the TV launcher's entry, no required feature), and that it lists the
+# licence of each library and Gradle module it bundles
 # (scripts/check-licences.py); then writes each APK's size, its size on the device, and OpenSSL's share, to
 # $GITHUB_STEP_SUMMARY (or stdout); with SIZE_BUDGET, checks each APK's size against that line of
 # scripts/apk-size-budget.txt (scripts/check-apk-size.sh). CI runs it through .github/actions/check-apk.
@@ -93,6 +93,19 @@ for apk in "${apks[@]}"; do
   [ -z "$unlisted" ] || { echo "::error::$apk: ${ENGINE}_$ABI.so exports $(wc -l <<< "$unlisted") symbols libengine.map does not name, such as $(head -3 <<< "$unlisted" | paste -sd ' ')"; exit 1; }
   missing=$(grep -vxF -f <(printf '%s\n' "$exports") <<< "main"$'\n'"$natives" || [ $? = 1 ])
   [ -z "$missing" ] || { echo "::error::$apk: ${ENGINE}_$ABI.so does not export $(paste -sd ' ' <<< "$missing")"; exit 1; }
+  # Qt Multimedia plays through FFmpeg, and the FFmpeg is scripts/build-ffmpeg.sh's, not Qt's, which reaches OpenSSL
+  # through stubs of Qt's
+  [ -f "$libs/libplugins_multimedia_ffmpegmediaplugin_$ABI.so" ] \
+    || { echo "::error::$apk has no Qt Multimedia FFmpeg plugin"; exit 1; }
+  grep -qxF libssl_3.so <<< "$("$readelf" -dW "$libs/libavformat.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')" \
+    || { echo "::error::$apk: libavformat.so does not load libssl_3.so: is it Qt's FFmpeg, not scripts/build-ffmpeg.sh's?"; exit 1; }
+  # The plugin is built against Qt's FFmpeg: each function it calls, at the version nm gives, must be in ours, or it
+  # fails to load and nothing plays
+  ffmpeg_defined=$(for lib in libavcodec libavformat libavutil libswresample libswscale; do
+      "$nm" -D --defined-only --format=just-symbols "$libs/$lib.so"; done | sed 's/@@/@/')
+  unresolved=$("$nm" -D --undefined-only --format=just-symbols \
+      "$libs/libplugins_multimedia_ffmpegmediaplugin_$ABI.so" | grep -E '^(av|sw)' | grep -vxFf <(echo "$ffmpeg_defined") || true)
+  [ -z "$unresolved" ] || { echo "::error::$apk: the FFmpeg plugin needs what the APK's FFmpeg lacks: $(paste -sd ' ' <<< "$unresolved")"; exit 1; }
   # a 16 KB page device needs both: each library at a 16 KB offset in the APK, and 16 KB aligned segments
   "$BUILD_TOOLS/zipalign" -c -P 16 4 "$apk" \
     || { echo "::error::$apk does not store its libraries at 16 KB offsets"; exit 1; }

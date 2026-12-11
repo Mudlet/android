@@ -1,11 +1,12 @@
 name: Check APK
 description: >
   Checks each debug APK in a directory with scripts/check-apk.sh: that it holds Qt and the engine library, which
-  exports only what native/enginehost/libengine.map names, and OpenSSL as Qt's TLS backend loads it, that its
-  libraries are 16 KB aligned (their offsets in the APK and their load segments), that they are stored or compressed
-  as the manifest's extractNativeLibs says, that its launcher icon is an adaptive icon with a monochrome layer, and
-  that its size keeps to its budget in scripts/apk-size-budget.txt (scripts/check-apk-size.sh); then adds each APK's
-  size, its size on the device, and OpenSSL's share, to the job summary.
+  exports only what native/enginehost/libengine.map names, OpenSSL as Qt's TLS backend loads it, and
+  scripts/build-ffmpeg.sh's FFmpeg with every function Qt's plugin calls, that its libraries are 16 KB aligned (their
+  offsets in the APK and their load segments), that they are stored or compressed as the manifest's
+  extractNativeLibs says, that its launcher icon is an adaptive icon with a monochrome layer, and that its size keeps
+  to its budget in scripts/apk-size-budget.txt (scripts/check-apk-size.sh); then adds each APK's size, its size on
+  the device, and OpenSSL's share, to the job summary.
 inputs:
   apk-dir:
     description: Directory holding the APKs

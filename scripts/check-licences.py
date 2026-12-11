@@ -3,8 +3,8 @@
 
 Always, the repository: every component has a licence text for each identifier its SPDX expression names, every
 text is used, ids are unique, the libraries map names existing components, the versions listed are the ones the
-build scripts pin (scripts/build-mudlet-deps.sh, scripts/build-openssl.sh, Qt and the NDK), and LICENSE is the text
-of the licence listed for this app's own code.
+build scripts pin (scripts/build-mudlet-deps.sh, scripts/build-openssl.sh, scripts/build-ffmpeg.sh, Qt and the NDK),
+and LICENSE is the text of the licence listed for this app's own code.
 
 --mudlet-source DIR: also that every Lua C module, font and third-party Lua file Mudlet's checkout builds into
 libmudlet has a component.
@@ -27,6 +27,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "licences")
 GROUPS = {"app", "native"}
+# Qt's attribution of the FFmpeg its plugin is built against, which scripts/build-ffmpeg.sh builds: the same release
+FFMPEG_COMPONENT = "qt-qtmultimedia-ffmpeg"
 # the component for this repository's own code, whose licence is in LICENSE
 APP_COMPONENT = "mudlet-android"
 # Mudlet's third-party Lua files (src/mudlet-lua/lua/3rdparty) and the component for each
@@ -119,6 +121,11 @@ def check_repository():
     for version in pinned("scripts/build-openssl.sh", r"^openssl_version=(\S+)"):
         if version_of("openssl") != version:
             error(f"notices.json lists OpenSSL {version_of('openssl')}, scripts/build-openssl.sh builds {version}")
+    ffmpeg_version = pinned("scripts/build-ffmpeg.sh", r"^ffmpeg_version=(\S+)")
+    if len(ffmpeg_version) != 1:
+        error("cannot read ffmpeg_version from scripts/build-ffmpeg.sh")
+    elif version_of(FFMPEG_COMPONENT) != ffmpeg_version[0]:
+        error(f"the licences list FFmpeg {version_of(FFMPEG_COMPONENT)}, scripts/build-ffmpeg.sh builds {ffmpeg_version[0]}")
     toolchain = ".github/actions/android-toolchain/action.yml"
     qt_version = pinned(toolchain, r'qt-version:\n(?:\s+description:.*\n)?\s+default: "([^"]+)"')
     ndk_version = pinned(toolchain, r'ndk-version:\n(?:\s+description:.*\n)?\s+default: "([^"]+)"')

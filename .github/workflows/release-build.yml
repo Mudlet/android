@@ -158,6 +158,12 @@ jobs:
           abi: ${{ matrix.abi }}
           ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
 
+      - uses: ./.github/actions/android-ffmpeg
+        with:
+          abi: ${{ matrix.abi }}
+          qt-version: ${{ steps.toolchain.outputs.qt-version }}
+          ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
+
       - name: Stage the engine
         run: STAGE_ONLY=1 DEPLOY_DIR="staged/$ANDROID_ABI" LIBMUDLET_BUILD_DIR="$GITHUB_WORKSPACE/build" scripts/build-apk.sh
 

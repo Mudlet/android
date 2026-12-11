@@ -70,7 +70,7 @@ the APKs, a tar of compressed archives:
 - `deps/`: the archives `scripts/build-mudlet-deps.sh` and `scripts/build-openssl.sh` build from, which each
   downloads and checks against its pinned SHA-256 with `FETCH_ONLY=1`;
 - `qt/`: the source of the five Qt modules the APK ships (qtbase, qtsvg, qtmultimedia, qt5compat, qtspeech) and of
-  the FFmpeg release Qt Multimedia loads;
+  the FFmpeg release Qt Multimedia loads, which `scripts/build-ffmpeg.sh` builds;
 - `SOURCES.txt`: where each came from, and every file's SHA-256.
 
 Qt's whole source (`qt-everywhere-src`, about 1 GB) is not in it, only linked: the five modules are all the APK has

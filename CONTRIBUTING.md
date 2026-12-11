@@ -12,7 +12,7 @@ What the app is and how it is built is in [`README.md`](README.md) and [`docs/ar
 | `protocol/` | `:protocol`, plain Kotlin/JVM: the socket protocol and `EngineLink`, the script windows' state and layout, what a label draws, with the JVM tests |
 | `suggest/` | `:suggest`, plain Kotlin/JVM with no dependencies: the input line's command suggestions and the session that loads, feeds and saves them, with the JVM tests |
 | `native/` | C++: the engine host (`enginehost/`), the engine interface (`api/`), the host tests (`tests/`) |
-| `scripts/` | Builds (APK, release and its source bundle, OpenSSL, libmudlet and its dependencies), `check-apk.sh`, `check-apk-size.sh` with the size budget `apk-size-budget.txt`, `check-licences.py`, `release-plan.sh` (what a stable release publishes) and `ci-push-base.sh` (what CI compares a push to main with), each with its test, `lint.sh` and the strings and citations checks it runs, `check-strings.py` and `check-doc-citations.py`, `launcher-icons.py`, and `sync-mudlet-games.py`, which copies Mudlet's games into the profile list |
+| `scripts/` | Builds (APK, release and its source bundle, OpenSSL, FFmpeg, libmudlet and its dependencies), `check-apk.sh`, `check-apk-size.sh` with the size budget `apk-size-budget.txt`, `check-licences.py`, `release-plan.sh` (what a stable release publishes) and `ci-push-base.sh` (what CI compares a push to main with), each with its test, `lint.sh` and the strings and citations checks it runs, `check-strings.py` and `check-doc-citations.py`, `launcher-icons.py`, and `sync-mudlet-games.py`, which copies Mudlet's games into the profile list |
 | `docs/` | [`architecture.md`](docs/architecture.md), [`protocol.md`](docs/protocol.md), [`ptb.md`](docs/ptb.md), [`release.md`](docs/release.md) and its [`release-notes.md`](docs/release-notes.md), [`device-pass.md`](docs/device-pass.md) (trying the app on a real phone, for testers), [`translations.md`](docs/translations.md), [`launcher-icon.md`](docs/launcher-icon.md), [`store-listing.md`](docs/store-listing.md), [`privacy-policy.md`](docs/privacy-policy.md), [`licences.md`](docs/licences.md), [`decisions/`](docs/decisions), [`foundation-checklist.md`](docs/foundation-checklist.md), [`roadmap.md`](docs/roadmap.md), [`plan.md`](docs/plan.md) (what the app still needs, lane by lane), [`phase-f.md`](docs/phase-f.md), [`multi-profile.md`](docs/multi-profile.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`ai-instructions.md`](docs/ai-instructions.md) (coding agents' instructions, which `CLAUDE.md` and `AGENTS.md` link to) |
 | `.agents/skills/` | Longer procedures for coding agents (running on the emulator, bumping Qt); `.claude/skills` links to it |
 | `crowdin.yml` | What Crowdin translates and where the translations go ([`docs/translations.md`](docs/translations.md)) |
@@ -101,9 +101,9 @@ QT_QPA_PLATFORM=offscreen native/tests/run_jvm_client_test.sh -PqtRoot=$QT_ROOT
 # The licence list against the build scripts, and against a Mudlet checkout (docs/licences.md)
 scripts/check-licences.py --mudlet-source ../mudlet
 
-# The APK checks CI runs on every APK: Qt, the engine and OpenSSL in it, the engine's exports, 16 KB alignment, how
-# its libraries are stored, the adaptive launcher icon, a licence for each library and Gradle module in it, and with
-# SIZE_BUDGET its size budget (below)
+# The APK checks CI runs on every APK: Qt, the engine, OpenSSL and our FFmpeg in it, the engine's exports, 16 KB
+# alignment, how its libraries are stored, the adaptive launcher icon, a licence for each library and Gradle module in
+# it, and with SIZE_BUDGET its size budget (below)
 scripts/check-apk.sh                       # after scripts/build-apk.sh
 EXTRACTED=true scripts/check-apk.sh        # after scripts/build-apk.sh -PextractNativeLibs=true
 SIZE_BUDGET=debug-arm64-v8a scripts/check-apk.sh   # after scripts/build-apk.sh
@@ -253,6 +253,7 @@ hand.
 | AndroidX core, activity, Compose BOM | 1.17.0, 1.11.0, 2025.12.01 | `libs.versions.toml` |
 | JDK | 21 | `android-toolchain` (`java-version`), `libs.versions.toml` (`jdk`) |
 | OpenSSL; Mudlet's dependencies | 3.5.9; in the script | `scripts/build-openssl.sh`; `scripts/build-mudlet-deps.sh`; each with its sha256s |
+| FFmpeg | 9.0.1, the release Qt Multimedia is built against | `scripts/build-ffmpeg.sh`, with its sha256, which fails on any other than Qt's |
 
 AndroidX minor releases can need a newer compile SDK and AGP (core 1.19.1 and the 2026.09.00 Compose BOM need
 compileSdk 37 and AGP 9.1), so take them with an SDK level or AGP bump, at the newest versions that build with it.

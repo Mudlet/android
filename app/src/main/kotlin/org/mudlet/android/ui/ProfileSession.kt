@@ -489,7 +489,7 @@ class ProfileSession internal constructor(
         }
         settingAwaitsConnection = false
         when {
-            was == CONNECTED || sawConnected -> {
+            was == CONNECTED -> {
                 dropped = !disconnectAsked
                 disconnectAsked = false
             }

@@ -84,7 +84,7 @@ sealed interface ConnectionState {
             dropped = session.dropped,
             autoReconnect = session.autoReconnect,
             // A refused certificate ends the attempt too, and its own question says why, not the banner's guesses
-            unreachable = session.unreachable && session.refusedCertificate == null,
+            unreachable = session.unreachable,
         )
     }
 }

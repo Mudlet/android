@@ -207,7 +207,7 @@ fun AppNavigation(
                             onTakeTour = {
                                 GameTourShown.set(context, false)
                                 // With the game screen under it (opened from its menu), back to that one rather than a second
-                                if (!nav.popBackStack(Routes.GAME, inclusive = false)) nav.navigate(Routes.GAME) { launchSingleTop = true }
+                                nav.navigate(Routes.GAME) { launchSingleTop = true }
                             },
                             onShowChangelog = { nav.navigate(Routes.CHANGELOG) { launchSingleTop = true } },
                         )

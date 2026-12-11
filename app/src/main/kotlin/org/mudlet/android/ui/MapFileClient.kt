@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.mudlet.android.R
 import org.mudlet.android.data.MapFileStaging
+import org.mudlet.android.data.displayName
+import org.mudlet.android.data.fromOtherApp
 import org.mudlet.android.protocol.EngineMessage
 import org.mudlet.android.protocol.MapFileOperation
 import org.mudlet.android.protocol.MapFileState
@@ -173,10 +174,8 @@ internal class MapFileClient(private val app: Context, private val send: (JSONOb
 
     private fun stageIn(uri: Uri): File {
         val resolver = app.contentResolver
-        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-        val input = resolver.openInputStream(uri) ?: throw IOException("the file could not be opened")
+        val name = displayName(resolver, uri)
+        val input = fromOtherApp { resolver.openInputStream(uri) } ?: throw IOException("the file could not be opened")
         return input.use { MapFileStaging.stageIn(it, name, MapFileStaging.folder(app.cacheDir)) }
     }
 
@@ -185,7 +184,7 @@ internal class MapFileClient(private val app: Context, private val send: (JSONOb
         scope.launch {
             val problem = withContext(Dispatchers.IO) {
                 try {
-                    val out = uri?.let { app.contentResolver.openOutputStream(it) } ?: throw IOException("the file could not be opened")
+                    val out = uri?.let { fromOtherApp { app.contentResolver.openOutputStream(it) } } ?: throw IOException("the file could not be opened")
                     out.use { o -> file.inputStream().use { it.copyTo(o) } }
                     null
                 } catch (e: IOException) {

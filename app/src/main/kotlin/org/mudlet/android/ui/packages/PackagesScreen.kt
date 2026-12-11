@@ -495,7 +495,8 @@ private fun copyPicked(context: Context, uri: Uri): File? = runCatching {
     val copy = File(dir, name)
     context.contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } } ?: return null
     copy
-}.onFailure { Log.w(TAG, "Could not copy the picked package", it) }.getOrNull()
+// Only the exception's class: its message can name the file the player picked, and logcat goes into problem reports
+}.onFailure { Log.w(TAG, "Could not copy the picked package: ${it.javaClass.simpleName}") }.getOrNull()
 
 private const val TAG = "PackagesScreen"
 

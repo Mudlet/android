@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
@@ -29,6 +28,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
+import org.mudlet.android.data.displayName
+import org.mudlet.android.data.fromOtherApp
 import org.mudlet.android.ui.EngineClient
 import java.io.File
 import java.io.IOException
@@ -111,8 +112,8 @@ internal object ScriptFilePicks {
     private fun copy(context: Context, uri: Uri, into: File): File? = try {
         if (!ScriptFiles.inside(into, context.filesDir)) throw IOException("not the app's folder")
         val resolver = context.contentResolver
-        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        val input = resolver.openInputStream(uri) ?: throw IOException("no stream")
+        val name = displayName(resolver, uri)
+        val input = fromOtherApp { resolver.openInputStream(uri) } ?: throw IOException("no stream")
         input.use { ScriptFiles.copyInto(into, name, it) }
     } catch (e: IOException) {
         notCopied(e)

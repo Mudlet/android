@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
 import org.mudlet.android.data.ProfileArchive
+import org.mudlet.android.data.fromOtherApp
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.keyboardOnCentre
 import java.io.File
@@ -331,14 +332,7 @@ internal fun checkProfile(context: Context, uri: Uri): ImportState = try {
     ImportState.Failed(context.getString(R.string.profile_import_no_access))
 }
 
-private fun openFile(context: Context, uri: Uri): InputStream = try {
-    context.contentResolver.openInputStream(uri) ?: throw IOException("the file could not be opened")
-} catch (e: SecurityException) {
-    throw e
-} catch (e: RuntimeException) {
-    // Another app's provider answers across Binder, which rethrows whatever RuntimeException it threw here
-    throw IOException(e.message ?: e.toString(), e)
-}
+private fun openFile(context: Context, uri: Uri): InputStream = fromOtherApp { context.contentResolver.openInputStream(uri) } ?: throw IOException("the file could not be opened")
 
 // The refusal alone goes to the log: its detail is a path in the player's file
 private fun refused(refused: ProfileArchive.Unpacked.Refused): ImportState {

@@ -2170,6 +2170,9 @@ that attaches later is told too. The UI shows it as a marker line.
   - `onStop` stops the UI's link. Qt is in another process and does not notice
     anything except the socket closing. The game connection stays up (host test:
     "game connection survived the UI detaching").
+  - A profile request or a game's proxy request still waiting is answered then with
+    an error, as the engine answers on the connection that asked, which has gone: a
+    profile list or editor waiting on a save asks again once the app is back.
   - `onStart` restarts the **same** `EngineLink`s, the control link's and each
     `ProfileSession`'s. Because each sends its
     `instance` and `lastSeq`, the engine replays only the lines the UI missed

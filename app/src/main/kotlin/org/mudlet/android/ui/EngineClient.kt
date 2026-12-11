@@ -256,6 +256,8 @@ object EngineClient {
         profilesKnown = false
         passwordOffered.clear()
         link.stop()
+        // The engine answers on the connection that asked, which has gone, and tells the next one nothing of it
+        failProfileRequests(app.getString(R.string.profiles_error_ui_left))
         sessions.forEach(ProfileSession::stop)
         linkState = "detached (UI stopped)"
     }
@@ -540,6 +542,13 @@ object EngineClient {
         return true
     }
 
+    // Each request still waiting is answered with [error]; an answer may itself ask again, which fails at once
+    private fun failProfileRequests(error: String) {
+        val unanswered = profileAnswers.values.toList()
+        profileAnswers.clear()
+        unanswered.forEach { it(error) }
+    }
+
     // A session for each profile in [open], kept for one that stays open, and the front as the engine has it
     private fun onOpenProfiles(open: List<OpenProfile>) {
         openProfilesKnown = true
@@ -735,9 +744,7 @@ object EngineClient {
                 enginePid = 0
                 linkState = "engine connection lost ($reason); reconnecting"
                 // Their answers went with the connection
-                val unanswered = profileAnswers.values.toList()
-                profileAnswers.clear()
-                unanswered.forEach { it(app.getString(R.string.profiles_error_engine_lost)) }
+                failProfileRequests(app.getString(R.string.profiles_error_engine_lost))
             }
         }
 

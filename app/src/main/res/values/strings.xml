@@ -132,6 +132,9 @@
     <!-- Why a profile request got no answer: the engine (the part of the app that runs the game's connection) stopped
          first -->
     <string name="profiles_error_engine_lost">The engine stopped before it answered. Try again.</string>
+    <!-- Why a profile request got no answer: the player left the app before the engine (the part of the app that runs
+         the game's connection) answered -->
+    <string name="profiles_error_ui_left">The app went to the background before the engine answered. Try again.</string>
 
     <!-- The title of the profile editor for a game not saved yet -->
     <string name="profile_new_title">New game</string>

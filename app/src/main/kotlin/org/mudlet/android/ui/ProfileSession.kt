@@ -310,6 +310,8 @@ class ProfileSession internal constructor(
     internal fun stop() {
         link?.stop()
         linkState = "detached"
+        // As for a lost connection: the engine answers on the one that asked
+        dropAnswers()
     }
 
     /** Connects at once if the link is waiting to try again. */
@@ -924,11 +926,8 @@ class ProfileSession internal constructor(
         override fun onDetached(reason: String) {
             resetStatus()
             post {
-                completions.clear()
+                dropAnswers()
                 directions.onDetached()
-                val unanswered = proxyAnswers.values.toList()
-                proxyAnswers.clear()
-                unanswered.forEach { it(null, app.getString(R.string.profiles_error_not_attached)) }
                 linkState = "connection lost ($reason); reconnecting"
             }
         }
@@ -937,6 +936,13 @@ class ProfileSession internal constructor(
         override fun onConnectFailed(attempt: Int, error: IOException) {
             post { linkState = "not reachable (attempt $attempt: ${error.message})" }
         }
+    }
+
+    private fun dropAnswers() {
+        completions.clear()
+        val unanswered = proxyAnswers.values.toList()
+        proxyAnswers.clear()
+        unanswered.forEach { it(null, app.getString(R.string.profiles_error_not_attached)) }
     }
 
     private fun onCommandLine(text: String) {

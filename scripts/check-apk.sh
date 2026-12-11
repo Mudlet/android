@@ -1,9 +1,10 @@
 #!/bin/bash
-# Checks each debug APK in a directory: that it holds Qt and the engine library, and OpenSSL as Qt's TLS backend
-# loads it, that its libraries are 16 KB aligned (their offsets in the APK and their load segments), that they are
-# stored or compressed as the manifest's extractNativeLibs says, that its launcher icon is an adaptive icon with a
-# monochrome layer, that Play can offer it to TVs (a banner, the TV launcher's entry, no required feature), and that
-# it lists the licence of each library and Gradle module it bundles
+# Checks each debug APK in a directory: that it holds Qt and the engine library, which exports only what
+# native/enginehost/libengine.map names, and OpenSSL as Qt's TLS backend loads it, that its libraries are 16 KB
+# aligned (their offsets in the APK and their load segments), that they are stored or compressed as the manifest's
+# extractNativeLibs says, that its launcher icon is an adaptive icon with a monochrome layer, that Play can offer it
+# to TVs (a banner, the TV launcher's entry, no required feature), and that it lists the licence of each library and
+# Gradle module it bundles
 # (scripts/check-licences.py); then writes each APK's size, its size on the device, and OpenSSL's share, to
 # $GITHUB_STEP_SUMMARY (or stdout); with SIZE_BUDGET, checks each APK's size against that line of
 # scripts/apk-size-budget.txt (scripts/check-apk-size.sh). CI runs it through .github/actions/check-apk.
@@ -32,6 +33,21 @@ readelf="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 nm="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
 aapt2="$BUILD_TOOLS/aapt2"
 mb() { awk -v b="$1" 'BEGIN { printf "%.1f MB", b / 1000000 }'; }
+
+# What the engine exports (the map's names are globs, as the linker reads them), and the JNI natives the app's Kotlin
+# declares, in the class its file is named after, by JNI's names: Java_, the class with "_1" for "_" and "_" for "/",
+# "_", the method with "_1" for "_"
+exported_patterns=$(sed -n '/global:/,/local:/{s/^ *\([^ :]*\);$/\1/p}' "$root/native/enginehost/libengine.map")
+[ -n "$exported_patterns" ] || { echo "::error::no global symbols read from native/enginehost/libengine.map"; exit 1; }
+natives=$({ grep -rl --include='*.kt' 'external fun' "$root/engine-service/src/main/kotlin" "$root/app/src/main/kotlin" \
+    || [ $? = 1 ]; } | while read -r kt; do
+      class=${kt#*/src/main/kotlin/}
+      prefix="Java_$(sed 's/_/_1/g; s|/|_|g' <<< "${class%.kt}")_"
+      sed -n 's/^[^/]*external fun \([A-Za-z0-9_]*\).*/\1/p' "$kt" | while read -r method; do
+        echo "$prefix${method//_/_1}"
+      done
+    done)
+[ -n "$natives" ] || { echo "::error::no external fun read from the app's Kotlin"; exit 1; }
 
 cd "$apk_dir"
 apks=(*.apk)
@@ -70,6 +86,13 @@ for apk in "${apks[@]}"; do
   openssl_version=$(grep -m1 -oE '^OpenSSL 3\.[0-9]+\.[0-9]+' <<< "$(strings -a "$libs/libcrypto_3.so")" || true)
   [ -n "$openssl_version" ] || { echo "::error::$apk: libcrypto_3.so is not OpenSSL 3"; exit 1; }
   openssl_size=$(( $(stat -c %s "$libs/libcrypto_3.so") + $(stat -c %s "$libs/libssl_3.so") ))
+  # The engine exports only what native/enginehost/libengine.map names, and at least what is called from outside it:
+  # main, which Qt looks up, and each JNI native the app's Kotlin declares
+  exports=$("$nm" -D --defined-only --format=just-symbols "$libs/${ENGINE}_$ABI.so" | sed 's/@.*//')
+  unlisted=$(grep -vx -f <(sed 's/?/./g; s/\*/.*/g' <<< "$exported_patterns") <<< "$exports" || [ $? = 1 ])
+  [ -z "$unlisted" ] || { echo "::error::$apk: ${ENGINE}_$ABI.so exports $(wc -l <<< "$unlisted") symbols libengine.map does not name, such as $(head -3 <<< "$unlisted" | paste -sd ' ')"; exit 1; }
+  missing=$(grep -vxF -f <(printf '%s\n' "$exports") <<< "main"$'\n'"$natives" || [ $? = 1 ])
+  [ -z "$missing" ] || { echo "::error::$apk: ${ENGINE}_$ABI.so does not export $(paste -sd ' ' <<< "$missing")"; exit 1; }
   # a 16 KB page device needs both: each library at a 16 KB offset in the APK, and 16 KB aligned segments
   "$BUILD_TOOLS/zipalign" -c -P 16 4 "$apk" \
     || { echo "::error::$apk does not store its libraries at 16 KB offsets"; exit 1; }

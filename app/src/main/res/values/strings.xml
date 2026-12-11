@@ -382,9 +382,11 @@
          from a script's page -->
     <string name="game_title">Game</string>
 
-    <!-- The About screen, opened from the profile list's top bar: the app's version, its engine, where their source
-         code is, and the licences of everything the app contains. Also the top bar button's label for TalkBack. -->
-    <string name="about_title">About and licences</string>
+    <!-- The screen of help and about the app, opened from the profile list's top bar (a question mark) and from the
+         game screen's title bar menu: the app's version, its engine, the Help links (help_heading), where their source
+         code is, and the licences of everything the app contains. Also the top bar button's label for TalkBack and the
+         menu item's text. Named for help first, so a player who needs help finds it -->
+    <string name="about_title">Help and about</string>
     <!-- %1$s is the app's version name (such as 5.1.0-ptb-2026-11-14-…), %2$d its version code, a number -->
     <string name="about_version">Version %1$s (%2$d)</string>
     <!-- %1$s is Mudlet's version, such as 5.1.0-dev-1a2b3c4 -->
@@ -456,17 +458,17 @@
     <string name="help_manual">Manual</string>
     <!-- A link that opens the manual's page of every Lua function Mudlet has, in the browser -->
     <string name="help_lua_functions">Lua functions</string>
-    <!-- About > Help: shows the game screen's short tour again; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: shows the game screen's short tour again; desktop Mudlet's Help menu says the same -->
     <string name="help_tour">Take a UI tour</string>
-    <!-- About > Help: a link to Mudlet's video tutorials on its website; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: a link to Mudlet's video tutorials on its website; desktop Mudlet's Help menu says the same -->
     <string name="help_videos">Video tutorials</string>
-    <!-- About > Help: a link to Mudlet's Discord server; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: a link to Mudlet's Discord server; desktop Mudlet's Help menu says the same -->
     <string name="help_discord">Discord help channel</string>
-    <!-- About > Help: a link to Mudlet's IRC channel in the browser; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: a link to Mudlet's IRC channel in the browser; desktop Mudlet's Help menu says the same -->
     <string name="help_live_chat">Live help chat</string>
-    <!-- About > Help: a link to Mudlet's forum; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: a link to Mudlet's forum; desktop Mudlet's Help menu says the same -->
     <string name="help_forum">Online forum</string>
-    <!-- About > Help: opens the changelog, what each release of the app said is new; desktop Mudlet's Help menu says the same -->
+    <!-- Help and about > Help: opens the changelog, what each release of the app said is new; desktop Mudlet's Help menu says the same -->
     <string name="help_changelog">Show changelog</string>
     <!-- The title of the changelog screen, which lists what each release of the app said is new -->
     <string name="changelog_title">Changelog</string>
@@ -527,8 +529,8 @@
     <string name="tour_settings">Text size, colours, the map, accessibility options and much more can be changed in Settings, in this menu.</string>
     <!-- The title of the tour's last step -->
     <string name="tour_done_title">That\'s it - have fun!</string>
-    <!-- The text of the tour's last step. "About and licences", "Help" and "Take a UI tour" are about_title, help_heading and help_tour: keep them the same -->
-    <string name="tour_done">If you ever want to see this tour again, it is in About and licences, under Help: Take a UI tour.</string>
+    <!-- The text of the tour's last step. "Help and about" and "Take a UI tour" are about_title and help_tour: keep them the same -->
+    <string name="tour_done">If you ever want to see this tour again, open Help and about and tap Take a UI tour.</string>
     <!-- The button on a callout (a small balloon pointing at a part of the screen that is new to the player) that
          closes it for good; desktop Mudlet's callouts say the same -->
     <string name="callout_got_it">Got it</string>

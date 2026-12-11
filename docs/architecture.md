@@ -510,7 +510,8 @@ front. On the game screen the title (`GameTitle.kt`) shows the front game's name
 it, its connection as an icon whose shape says the state, and how many games are open; a tap opens the game sheet, with
 Reconnect and Disconnect, a row per open game (a tap brings it to the front, its close button sends `closeProfile`,
 asking first while it is connected) and "Open another game", which goes back to the list. The title bar's ⋮ menu has
-Reconnect, and Disconnect (Stop connecting while connecting), and after the player's own Disconnect a tonal Connect
+Reconnect, Disconnect (Stop connecting while connecting), the search, the packages, Settings, and Help and about, so
+help is in reach from inside a game (the start screen's "?" button opens it too); after the player's own Disconnect a tonal Connect
 button is in the title bar where it has room, the title then the name alone. After a drop a banner under it (`ConnectionBanner.kt`) offers Reconnect, Stop and
 Reconnect now while Mudlet's own "Reconnect automatically" retries (which read as one state, not each attempt), and Try
 again after an error, or after a connect that ended before it connected (`connecting` then `disconnected`, as when
@@ -2725,8 +2726,9 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       hex field follow, and the dialog stays put. "Reset to Mudlet's colours" puts Red back to `#800000`.
     - Disconnect, then send a command: "Not sent: ..." shows over the foot of the console, above the keyboard, and
       TalkBack reads it without moving focus.
-17. About and licences, with TalkBack on.
-    - The start screen's top bar has "About and licences, button". The About screen reads the app's version and the
+17. Help and about, with TalkBack on.
+    - The start screen's top bar has "Help and about, button", and the game screen's ⋮ menu a "Help and about" item. The
+      screen reads the app's version and the
       engine (with the libmudlet APK: "Engine: Mudlet" and its version, and the commit), then the headings ("Help",
       "Free software", "Licences" and a heading for each group) as headings: TalkBack's headings navigation jumps
       between them.

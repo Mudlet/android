@@ -36,8 +36,8 @@ happened, in your own words. "3.2: the keyboard closed after Send" is a perfect 
 number: write it down as you go. A screenshot (on most phones, the power and volume-down buttons together) helps
 whenever something looks wrong.
 
-When something goes wrong, the app can collect what the developers need to find out why: tap the "i" button at the
-top of "Profiles", then "Report a problem". The screen shows the whole report first: the app's recent log, its version
+When something goes wrong, the app can collect what the developers need to find out why: tap the "?" button at the
+top of "Profiles" (Help and about), then "Report a problem". The screen shows the whole report first: the app's recent log, its version
 and your phone's model, with saved passwords, logins, profile names and game addresses taken out. Tap Copy and paste
 it into your report under the step's number, or Share to send it another way. Nothing leaves your phone until you do.
 
@@ -56,7 +56,7 @@ easier than typing them.
    the browser. On a Chromebook with an Intel or AMD chip, take `mudlet-ptb-x86_64.apk` instead.
 2. Open it. On Android 13 and later it explains its notification and asks to allow notifications: allow them.
 3. It opens on "Profiles", with "More games" below: the games Mudlet knows.
-4. Tap the "i" button at the top (About and licences) and write down the **version** shown at the top. Go back.
+4. Tap the "?" button at the top (Help and about) and write down the **version** shown at the top. Go back.
 
 **Write down:** your phone's make and model, its Android version, the app's version, and whether you installed from
 Play or from GitHub.
@@ -206,7 +206,7 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
    Back (the button or the gesture) still leaves the game. Open the map with its button: Escape closes it.
 8. In the Settings and in a profile's editor, Escape goes back, as Back does.
 9. In a game, press Ctrl+F: the search bar opens. Escape closes it, and typing goes into the input line again.
-10. In About (the profile list's i button), press Tab again and again: it goes through every link and on through the
+10. In Help and about (the profile list's "?" button), press Tab again and again: it goes through every link and on through the
     licence list, and after the last licence to Back, then "Open the releases page" and "Report a problem".
 
 ## Part 11. Look and size
@@ -289,7 +289,7 @@ The app should take the mouse as desktop Mudlet does.
 8. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
 9. Drag a package's `.mpackage` or `.xml` file from the Files app onto the game's text: the text is outlined while the
    file is over it, and on the drop the package installs, as on desktop Mudlet, which the game's text says.
-10. Rest the pointer on a button that is only an icon, such as the profile list's About or the game's menu: after a
+10. Rest the pointer on a button that is only an icon, such as the profile list's Help and about ("?") or the game's menu: after a
     moment its name shows under it, and goes when you move off it or click. A finger on it shows none.
 
 ## Part 17. A window you resize

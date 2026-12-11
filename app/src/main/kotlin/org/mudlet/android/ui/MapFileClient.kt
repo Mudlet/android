@@ -53,7 +53,7 @@ internal class MapFileClient(private val app: Context, private val send: (JSONOb
         data class Ended(override val job: Job, val outcome: MapFileState, val why: String) : State
     }
 
-    /** Null until the player first asks for one. */
+    /** Null until the player first asks for one, and once a load the app was away for has been let go. */
     var state by mutableStateOf<State?>(null)
         private set
 
@@ -145,12 +145,27 @@ internal class MapFileClient(private val app: Context, private val send: (JSONOb
         return true
     }
 
-    /** A UI attached again; a restarted engine ran none of what this one asked, and will say nothing of it. */
+    /**
+     * A UI attached again. A restarted engine ran none of what this one asked. The same engine sent the end to the
+     * connection that asked, which has gone: a UI that attaches during it is not told (docs/protocol.md, `mapFile`), and
+     * the engine answers no hello until it ends.
+     */
     internal fun onAttached(sameInstance: Boolean) {
-        val job = state?.job?.takeIf { busy && !sameInstance && staged != null } ?: return
+        val job = state?.job?.takeIf { busy && staged != null } ?: return
         staged?.delete()
         staged = null
-        end(job, MapFileState.FAILED, app.resources.getString(R.string.map_file_engine_restarted))
+        when {
+            !sameInstance -> end(job, MapFileState.FAILED, app.resources.getString(R.string.map_file_engine_restarted))
+
+            // Mudlet's lines on how it went are in the main console, which the app cannot read them from
+            job == Job.LOAD -> {
+                state = null
+                Announcer.announce(app.resources.getString(R.string.map_file_load_away), assertive = false)
+            }
+
+            // Whether the save succeeded is not known, so none of it is copied out or shared
+            else -> end(job, MapFileState.FAILED, app.resources.getString(R.string.map_file_ui_away))
+        }
     }
 
     private fun saveToCache(job: Job, format: MapFileStaging.Format) {

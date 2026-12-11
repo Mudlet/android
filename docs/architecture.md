@@ -1194,6 +1194,10 @@ docs/protocol.md, "Map files"):
   Mudlet's or Android's words, interrupting TalkBack. The menu waits while one runs.
 - It lives in the profile's session, not the screen, so a rotation or Back does not lose it; a restarted engine ends it
   as failed, as it will say nothing of it.
+- A UI that attaches while one runs is not told how it ended, and the app's connection goes when the app goes to the
+  background. Coming back to the same engine, a save it left ends as failed, even one that succeeded, as the app cannot
+  tell which; a load's bar goes, and TalkBack says that the main console, which has Mudlet's lines on it, tells how it
+  went.
 
 ### The package manager
 The game screen's title bar menu, More options, has a Packages item that opens the front profile's packages

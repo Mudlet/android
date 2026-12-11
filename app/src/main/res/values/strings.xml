@@ -2322,6 +2322,11 @@
     <string name="map_file_too_large">the file is larger than %1$d MB</string>
     <!-- Why a map file was not loaded or saved: the game engine stopped and started again while it ran -->
     <string name="map_file_engine_restarted">the game engine restarted</string>
+    <!-- Why the map was not saved or shared: the player left the app before the game engine had finished saving it -->
+    <string name="map_file_ui_away">the app went to the background before it finished</string>
+    <!-- Read out by TalkBack when the player comes back to a map load they left running: the app cannot tell how it
+         ended, and the game's main console has Mudlet's lines saying so -->
+    <string name="map_file_load_away">The app was in the background while the map loaded. The main console says how it went.</string>
     <!-- The button that closes the message saying how loading or saving a map file ended, read by a screen reader -->
     <string name="map_file_dismiss">Dismiss the map file message</string>
 

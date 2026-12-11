@@ -118,8 +118,8 @@ class ConnectionControlsTest {
 
     @Test
     fun aRefusedCertificateBringsItsQuestionAndNotTheBannersGuesses() {
-        connectInVain()
-        session.certificateRefused(CERTIFICATE)
+        // As the engine tells it: the certificate, then the end of the attempt
+        connectInVain(certificate = CERTIFICATE)
         waitFor(hasText(string(R.string.certificate_refused_title)))
         compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "disconnected" && EngineClient.front.unreachable }
         compose.waitForIdle()
@@ -135,11 +135,12 @@ class ConnectionControlsTest {
 
     // The player's Disconnect first, so the failure that follows is no drop; then connecting and disconnected back to
     // back, as an unknown host or an offline device ends the attempt within a frame of its start
-    private fun connectInVain() {
+    private fun connectInVain(certificate: RefusedCertificate? = null) {
         endFromMenu(R.string.connection_disconnect_from)
         compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
         session.receive("connect")
         session.status("connection", "connecting")
+        certificate?.let(session::certificateRefused)
         session.status("connection", "disconnected")
     }
 

@@ -13,7 +13,7 @@ import re
 import sys
 
 DOCS = ["docs/store-listing.md", "docs/privacy-policy.md"]
-CITATION = re.compile(r"`([^`\s]*):\d+(?:[-,]\d+)*`(?!\]\(https://github\.com/Mudlet/Mudlet/blob/[0-9a-f]{40}/)")
+CITATION = re.compile(r"`([^`\s]*\.[A-Za-z]\w*|):\d+(?:[-,]\d+)*`(?!\]\(https://github\.com/Mudlet/Mudlet/blob/[0-9a-f]{40}/)")
 
 
 def citations(text):
@@ -27,7 +27,7 @@ def self_test():
                "[`Console.kt:96`](../app/Console.kt#L96)",
                "[`ctelnet.cpp:12`](https://github.com/Mudlet/Mudlet/blob/development/src/ctelnet.cpp#L12)"]
     allowed = [f"[`ctelnet.cpp:12`]({pinned})", f"[`:12`]({pinned})", "`Console.kt`", "`MudletEngine::start`",
-               "(`EngineSession.statePath`)", "`host:port`"]
+               "(`EngineSession.statePath`)", "`host:port`", "`127.0.0.1:23`"]
     wrong = [c for c in refused if not citations(c)] + [c for c in allowed if citations(c)]
     for case in wrong:
         print(f"self-test: {case} is {'not ' if case in refused else ''}taken for an unpinned line-number citation")

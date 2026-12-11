@@ -33,7 +33,7 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
 
 /**
  * The game screen's title bar menu in the debug build's pseudo-locales, as PseudoLocaleTest checks the screens: each
- * item's text is whole and within the menu.
+ * item's text, Help and about's included, is whole and within the menu.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -71,7 +71,7 @@ class GameMenuPseudoLocaleTest(private val locale: String) {
     @Test
     fun eachItemFits() {
         compose.openGameMenu()
-        val items = listOf(string(R.string.console_search), string(R.string.packages_open, game.name))
+        val items = listOf(string(R.string.console_search), string(R.string.packages_open, game.name), string(R.string.about_title))
         for (item in items) waitFor(hasText(item) and hasClickAction())
         // The open menu is a window, and a root, of its own
         val root = isRoot() and hasAnyDescendant(hasText(items.first()))

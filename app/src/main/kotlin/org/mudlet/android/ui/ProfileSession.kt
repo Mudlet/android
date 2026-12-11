@@ -90,12 +90,14 @@ class ProfileSession internal constructor(
 
     /**
      * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
-     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop.
+     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop. What the
+     * UI saw alone: [ConnectionState.of] leaves it out while Mudlet tries again itself or a refused certificate says why.
      */
     var unreachable by mutableStateOf(false)
         private set
 
-    // The player asked to disconnect, so the end of the connection that follows is no drop; main thread only
+    // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
+    // thread only
     private var disconnectAsked = false
 
     /** The profile's "Reconnect automatically", as the engine lists it: Mudlet dials again by itself after a drop. */
@@ -797,7 +799,9 @@ class ProfileSession internal constructor(
                     }
                     synchronized(pendingLock) {
                         pendingStatus[message.key] = message.value
+                        // A connection made in the same flush was no failed attempt, whatever ends it
                         if (message.key == "connection" && message.value.startsWith(CONNECTING)) pendingConnecting = true
+                        if (message.key == "connection" && message.value == CONNECTED) pendingConnecting = false
                         scheduleFlush()
                     }
                 }

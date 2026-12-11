@@ -90,10 +90,7 @@ class ConnectionControlsTest {
 
     @Test
     fun theMenuDisconnectsAndReconnects_andAfterTheGamesOwnDisconnectTheBarOffersConnectAndNoBanner() {
-        compose.pickFromGameMenu(string(R.string.connection_disconnect_from, game.name))
-        session.receive("disconnect")
-        session.status("connection", "disconnected")
-        waitFor(connect)
+        endFromMenu(R.string.connection_disconnect_from)
         compose.onNode(banner).assertDoesNotExist()
 
         compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
@@ -115,10 +112,7 @@ class ConnectionControlsTest {
         assertEquals(game.host, session.receive("connect").getString("host"))
         waitUntilGone(message)
         session.status("connection", "connecting")
-        compose.pickFromGameMenu(string(R.string.connection_stop_to, game.name))
-        session.receive("disconnect")
-        session.status("connection", "disconnected")
-        waitFor(connect)
+        endFromMenu(R.string.connection_stop_to)
         compose.onNode(banner).assertDoesNotExist()
     }
 
@@ -132,13 +126,17 @@ class ConnectionControlsTest {
         compose.onNode(hasText(string(R.string.connection_banner_unreachable, game.name))).assertDoesNotExist()
     }
 
-    // The game's own Disconnect first, so the failure is no drop; then back to back, as an unknown host or a device
-    // offline ends the attempt within a frame of its start
-    private fun connectInVain() {
-        compose.pickFromGameMenu(string(R.string.connection_disconnect_from, game.name))
+    private fun endFromMenu(@StringRes item: Int) {
+        compose.pickFromGameMenu(string(item, game.name))
         session.receive("disconnect")
         session.status("connection", "disconnected")
         waitFor(connect)
+    }
+
+    // The player's Disconnect first, so the failure that follows is no drop; then connecting and disconnected back to
+    // back, as an unknown host or an offline device ends the attempt within a frame of its start
+    private fun connectInVain() {
+        endFromMenu(R.string.connection_disconnect_from)
         compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
         session.receive("connect")
         session.status("connection", "connecting")

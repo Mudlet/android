@@ -2380,7 +2380,8 @@
     <string name="connection_reconnect_now">Reconnect now</string>
     <!-- What TalkBack reads for the Reconnect now button; %1$s is the game's (profile's) name -->
     <string name="connection_reconnect_now_to">Reconnect to %1$s now</string>
-    <!-- The connection banner's button after connecting failed: tries to connect again. Keep it short. -->
+    <!-- The connection banner's button after connecting failed, or ended before it connected: tries to connect again.
+         Keep it short. -->
     <string name="connection_try_again">Try again</string>
     <!-- What TalkBack reads for the Try again button; %1$s is the game's (profile's) name -->
     <string name="connection_try_again_to">Try connecting to %1$s again</string>

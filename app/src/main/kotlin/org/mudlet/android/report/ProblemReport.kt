@@ -1,5 +1,7 @@
 package org.mudlet.android.report
 
+import java.io.File
+import java.io.IOException
 import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -7,16 +9,64 @@ import java.nio.ByteOrder
 /**
  * Takes the player's secrets out of a report's text: each of [passwords] becomes [PASSWORD] and each of [logins]
  * [LOGIN], ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's backslashes,
- * a URL's percent-encoding).
+ * a URL's percent-encoding). Each of the profiles' [names] becomes [PROFILE] and each of their game [hosts] [HOST] in
+ * the same forms, but only where no letter touches it, so that a profile named "a" leaves the words holding an "a" be.
  */
-class Redactor(passwords: Collection<String>, logins: Collection<String>) {
-    // Longest first, so a secret that holds a shorter one goes whole
-    private val replacements: List<Pair<String, String>> =
-        (passwords.flatMap { forms(it).map { form -> form to PASSWORD } } + logins.flatMap { forms(it).map { form -> form to LOGIN } })
-            .distinctBy { it.first.lowercase() }
-            .sortedByDescending { it.first.length }
+class Redactor(passwords: Collection<String>, logins: Collection<String>, names: Collection<String>, hosts: Collection<String>) {
+    private class Form(val text: String, val label: String, standsAlone: Boolean) {
+        // A digit stops a name only on a side where the name has a digit, so "Realm2" loses "Realm" but "12" keeps a "1"
+        val regex = Regex(
+            if (!standsAlone) {
+                Regex.escape(text)
+            } else {
+                (if (text.first().isDigit()) "(?<![\\p{L}\\p{N}])" else "(?<!\\p{L})") + Regex.escape(text) +
+                    (if (text.last().isDigit()) "(?![\\p{L}\\p{N}])" else "(?!\\p{L})")
+            },
+            RegexOption.IGNORE_CASE,
+        )
+    }
 
-    fun redact(text: String): String = replacements.fold(text) { acc, (secret, label) -> acc.replace(secret, label, ignoreCase = true) }
+    private val forms: List<Form> =
+        listOf(Triple(passwords, PASSWORD, false), Triple(logins, LOGIN, false), Triple(names, PROFILE, true), Triple(hosts, HOST, true))
+            .flatMap { (secrets, label, standsAlone) -> secrets.flatMap(::forms).map { Triple(it, label, standsAlone) } }
+            .distinctBy { it.first.lowercase() }
+            .map { (text, label, standsAlone) -> Form(text, label, standsAlone) }
+
+    /**
+     * Every match of every form is found in [text] as it is, and matches that overlap go as one, under the longest's
+     * label: replacing one form after another would search the labels already put in (a profile named "game" turning
+     * "[game address]" into "[[profile] address]"), and one alternation would take login "ab" out of "abcdef" and leave
+     * the password "bcdef" around it.
+     */
+    fun redact(text: String): String {
+        val matches = forms.flatMap { form -> form.regex.findAll(text).map { Triple(it.range.first, it.range.last + 1, form.label) } }
+        if (matches.isEmpty()) return text
+        val out = StringBuilder()
+        var at = 0
+        var start = -1
+        var end = -1
+        var label = ""
+        var longest = 0
+        for ((s, e, l) in matches.sortedBy { it.first }) {
+            if (s >= end) {
+                if (start >= 0) {
+                    out.append(text, at, start).append(label)
+                    at = end
+                }
+                start = s
+                end = e
+                label = l
+                longest = e - s
+            } else {
+                end = maxOf(end, e)
+                if (e - s > longest) {
+                    label = l
+                    longest = e - s
+                }
+            }
+        }
+        return out.append(text, at, start).append(label).append(text, end, text.length).toString()
+    }
 
     private fun forms(secret: String): Set<String> {
         if (secret.isEmpty()) return emptySet()
@@ -28,6 +78,37 @@ class Redactor(passwords: Collection<String>, logins: Collection<String>) {
     companion object {
         const val PASSWORD = "[password]"
         const val LOGIN = "[login]"
+        const val PROFILE = "[profile]"
+        const val HOST = "[game address]"
+    }
+}
+
+/** The profiles' names, game hosts and logins, as the engine keeps them in its profiles' folders. */
+class StoredProfiles(val names: List<String>, val hosts: List<String>, val logins: List<String>) {
+    companion object {
+        /**
+         * Read from [profilesDir], the engine's `profiles` folder; null if it, or a profile's host or login, is
+         * unreadable
+         */
+        fun read(profilesDir: File): StoredProfiles? {
+            if (!profilesDir.exists()) return StoredProfiles(emptyList(), emptyList(), emptyList())
+            val folders = profilesDir.listFiles()?.filter { it.isDirectory } ?: return null
+            return StoredProfiles(
+                folders.map { it.name },
+                folders.map { item(it, "url") ?: return null },
+                folders.map { item(it, "login") ?: return null },
+            )
+        }
+
+        private fun item(folder: File, name: String): String? {
+            val file = File(folder, name)
+            if (!file.exists()) return ""
+            return try {
+                readQString(file.readBytes())
+            } catch (_: IOException) {
+                null
+            }
+        }
     }
 }
 
@@ -87,4 +168,4 @@ const val ISSUES_URL = "https://github.com/Mudlet/android/issues/new"
 const val MAX_REPORT_CHARS = 60_000
 
 private const val LOG_HEADING = "Log (newest last):"
-const val LOG_WITHHELD = "Log: left out, as a saved password or login could not be read to take it out of the log."
+const val LOG_WITHHELD = "Log: left out, as a saved password or a profile's name, game address or login could not be read to take it out of the log."

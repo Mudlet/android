@@ -20,34 +20,27 @@ data class CollectedReport(val header: List<String>, val text: String)
 /**
  * Collects a report on this device, off the main thread: the versions, the device, this app's recent process exits and
  * the recent log. An app reads only its own lines of logcat, which are both processes', the UI's and the engine's, as
- * they share the app's user id; no permission is needed. Every stored password and every profile's login, from
- * [knownProfiles] and from the engine's own files, is taken out first ([Redactor]).
+ * they share the app's user id; no permission is needed. Every stored password and every profile's name, game host and
+ * login, from [knownProfiles] and from the engine's own files, is taken out first ([Redactor]).
  */
 object ReportCollector {
     fun collect(context: Context, knownProfiles: List<Profile>?): CollectedReport {
         val passwords = PasswordStore(context).all()
-        val logins = logins(context, knownProfiles)
-        val redactor = Redactor(passwords.orEmpty(), logins.orEmpty())
+        val stored = StoredProfiles.read(File(context.filesDir, "mudlet/profiles"))
+        // The engine's list, when it has given one, holds a host or login changed since the files were read
+        val known = knownProfiles.orEmpty()
+        val redactor = Redactor(
+            passwords = passwords.orEmpty(),
+            logins = (stored?.logins.orEmpty() + known.map { it.login }).cleaned(),
+            names = (stored?.names.orEmpty() + known.map { it.name }).cleaned(),
+            hosts = (stored?.hosts.orEmpty() + known.map { it.host }).cleaned(),
+        )
         val header = header(context)
-        val log = if (passwords != null && logins != null) readLog() else null
+        val log = if (passwords != null && stored != null) readLog() else null
         return CollectedReport(header.map(redactor::redact), composeReport(header, log, redactor))
     }
 
-    /** Every profile's login, from the engine's files and [knownProfiles]; null if a profile's login file is unreadable */
-    private fun logins(context: Context, knownProfiles: List<Profile>?): List<String>? {
-        // The engine's list, when it has given one, holds a login changed since the files were read
-        val stored = File(context.filesDir, "mudlet/profiles").listFiles().orEmpty().mapNotNull { folder ->
-            val file = File(folder, "login")
-            if (!file.exists()) return@mapNotNull null
-            val login = try {
-                readQString(file.readBytes())
-            } catch (_: IOException) {
-                null
-            }
-            login ?: return null
-        }
-        return (stored + knownProfiles.orEmpty().map { it.login }).mapNotNull { it.trim().ifEmpty { null } }.distinct()
-    }
+    private fun List<String>.cleaned() = mapNotNull { it.trim().ifEmpty { null } }.distinct()
 
     private fun header(context: Context): List<String> {
         val processes = context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty()

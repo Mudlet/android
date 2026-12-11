@@ -90,6 +90,10 @@ class ProfileEditorPseudoLocaleTest(private val locale: String) {
             assertFits(heading, summary)
             assertStartsItsLine(heading)
         }
+        // The game's connection is not secure, so the password field says its password goes unencrypted
+        activate(hasText(string(R.string.profile_login_section)))
+        compose.onNode(hasText(string(R.string.profile_password_unencrypted))).performScrollTo().assertIsDisplayed()
+        assertFits(string(R.string.profile_password_unencrypted))
     }
 
     // Every node showing each text, as a field's label is a node of its own beside the field's

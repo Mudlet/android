@@ -175,6 +175,10 @@
     <string name="profile_password">Password</string>
     <!-- Shown under the empty password field when a password is already stored for this game (it is never shown) -->
     <string name="profile_password_stored">A password is stored. Type a new one to replace it.</string>
+    <!-- Shown under the password field while the game's "Secure connection (TLS)" switch, above it, is off: the
+         password, as all the game is sent, goes over the network as it is, where others on the way could read it. Name
+         the switch in the same words as profile_tls -->
+    <string name="profile_password_unencrypted">Sent to the game unencrypted, as Secure connection (TLS) is off.</string>
     <!-- The profile editor's button that deletes the stored password -->
     <string name="profile_password_forget">Forget password</string>
     <!-- Shown when saving a game worked but storing its password on the device did not -->

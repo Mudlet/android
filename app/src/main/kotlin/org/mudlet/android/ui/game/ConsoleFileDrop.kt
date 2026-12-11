@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
 import android.widget.Toast
@@ -21,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mudlet.android.R
+import org.mudlet.android.data.displayName
+import org.mudlet.android.data.fromOtherApp
 import org.mudlet.android.ui.EngineClient
 import java.io.File
 import java.io.IOException
@@ -113,7 +114,7 @@ internal object DroppedFiles {
             root.deleteRecursively()
             uris.mapIndexed { n, uri ->
                 val copy = File(File(root, n.toString()).apply { mkdirs() }, nameOf(context, uri))
-                val input = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+                val input = fromOtherApp { context.contentResolver.openInputStream(uri) } ?: throw IOException("no stream")
                 input.use { from -> copy.outputStream().use { from.copyTo(it) } }
                 copy
             }
@@ -130,10 +131,8 @@ internal object DroppedFiles {
     // for its media type
     private fun nameOf(context: Context, uri: Uri): String {
         val shown = try {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-        } catch (e: IllegalArgumentException) {
+            displayName(context.contentResolver, uri)
+        } catch (e: IOException) {
             null
         }
         shown?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." }?.let { return it }

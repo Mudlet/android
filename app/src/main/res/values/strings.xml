@@ -147,6 +147,10 @@
     <string name="profile_port_invalid">A port from 1 to 65535</string>
     <!-- The profile editor's switch: connect to the game over an encrypted connection (TLS is the protocol's name) -->
     <string name="profile_tls">Secure connection (TLS)</string>
+    <!-- Under the profile editor's "Secure connection (TLS)" switch while it is off, on lines of its own: what goes over
+         the connection then, and that turning it on needs the game's secure port, the port number typed in the Port
+         field above, not its usual one -->
+    <string name="profile_tls_off_hint">Without it, what you send and receive, your password included, can be read on the way. Turn it on with the game\'s secure port, not its usual one.</string>
     <!-- What a screen reader says of a folded heading of the profile editor (Log in automatically, Advanced, Manage
          profile), or of "Fine-tune" in the dialog that changes a colour, while what it holds shows -->
     <string name="profile_section_expanded">Expanded</string>

@@ -84,6 +84,8 @@ class ProfileEditorPseudoLocaleTest(private val locale: String) {
         compose.onNode(hasText(string(R.string.profile_host_help))).assertIsDisplayed()
         compose.onRoot().tryPerformAccessibilityChecks()
         assertFits(string(R.string.profile_host_help))
+        compose.onNode(hasText(string(R.string.profile_tls_off_hint))).performScrollTo().assertIsDisplayed()
+        assertFits(string(R.string.profile_tls_off_hint))
         for ((heading, summary) in headings.zip(summaries)) {
             compose.onNode(hasText(heading) and hasClickAction()).performScrollTo().assertIsDisplayed()
             compose.onRoot().tryPerformAccessibilityChecks()

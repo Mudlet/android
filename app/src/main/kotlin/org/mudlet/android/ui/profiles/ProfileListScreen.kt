@@ -80,7 +80,7 @@ import org.mudlet.android.update.PtbUpdates
  * Connect opens the profile with its stored password and goes to the game screen once the engine has begun to open it;
  * while games are open, it opens one beside them, and one already open just comes to the front, as a tap on an open
  * game does (docs/multi-profile.md, "The switcher"). A tap on one of Mudlet's games adds it as a profile of its name,
- * then connects the same way. Its top bar opens the settings and the About screen. [selected] is the profile whose
+ * then connects the same way. Its top bar opens the settings and Help and about. [selected] is the profile whose
  * editor is open beside the list, if one is. A PTB from GitHub tells of a newer one above the list ([PtbUpdateNotice]).
  * After a game's profile is deleted, a line above the list tells that the game stays offered, as desktop's dialog does,
  * since the list itself shows no sign of what was deleted ([DeletedProfile]). A swipe on one of Mudlet's games, or
@@ -188,7 +188,7 @@ fun ProfileListScreen(
         stringResource(R.string.profiles_title),
         actions = {
             HoverTip(stringResource(R.string.settings_title)) { IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), it) } }
-            HoverTip(stringResource(R.string.about_title)) { IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_info), it) } }
+            HoverTip(stringResource(R.string.about_title)) { IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_help), it) } }
         },
         floatingActionButton = {
             val add = stringResource(R.string.profiles_add)

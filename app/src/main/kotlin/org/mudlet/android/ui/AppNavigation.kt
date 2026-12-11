@@ -206,7 +206,8 @@ fun AppNavigation(
                             onReportProblem = { nav.navigate(Routes.REPORT) { launchSingleTop = true } },
                             onTakeTour = {
                                 GameTourShown.set(context, false)
-                                nav.navigate(Routes.GAME) { launchSingleTop = true }
+                                // With the game screen under it (opened from its menu), back to that one rather than a second
+                                if (!nav.popBackStack(Routes.GAME, inclusive = false)) nav.navigate(Routes.GAME) { launchSingleTop = true }
                             },
                             onShowChangelog = { nav.navigate(Routes.CHANGELOG) { launchSingleTop = true } },
                         )
@@ -253,6 +254,7 @@ fun AppNavigation(
                     onOpenScripts = { nav.navigate(Routes.SCRIPTS) { launchSingleTop = true } },
                     onMakeTrigger = { nav.navigate(Routes.triggerFromLine(it)) { launchSingleTop = true } },
                     onOpenPackages = { nav.navigate(Routes.PACKAGES) { launchSingleTop = true } },
+                    onOpenAbout = { nav.navigate(Routes.ABOUT) { launchSingleTop = true } },
                     tourHeld = tourHeld,
                 )
             }

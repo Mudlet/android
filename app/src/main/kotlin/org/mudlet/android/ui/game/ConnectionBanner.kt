@@ -28,9 +28,10 @@ const val CONNECTION_BANNER_TAG = "connectionBanner"
 /**
  * The banner under the game screen's title bar while a connection the player did not end is being dealt with: lost
  * while Mudlet dials [game] again on its own, with Stop ([onStop]) and Reconnect now; lost with nothing dialling again,
- * with Reconnect; or failed, with the reason and Try again. Reconnect, Reconnect now and Try again call [onReconnect]; a
- * null action has no button. Nothing shows in any other state, so not after the player's own Disconnect. Its message
- * is a polite live region, read as it changes while it shows.
+ * with Reconnect; failed, with the reason and Try again; or ended before it connected, with what may be wrong and Try
+ * again. Reconnect, Reconnect now and Try again call [onReconnect]; a null action has no button. Nothing shows in any
+ * other state, so not after the player's own Disconnect. Its message is a polite live region, read as it changes while
+ * it shows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -39,6 +40,7 @@ fun ConnectionBanner(state: ConnectionState, game: String, onReconnect: (() -> U
         ConnectionState.Reconnecting -> stringResource(R.string.connection_banner_reconnecting, game)
         ConnectionState.Lost -> stringResource(R.string.connection_banner_lost, game)
         is ConnectionState.Failed -> stringResource(R.string.connection_banner_failed, game, state.reason)
+        ConnectionState.Unreachable -> stringResource(R.string.connection_banner_unreachable, game)
         else -> return
     }
     val colors = MaterialTheme.colorScheme

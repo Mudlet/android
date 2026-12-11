@@ -513,8 +513,9 @@ asking first while it is connected) and "Open another game", which goes back to 
 Reconnect, and Disconnect (Stop connecting while connecting), and after the player's own Disconnect a tonal Connect
 button is in the title bar where it has room, the title then the name alone. After a drop a banner under it (`ConnectionBanner.kt`) offers Reconnect, Stop and
 Reconnect now while Mudlet's own "Reconnect automatically" retries (which read as one state, not each attempt), and Try
-again after an error. A drop is the connection ending without the player's Disconnect, which the UI tells from the
-status as it changes. The game screen's Reconnect then
+again after an error, or after a connect that ended before it connected (`connecting` then `disconnected`, as when
+the game is down), with what may be wrong for a player new to these games. A drop is the connection ending without the
+player's Disconnect, which the UI tells from the status as it changes. The game screen's Reconnect then
 sends `connect` with the front profile's address on its socket, and, while no profile is open, `openProfile` with the
 last one's stored password, as on an engine started again after the notification's Quit, where a bare `connect` would
 have libmudlet make a profile named `MUDLET_PROFILE` with that address, a copy of the player's. A profile's name cannot

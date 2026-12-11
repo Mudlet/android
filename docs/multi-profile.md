@@ -106,7 +106,8 @@ there gets `error`, as a control request sent on a profile socket does.
   for no more. Connect shows only while every button, Back and the title keep 48 dp, so not beside the Extensions
   button on a 320 dp wide screen; the menu's Reconnect is there then. While a connection the player did not end is dealt with, a banner under the
   title bar, a polite live region, says so and offers what it needs: Stop and Reconnect now while Mudlet dials again on
-  its own, Reconnect once it has stopped, Try again with the reason when a connect failed. It pushes the console, or
+  its own, Reconnect once it has stopped, Try again with the reason when a connect failed, and Try again with what may be
+  wrong (the game down, the device offline) when a connect ended before it connected. It pushes the console, or
   the map's room search, down, and does not show after the player's own Disconnect. The History button is on the input
   line beside its arrows; the row below the input line shows only with pinned commands or the Sound button.
 - **Tap** opens a bottom sheet with a row per open profile: name, state, an unread badge ("99+" past 99), a bell for

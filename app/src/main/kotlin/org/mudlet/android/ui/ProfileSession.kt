@@ -88,6 +88,13 @@ class ProfileSession internal constructor(
     var dropped by mutableStateOf(false)
         private set
 
+    /**
+     * A connection that was being made ended before it was, as when the game is down, its address wrong or the device
+     * offline, until it connects or the player connects or disconnects. Not after the player's own Stop.
+     */
+    var unreachable by mutableStateOf(false)
+        private set
+
     // The player asked to disconnect, so the end of the connection that follows is no drop; main thread only
     private var disconnectAsked = false
 
@@ -459,6 +466,7 @@ class ProfileSession internal constructor(
     private fun sendConnection(message: JSONObject, disconnecting: Boolean): Boolean {
         if (!send(message)) return false
         dropped = false
+        unreachable = false
         disconnectAsked = disconnecting
         return true
     }
@@ -467,10 +475,16 @@ class ProfileSession internal constructor(
     private fun connectionChanged(was: String?, now: String) {
         if (now == CONNECTED) {
             dropped = false
+            unreachable = false
             disconnectAsked = false
             return
         }
         settingAwaitsConnection = false
+        if (now.startsWith(CONNECTING)) {
+            unreachable = false
+        } else if (now == DISCONNECTED && was?.startsWith(CONNECTING) == true) {
+            unreachable = !disconnectAsked
+        }
         if (was == CONNECTED) {
             dropped = !disconnectAsked
             disconnectAsked = false
@@ -706,6 +720,7 @@ class ProfileSession internal constructor(
                     lastLuaResult = ""
                     // A new engine restores the connection itself (status restore); the old one's drop is not this one's
                     dropped = false
+                    unreachable = false
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null
@@ -1083,6 +1098,8 @@ class ProfileSession internal constructor(
         private const val NO_PROFILE_SUGGESTIONS = "Android"
         private const val LOADED = " loaded"
         private const val CONNECTED = "connected"
+        private const val CONNECTING = "connecting"
+        private const val DISCONNECTED = "disconnected"
 
         // Each followed by the profile's name
         private const val PREF_LAST_HOST = "lastHost:"

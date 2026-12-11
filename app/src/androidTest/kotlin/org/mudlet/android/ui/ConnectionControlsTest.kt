@@ -41,7 +41,8 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * The game screen's connection controls against a fake engine (docs/multi-profile.md, "The switcher"): the title bar
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
- * in front; and the row below the input line, which takes no room with nothing in it.
+ * in front; the banner a connect that never connected brings, with Try again; and the row below the input line, which
+ * takes no room with nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -98,6 +99,40 @@ class ConnectionControlsTest {
         assertEquals(game.host, session.receive("connect").getString("host"))
         session.status("connection", "connected")
         waitUntilGone(connect)
+    }
+
+    @Test
+    fun aConnectThatEndsBeforeItConnectsSaysWhatMayBeWrongAndOffersTryAgain_butNotAfterThePlayersStop() {
+        compose.pickFromGameMenu(string(R.string.connection_disconnect_from, game.name))
+        session.receive("disconnect")
+        session.status("connection", "disconnected")
+        waitFor(hasContentDescription(string(R.string.connection_connect_to, game.name)) and hasClickAction())
+
+        compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
+        session.receive("connect")
+        failToConnect()
+        val message = hasText(string(R.string.connection_banner_unreachable, game.name))
+        val tryAgain = hasContentDescription(string(R.string.connection_try_again_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        waitFor(message)
+        waitFor(tryAgain)
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+
+        activate(tryAgain)
+        assertEquals(game.host, session.receive("connect").getString("host"))
+        waitUntilGone(message)
+        session.status("connection", "connecting ${game.host}:${game.port}")
+        compose.pickFromGameMenu(string(R.string.connection_stop_to, game.name))
+        session.receive("disconnect")
+        session.status("connection", "disconnected")
+        waitFor(hasContentDescription(string(R.string.connection_connect_to, game.name)) and hasClickAction())
+        compose.onNode(banner).assertDoesNotExist()
+    }
+
+    // Two flushes, as a connection that a game refuses ends a round trip after it began
+    private fun failToConnect() {
+        session.status("connection", "connecting ${game.host}:${game.port}")
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"]?.startsWith("connecting") == true }
+        session.status("connection", "disconnected")
     }
 
     @Test

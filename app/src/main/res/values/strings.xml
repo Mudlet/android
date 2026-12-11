@@ -2345,6 +2345,9 @@
     <string name="connection_reconnecting_short">Reconnecting…</string>
     <!-- The connection's state after the connection dropped without the player's Disconnect, and nothing dials again -->
     <string name="connection_lost">Connection lost</string>
+    <!-- A game's connection state when Mudlet tried to connect to it and could not, as when the game is down or the
+         device offline -->
+    <string name="connection_unreachable">Could not connect</string>
     <!-- The connection's state when connecting failed; %1$s is the engine's reason, in English -->
     <string name="connection_error">Connection error: %1$s</string>
     <!-- connection_error without the reason, under the game's name in the game screen's title, which has little room;
@@ -2356,6 +2359,10 @@
     <!-- The banner under the game screen's title bar after the connection dropped without the player's Disconnect, and
          nothing dials again; %1$s is the game's (profile's) name -->
     <string name="connection_banner_lost">Connection to %1$s lost.</string>
+    <!-- The banner under the game screen's title bar when Mudlet tried to connect to the game and could not, written
+         for players new to these games; %1$s is the game's name. "Try again" is connection_try_again, the banner's
+         button: keep the two the same -->
+    <string name="connection_banner_unreachable">Could not connect to %1$s. The game may be down or busy, or this device may be offline. Try again in a few minutes, or go back and pick another game.</string>
     <!-- The banner under the game screen's title bar when connecting failed; %1$s is the game's (profile's) name, %2$s
          the engine's reason, in English -->
     <string name="connection_banner_failed">Could not connect to %1$s: %2$s</string>

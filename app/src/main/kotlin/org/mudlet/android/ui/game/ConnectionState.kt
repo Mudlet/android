@@ -22,7 +22,8 @@ import org.mudlet.android.ui.ProfileSession
 
 /**
  * The game connection as the player sees it (docs/multi-profile.md, "The switcher"): status `connection`
- * (docs/protocol.md, "Status keys"), and whether it ended without the player's Disconnect ([ProfileSession.dropped]).
+ * (docs/protocol.md, "Status keys"), whether it ended without the player's Disconnect ([ProfileSession.dropped]), and
+ * whether a connection being made ended before it was ([ProfileSession.unreachable]).
  */
 sealed interface ConnectionState {
     /** The UI is not attached to the engine, so it knows nothing of the game. */
@@ -38,6 +39,9 @@ sealed interface ConnectionState {
 
     /** It dropped, and nothing dials again until the player does. */
     data object Lost : ConnectionState
+
+    /** A connection being made ended before it was, as when the game is down, and nothing dials again by itself. */
+    data object Unreachable : ConnectionState
     data class Failed(val reason: String) : ConnectionState
 
     /** A value this app does not know yet, shown as the engine sent it. */
@@ -47,26 +51,39 @@ sealed interface ConnectionState {
         /**
          * [connection] is null when the engine has never connected, which reads as disconnected. While [dropped], Mudlet's
          * own retries (with [autoReconnect]) read as [Reconnecting], not as each attempt's connecting and disconnected.
+         * [unreachable] reads as [Unreachable] only without [autoReconnect], as Mudlet tries a failed connection again then.
          */
-        fun of(engineAttached: Boolean, connection: String?, dropped: Boolean = false, autoReconnect: Boolean = false): ConnectionState = when {
+        fun of(
+            engineAttached: Boolean,
+            connection: String?,
+            dropped: Boolean = false,
+            autoReconnect: Boolean = false,
+            unreachable: Boolean = false,
+        ): ConnectionState = when {
             !engineAttached -> NoEngine
             connection == "connected" -> Connected
             dropped && autoReconnect -> Reconnecting
-            connection == null || connection == "disconnected" -> if (dropped) Lost else Disconnected
+            connection == null || connection == "disconnected" -> ended(dropped, unreachable && !autoReconnect)
             connection == "connecting" -> Connecting(null)
             connection.startsWith("connecting ") -> Connecting(connection.removePrefix("connecting "))
             connection.startsWith("error: ") -> Failed(connection.removePrefix("error: "))
             else -> Other(connection)
         }
 
+        private fun ended(dropped: Boolean, unreachable: Boolean): ConnectionState = when {
+            dropped -> Lost
+            unreachable -> Unreachable
+            else -> Disconnected
+        }
+
         /** [session]'s connection, as the engine and the profile's own settings have it. */
-        fun of(session: ProfileSession): ConnectionState = of(EngineClient.enginePid > 0, session.status["connection"], session.dropped, session.autoReconnect)
+        fun of(session: ProfileSession): ConnectionState = of(EngineClient.enginePid > 0, session.status["connection"], session.dropped, session.autoReconnect, session.unreachable)
     }
 }
 
 /** The connection ended without the player asking: the game title says so in the error colour, and a banner shows. */
 val ConnectionState.trouble: Boolean
-    get() = this == ConnectionState.Lost || this == ConnectionState.Reconnecting || this is ConnectionState.Failed
+    get() = this == ConnectionState.Lost || this == ConnectionState.Reconnecting || this == ConnectionState.Unreachable || this is ConnectionState.Failed
 
 /** Connected, or on the way to it: closing the game would end a connection. */
 val ConnectionState.live: Boolean
@@ -74,7 +91,7 @@ val ConnectionState.live: Boolean
 
 /** Whether Disconnect has a connection, or Mudlet's retries, to stop. */
 val ConnectionState.canDisconnect: Boolean
-    get() = this != ConnectionState.NoEngine && this != ConnectionState.Disconnected && this != ConnectionState.Lost
+    get() = this != ConnectionState.NoEngine && this != ConnectionState.Disconnected && this != ConnectionState.Lost && this != ConnectionState.Unreachable
 
 /** The state in words, as the game sheet shows it and TalkBack reads it. */
 @Composable
@@ -95,6 +112,8 @@ fun ConnectionState.text(): String = when (this) {
 
     ConnectionState.Lost -> stringResource(R.string.connection_lost)
 
+    ConnectionState.Unreachable -> stringResource(R.string.connection_unreachable)
+
     is ConnectionState.Failed -> stringResource(R.string.connection_error, reason)
 
     is ConnectionState.Other -> value
@@ -103,7 +122,7 @@ fun ConnectionState.text(): String = when (this) {
 /**
  * The state as a small icon whose shape, not only its colour, differs per state: a filled dot while connected, an
  * open ring while disconnected, a three-quarter arc while connecting, an arc ending in an arrow while Mudlet
- * reconnects, a struck-through ring once lost, a ring with a bang when it failed, a short arc while the engine is
+ * reconnects, a struck-through ring once lost, a ring with a bang when it failed or could not connect, a short arc while the engine is
  * away. Decoration: the words go with it.
  */
 @Composable
@@ -138,7 +157,7 @@ fun ConnectionIcon(state: ConnectionState, modifier: Modifier = Modifier, size: 
                 drawLine(color, Offset(inset * 2, this.size.height - inset * 2), Offset(this.size.width - inset * 2, inset * 2), stroke.width, StrokeCap.Round)
             }
 
-            is ConnectionState.Failed -> {
+            is ConnectionState.Failed, ConnectionState.Unreachable -> {
                 drawCircle(color, radius = ring.minDimension / 2, style = stroke)
                 val x = this.size.width / 2
                 drawLine(color, Offset(x, this.size.height * 0.28f), Offset(x, this.size.height * 0.56f), stroke.width, StrokeCap.Round)

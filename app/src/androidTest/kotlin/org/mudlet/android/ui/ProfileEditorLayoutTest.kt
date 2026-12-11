@@ -12,6 +12,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -109,6 +111,23 @@ class ProfileEditorLayoutTest {
                 .assert(state(R.string.profile_section_collapsed))
         }
         compose.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    @Test
+    fun thePasswordFieldSaysItGoesUnencryptedWhileTheConnectionIsNotSecure() {
+        listed()
+        activate(hasContentDescription(string(R.string.profiles_add)))
+        val tls = hasText(string(R.string.profile_tls)) and hasClickAction()
+        val hint = hasText(string(R.string.profile_password_unencrypted))
+        compose.onNode(tls).assertIsOff()
+        absent(hint)
+        unfold(R.string.profile_login_section)
+        // Part of the field's node, so TalkBack reads it with the field
+        field(R.string.profile_password).performScrollTo().assertIsDisplayed().assert(hint)
+        compose.onRoot().tryPerformAccessibilityChecks()
+        activate(tls)
+        compose.onNode(tls).assertIsOn()
+        absent(hint)
     }
 
     @Test

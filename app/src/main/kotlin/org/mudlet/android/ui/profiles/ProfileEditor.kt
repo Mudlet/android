@@ -328,7 +328,16 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    supportingText = if (passwordStored) ({ Text(stringResource(R.string.profile_password_stored)) }) else null,
+                    supportingText = if (passwordStored || !tls) {
+                        {
+                            Column {
+                                if (passwordStored) Text(stringResource(R.string.profile_password_stored))
+                                if (!tls) Text(stringResource(R.string.profile_password_unencrypted))
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     readOnly = passwordKeys.readOnly,
                 )
                 if (passwordStored && name != null) {

@@ -5,13 +5,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.net.URLDecoder
 import java.nio.ByteBuffer
+import java.nio.file.Files
 
 class ProblemReportTest {
     private val password = "S3cret \"pw\"&more"
     private val login = "Heroine"
-    private val redactor = Redactor(listOf(password), listOf(login))
+    private val redactor = Redactor(listOf(password), listOf(login), emptyList(), emptyList())
 
     @Test
     fun takesOutPasswordsAndLoginsInEveryFormALogLineCarriesThem() {
@@ -30,8 +32,78 @@ class ProblemReportTest {
 
     @Test
     fun aSecretThatHoldsAnotherGoesWhole() {
-        assertEquals("x [password] y", Redactor(listOf("hero2024"), listOf("hero")).redact("x hero2024 y"))
-        assertEquals("[login] ok", Redactor(listOf(""), listOf("hero", "")).redact("hero ok"))
+        assertEquals("x [password] y", Redactor(listOf("hero2024"), listOf("hero"), emptyList(), emptyList()).redact("x hero2024 y"))
+        assertEquals("[login] ok", Redactor(listOf(""), listOf("hero", ""), emptyList(), emptyList()).redact("hero ok"))
+    }
+
+    @Test
+    fun takesOutTheProfilesNamesAndGameAddressesWhereTheyStandAsWords() {
+        val redactor = Redactor(emptyList(), emptyList(), listOf("Dark Realm", "a"), listOf("realm.example.org"))
+        val lines = listOf(
+            "MudletEngine: Dark Realm is given its login",
+            "loading /data/user/0/org.mudlet.mudlet/files/mudlet/profiles/Dark%20Realm/current/1.xml",
+            "Host::saveForClose() WARNING - \"dark realm\" is not saved",
+            "MudletEngine: downloading the map from www.realm.example.org",
+            "a map of a realm",
+            "Dark Realm_2 and realm.example.org:4000, 2a",
+        )
+        assertEquals(
+            listOf(
+                "MudletEngine: ${Redactor.PROFILE} is given its login",
+                "loading /data/user/0/org.mudlet.mudlet/files/mudlet/profiles/${Redactor.PROFILE}/current/1.xml",
+                "Host::saveForClose() WARNING - \"${Redactor.PROFILE}\" is not saved",
+                "MudletEngine: downloading the map from www.${Redactor.HOST}",
+                "${Redactor.PROFILE} map of ${Redactor.PROFILE} realm",
+                "${Redactor.PROFILE}_2 and ${Redactor.HOST}:4000, 2${Redactor.PROFILE}",
+            ),
+            lines.map(redactor::redact),
+        )
+        assertEquals("Darker Realms and data", redactor.redact("Darker Realms and data"))
+        assertEquals("realmXexample.org", redactor.redact("realmXexample.org"))
+    }
+
+    @Test
+    fun aLabelPutInIsNotTakenForANameAfterIt() {
+        val redactor = Redactor(emptyList(), listOf("file"), listOf("Game", "Address"), listOf("r.example"))
+        assertEquals(
+            "${Redactor.PROFILE} at ${Redactor.HOST} as ${Redactor.LOGIN}, ${Redactor.PROFILE}",
+            redactor.redact("Game at r.example as file, address"),
+        )
+    }
+
+    @Test
+    fun secretsThatOverlapGoAsOne() {
+        assertEquals("x ${Redactor.PASSWORD} y", Redactor(listOf("bcdef"), listOf("ab"), emptyList(), emptyList()).redact("x abcdef y"))
+    }
+
+    @Test
+    fun aNameOfDigitsIsNotTakenOutOfALongerNumber() {
+        val redactor = Redactor(emptyList(), emptyList(), listOf("1"), listOf("10.0.2.2"))
+        assertEquals(
+            "12-11 10:00:01.123 ${Redactor.PROFILE} at ${Redactor.HOST}:23, not 110.0.2.25",
+            redactor.redact("12-11 10:00:01.123 1 at 10.0.2.2:23, not 110.0.2.25"),
+        )
+    }
+
+    @Test
+    fun readsTheProfilesNamesHostsAndLoginsFromTheEnginesFolders() {
+        val profiles = Files.createTempDirectory("profiles").toFile()
+        try {
+            assertEquals(emptyList<String>(), StoredProfiles.read(File(profiles, "none"))!!.names)
+            File(profiles, "Dark Realm").mkdir()
+            File(profiles, "Dark Realm/url").writeBytes(item("realm.example.org"))
+            File(profiles, "Dark Realm/login").writeBytes(item("Heroine"))
+            File(profiles, "Bare").mkdir()
+            File(profiles, "profile-order.json").writeText("[]")
+            val read = StoredProfiles.read(profiles)!!
+            assertEquals(setOf("Dark Realm", "Bare"), read.names.toSet())
+            assertEquals(setOf("realm.example.org", ""), read.hosts.toSet())
+            assertEquals(setOf("Heroine", ""), read.logins.toSet())
+            File(profiles, "Bare/url").writeBytes(byteArrayOf(0, 0))
+            assertNull("an unreadable host withholds the log", StoredProfiles.read(profiles))
+        } finally {
+            profiles.deleteRecursively()
+        }
     }
 
     @Test
@@ -73,16 +145,18 @@ class ProblemReportTest {
 
     @Test
     fun readsAProfileItemAsTheEngineWritesIt() {
-        fun item(text: String?): ByteArray {
-            if (text == null) return byteArrayOf(-1, -1, -1, -1)
-            val utf16 = text.toByteArray(Charsets.UTF_16BE)
-            return ByteBuffer.allocate(4 + utf16.size).putInt(utf16.size).put(utf16).array()
-        }
         assertEquals("Héroïne", readQString(item("Héroïne")))
         assertEquals("", readQString(item("")))
         assertEquals("", readQString(item(null)))
         assertNull(readQString(byteArrayOf(0, 0, 0, 9, 0)))
         assertNull(readQString(byteArrayOf(0, 0)))
+    }
+
+    // A profile item as the engine's ProfileStore writes it
+    private fun item(text: String?): ByteArray {
+        if (text == null) return byteArrayOf(-1, -1, -1, -1)
+        val utf16 = text.toByteArray(Charsets.UTF_16BE)
+        return ByteBuffer.allocate(4 + utf16.size).putInt(utf16.size).put(utf16).array()
     }
 
     private companion object {

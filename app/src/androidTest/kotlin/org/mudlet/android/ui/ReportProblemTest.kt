@@ -42,9 +42,10 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
 
 /**
  * About > Report a problem against a fake engine, with this device's real logcat. A profile has a saved password and
- * a login, the player types a password while the game hides input, and a line that leaks the saved password and the
- * login is logged: the report holds that line, so the log was read, with neither secret in it, and nothing of the
- * hidden input. The screen shows the report before anything is sent, found and activated as TalkBack would.
+ * a login, the player types a password while the game hides input, and a line that leaks the saved password, the
+ * login, the profile's name and its game's host is logged: the report holds that line, so the log was read, with none
+ * of them in it, and nothing of the hidden input. The screen shows the report before anything is sent, found and
+ * activated as TalkBack would.
  */
 @RunWith(AndroidJUnit4::class)
 class ReportProblemTest {
@@ -76,9 +77,9 @@ class ReportProblemTest {
     }
 
     @Test
-    fun theReportShowsTheLogWithoutTheSavedLoginOrWhatTheGameHid() {
+    fun theReportShowsTheLogWithoutTheSavedLoginTheProfileOrWhatTheGameHid() {
         typeWhileTheGameHidesInput()
-        Log.w(TAG, "$MARKER leaked $SAVED_PASSWORD for $LOGIN")
+        Log.w(TAG, "$MARKER leaked $SAVED_PASSWORD for $LOGIN of ${GAME.name} at ${GAME.host}")
 
         activate(hasContentDescription(string(R.string.about_title)))
         activate(hasText(string(R.string.about_report)))
@@ -87,13 +88,20 @@ class ReportProblemTest {
         }
         compose.onRoot().tryPerformAccessibilityChecks()
         // The leaking line, as the player sees it before sending
-        val line = hasText("$MARKER leaked ${Redactor.PASSWORD} for ${Redactor.LOGIN}", substring = true)
+        val line = hasText("$MARKER leaked ${Redactor.PASSWORD} for ${Redactor.LOGIN} of ${Redactor.PROFILE} at ${Redactor.HOST}", substring = true)
         compose.onNode(hasScrollAction()).performScrollToNode(line)
         compose.onNode(line).assertIsDisplayed()
 
         val report = ReportCollector.collect(compose.activity, EngineClient.profiles).text
         assertTrue("the log was read:\n${report.takeLast(2_000)}", report.contains(MARKER))
-        for ((secret, what) in listOf(SAVED_PASSWORD to "the saved password", LOGIN to "the login", HIDDEN to "the hidden input")) {
+        val secrets = listOf(
+            SAVED_PASSWORD to "the saved password",
+            LOGIN to "the login",
+            GAME.name to "the profile's name",
+            GAME.host to "the game's host",
+            HIDDEN to "the hidden input",
+        )
+        for ((secret, what) in secrets) {
             assertFalse("$what is in the report", report.contains(secret, ignoreCase = true))
         }
         assertTrue(report, report.contains("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"))

@@ -105,9 +105,9 @@ import kotlin.reflect.KClass
  * sheet ([GameSheet]) with Reconnect, Disconnect, the open games and "Open another game", which goes back to the profile
  * list ([onBack]), where Connect opens one more beside those open. While the player's own Disconnect, or no connection
  * yet, leaves the game disconnected, the bar's first button connects it again, where the bar has room for it; its menu ([GameMenuButton]) has
- * Reconnect, Disconnect (Stop while connecting), the search of the text, the profile's packages ([onOpenPackages]) and
- * the settings. While a connection the player did not end is being dealt with, a banner under the title bar says so,
- * with what to do about it ([ConnectionBanner]). The row below the input line holds, once the game has played a sound
+ * Reconnect, Disconnect (Stop while connecting), the search of the text, the profile's packages ([onOpenPackages]),
+ * the settings and Help and about ([onOpenAbout]). While a connection the player did not end is being dealt with, a
+ * banner under the title bar says so, with what to do about it ([ConnectionBanner]). The row below the input line holds, once the game has played a sound
  * in this session or while anything is muted, desktop Mudlet's Sound button ([SoundButton]), then the quick bar's
  * pinned commands, and takes no room with neither. TalkBack reads the game's title first, then the title bar's
  * buttons, the banner, the console, the input line and that row, then the script windows and their switcher, then the
@@ -149,6 +149,7 @@ fun GameScreen(
     onOpenScripts: () -> Unit,
     onOpenPackages: () -> Unit,
     onMakeTrigger: (String) -> Unit,
+    onOpenAbout: () -> Unit,
     tourHeld: Boolean = false,
 ) {
     val front = EngineClient.front
@@ -199,7 +200,7 @@ fun GameScreen(
                     kept.SaveableStateProvider(front.name) {
                         ProfileGameScreen(
                             front, switched, place == MapPlace.IN_FRONT, beside, onMapButton, { mapOpen = it }, swipe, onBack, onOpenSettings, onOpenScripts,
-                            onOpenPackages, onMakeTrigger, escaping, { escaping = false },
+                            onOpenPackages, onMakeTrigger, onOpenAbout, escaping, { escaping = false },
                         )
                     }
                 }
@@ -231,6 +232,7 @@ private fun ProfileGameScreen(
     onOpenScripts: () -> Unit,
     onOpenPackages: () -> Unit,
     onMakeTrigger: (String) -> Unit,
+    onOpenAbout: () -> Unit,
     escape: Boolean,
     onEscaped: () -> Unit,
 ) {
@@ -465,6 +467,7 @@ private fun ProfileGameScreen(
                         onSearch = { searching = true },
                         onOpenPackages = onOpenPackages,
                         onOpenSettings = onOpenSettings,
+                        onOpenAbout = onOpenAbout,
                         modifier = Modifier.tourTarget(TourTarget.SETTINGS),
                     )
                 }

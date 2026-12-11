@@ -36,8 +36,8 @@ happened, in your own words. "3.2: the keyboard closed after Send" is a perfect 
 number: write it down as you go. A screenshot (on most phones, the power and volume-down buttons together) helps
 whenever something looks wrong.
 
-When something goes wrong, the app can collect what the developers need to find out why: tap the "i" button at the
-top of "Profiles", then "Report a problem". The screen shows the whole report first: the app's recent log, its version
+When something goes wrong, the app can collect what the developers need to find out why: tap the "?" button at the
+top of "Profiles" (Help and about), then "Report a problem". The screen shows the whole report first: the app's recent log, its version
 and your phone's model, with saved passwords and logins taken out. Tap Copy and paste it into your report under the
 step's number, or Share to send it another way. Nothing leaves your phone until you do.
 
@@ -56,7 +56,7 @@ easier than typing them.
    the browser. On a Chromebook with an Intel or AMD chip, take `mudlet-ptb-x86_64.apk` instead.
 2. Open it. On Android 13 and later it explains its notification and asks to allow notifications: allow them.
 3. It opens on "Profiles", with "More games" below: the games Mudlet knows.
-4. Tap the "i" button at the top (About and licences) and write down the **version** shown at the top. Go back.
+4. Tap the "?" button at the top (Help and about) and write down the **version** shown at the top. Go back.
 
 **Write down:** your phone's make and model, its Android version, the app's version, and whether you installed from
 Play or from GitHub.

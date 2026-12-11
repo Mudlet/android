@@ -22,7 +22,8 @@ import org.mudlet.android.ui.HoverTip
 /**
  * The game screen's title bar menu, last on the bar: Reconnect to [reconnectGame] ([onReconnect]), Disconnect from
  * [game] ([onDisconnect]), or Stop connecting to it while [connecting]; then the search of the game's text
- * ([onSearch]), the packages of [profile] ([onOpenPackages]) and the settings ([onOpenSettings]). A null action is left
+ * ([onSearch]), the packages of [profile] ([onOpenPackages]), the settings ([onOpenSettings]) and Help and about
+ * ([onOpenAbout]), so help is in reach from inside a game. A null action is left
  * out; [modifier] is the menu button's. As buttons of their own they leave the title no room on a 320 dp wide screen.
  */
 @Composable
@@ -36,6 +37,7 @@ internal fun GameMenuButton(
     onSearch: () -> Unit,
     onOpenPackages: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -62,6 +64,7 @@ internal fun GameMenuButton(
             Item(stringResource(R.string.console_search), R.drawable.ic_search, onSearch)
             Item(stringResource(R.string.packages_open, profile), R.drawable.ic_inventory_2, onOpenPackages)
             Item(stringResource(R.string.settings_title), R.drawable.ic_settings, onOpenSettings)
+            Item(stringResource(R.string.about_title), R.drawable.ic_help, onOpenAbout)
         }
     }
 }

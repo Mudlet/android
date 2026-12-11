@@ -38,7 +38,7 @@ import org.mudlet.android.ui.game.GameTourShown
  * The game screen's tour against a fake engine, as a TalkBack user goes through it: it shows the first time the game
  * screen does and not the next, with desktop Mudlet's steps in its order, each said once and its card away from the
  * control it lights; while it shows TalkBack reads the card alone; Skip and Finish close it, and About's "Take a UI
- * tour" shows it again. It waits while the explanation of an engine Android stopped is up.
+ * tour" shows it again, on the game screen it was opened from when the game screen's menu opened Help and about. It waits while the explanation of an engine Android stopped is up.
  */
 @RunWith(AndroidJUnit4::class)
 class GameTourTest {
@@ -119,6 +119,23 @@ class GameTourTest {
         waitFor(hasTestTag(GAME_TITLE_TAG))
         assertTrue(none(hasText(string(R.string.tour_finish))))
         assertFalse(GameTourShown.due(compose.activity))
+    }
+
+    @Test
+    fun theGameMenuOpensHelpAndAbout_whoseTourShowsOnThatGameScreenRatherThanASecondOne() {
+        assertFalse(GameTourShown.due(compose.activity))
+        showGame()
+        waitFor(hasTestTag(GAME_TITLE_TAG))
+        compose.pickFromGameMenu(string(R.string.about_title))
+        val tour = hasText(string(R.string.help_tour)) and hasClickAction()
+        compose.onNode(hasScrollAction()).performScrollToNode(tour)
+        activate(tour)
+        atStep(0)
+        activate(hasText(string(R.string.tour_skip)))
+        waitFor(hasTestTag(GAME_TITLE_TAG))
+        activate(hasContentDescription(string(R.string.navigate_back)))
+        waitFor(hasText(string(R.string.profiles_title)))
+        assertTrue("Back from the game screen went to Help and about", none(hasText(string(R.string.help_heading))))
     }
 
     @Test

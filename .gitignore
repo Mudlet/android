@@ -3,9 +3,10 @@
 .kotlin/
 build/
 local.properties
-# scripts/build-apk.sh: native builds, OpenSSL, and the Qt libraries androiddeployqt stages for :engine-service
+# scripts/build-apk.sh: native builds, OpenSSL, FFmpeg, and the Qt libraries androiddeployqt stages for :engine-service
 /native/build*
 /native/openssl-*
+/native/ffmpeg-*
 /engine-service/qtdeploy/
 # Python tests
 __pycache__/

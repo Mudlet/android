@@ -1,9 +1,9 @@
 #!/bin/bash
-# Checks each debug APK in a directory: that it holds Qt and the engine library, and OpenSSL as Qt's TLS backend
-# loads it, that its libraries are 16 KB aligned (their offsets in the APK and their load segments), that they are
-# stored or compressed as the manifest's extractNativeLibs says, that its launcher icon is an adaptive icon with a
-# monochrome layer, that Play can offer it to TVs (a banner, the TV launcher's entry, no required feature), and that
-# it lists the licence of each library and Gradle module it bundles
+# Checks each debug APK in a directory: that it holds Qt and the engine library, OpenSSL as Qt's TLS backend
+# loads it, and scripts/build-ffmpeg.sh's FFmpeg, that its libraries are 16 KB aligned (their offsets in the APK and
+# their load segments), that they are stored or compressed as the manifest's extractNativeLibs says, that its
+# launcher icon is an adaptive icon with a monochrome layer, that Play can offer it to TVs (a banner, the TV
+# launcher's entry, no required feature), and that it lists the licence of each library and Gradle module it bundles
 # (scripts/check-licences.py); then writes each APK's size, its size on the device, and OpenSSL's share, to
 # $GITHUB_STEP_SUMMARY (or stdout); with SIZE_BUDGET, checks each APK's size against that line of
 # scripts/apk-size-budget.txt (scripts/check-apk-size.sh). CI runs it through .github/actions/check-apk.
@@ -70,6 +70,12 @@ for apk in "${apks[@]}"; do
   openssl_version=$(grep -m1 -oE '^OpenSSL 3\.[0-9]+\.[0-9]+' <<< "$(strings -a "$libs/libcrypto_3.so")" || true)
   [ -n "$openssl_version" ] || { echo "::error::$apk: libcrypto_3.so is not OpenSSL 3"; exit 1; }
   openssl_size=$(( $(stat -c %s "$libs/libcrypto_3.so") + $(stat -c %s "$libs/libssl_3.so") ))
+  # Qt Multimedia plays through FFmpeg, and the FFmpeg is scripts/build-ffmpeg.sh's, not Qt's, which reaches OpenSSL
+  # through stubs of Qt's
+  [ -f "$libs/libplugins_multimedia_ffmpegmediaplugin_$ABI.so" ] \
+    || { echo "::error::$apk has no Qt Multimedia FFmpeg plugin"; exit 1; }
+  grep -qxF libssl_3.so <<< "$("$readelf" -dW "$libs/libavformat.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')" \
+    || { echo "::error::$apk: libavformat.so does not load libssl_3.so: is it Qt's FFmpeg, not scripts/build-ffmpeg.sh's?"; exit 1; }
   # a 16 KB page device needs both: each library at a 16 KB offset in the APK, and 16 KB aligned segments
   "$BUILD_TOOLS/zipalign" -c -P 16 4 "$apk" \
     || { echo "::error::$apk does not store its libraries at 16 KB offsets"; exit 1; }

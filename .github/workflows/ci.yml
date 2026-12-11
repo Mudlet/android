@@ -121,6 +121,7 @@ jobs:
               - scripts/check-licences.py
               - scripts/qt-attributions.py
               - scripts/build-openssl.sh
+              - scripts/build-ffmpeg.sh
             mudlet-scripts: &mudlet-scripts
               - scripts/build-mudlet-deps.sh
               - scripts/build-libmudlet.sh

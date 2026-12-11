@@ -6,13 +6,13 @@ lower-below-percent 10
 
 # name                               total        libraries    dex
 # the debug APKs, built from Mudlet's development (libmudlet.yml)
-debug-arm64-v8a                      111066584    76452160     34335120
-debug-x86_64                         116574089    80035832     34335120
+debug-arm64-v8a                      99652098     62190856     34335120
+debug-x86_64                         100845544    63378175     34335120
 # the PTB's release APKs and its AAB, minified (ptb.yml)
-ptb-arm64-v8a                        82627241     76717360     4346408
-ptb-x86_64                           85952640     80035832     4346408
-ptb-aab                              115203629    72574991     2130872
+ptb-arm64-v8a                        68489653     62190856     4346408
+ptb-x86_64                           69683211     63378175     4346408
+ptb-aab                              100284140    57655502     2130872
 # the stable release's, the same build as the PTB's under its own application id (release.yml)
-stable-arm64-v8a                     82627241     76717360     4346408
-stable-x86_64                        85952640     80035832     4346408
-stable-aab                           115203629    72574991     2130872
+stable-arm64-v8a                     68489653     62190856     4346408
+stable-x86_64                        69683211     63378175     4346408
+stable-aab                           100284140    57655502     2130872

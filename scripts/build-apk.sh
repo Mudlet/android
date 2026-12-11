@@ -1,14 +1,15 @@
 #!/bin/bash
 # Builds the debug APK: the engine .so (native/) with Qt's Android CMake, staged for :engine-service with
-# androiddeployqt --aux-mode together with OpenSSL for Qt's TLS backend and Mudlet's version and commit for the
-# About screen (res/values/engine_info.xml), then the app with Gradle. Bounded
-# parallelism: the machine is shared. With STAGE_ONLY=1 it stops after staging, for scripts/build-release.sh, which
-# merges the staged engines of several ABIs into one release.
+# androiddeployqt --aux-mode together with OpenSSL for Qt's TLS backend, FFmpeg for Qt Multimedia in place of Qt's own
+# build of it, and Mudlet's version and commit for the About screen (res/values/engine_info.xml), then the app with
+# Gradle. Bounded parallelism: the machine is shared. With STAGE_ONLY=1 it stops after staging, for
+# scripts/build-release.sh, which merges the staged engines of several ABIs into one release.
 #
 # Usage: LIBMUDLET_BUILD_DIR=<a Mudlet build tree from scripts/build-libmudlet.sh> scripts/build-apk.sh [Gradle
 # arguments, e.g. -PextractNativeLibs=true]
 # Optional: QT_ROOT (~/Programs/Qt/6.12.0), ANDROID_ABI (arm64-v8a), ANDROID_SDK_ROOT (~/Android/Sdk), JAVA_HOME,
 # OPENSSL_PREFIX (a prefix from scripts/build-openssl.sh, default native/openssl-<abi>, built there if missing),
+# FFMPEG_PREFIX (a prefix from scripts/build-ffmpeg.sh, default native/ffmpeg-<abi>, built there if missing),
 # DEPLOY_DIR (where the engine is staged, emptied first; engine-service/qtdeploy), STAGE_ONLY=1 (stage, then stop).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,9 +24,17 @@ libmudlet="$(realpath "$LIBMUDLET_BUILD_DIR")"
 build="$root/native/build-android-$abi-mudlet"
 deploy=$(realpath -m "${DEPLOY_DIR:-$root/engine-service/qtdeploy}")
 openssl=${OPENSSL_PREFIX:-$root/native/openssl-$abi}
+ffmpeg=${FFMPEG_PREFIX:-$root/native/ffmpeg-$abi}
+ffmpeg_libs=(libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so) # sorted, as find's are below
 
-if [ ! -f "$openssl/lib/libssl_3.so" ] || [ ! -f "$openssl/lib/libcrypto_3.so" ]; then
+if [ ! -f "$openssl/lib/libssl_3.so" ] || [ ! -f "$openssl/lib/libcrypto_3.so" ] \
+        || [ ! -f "$openssl/include/openssl/ssl.h" ]; then
     ANDROID_ABI=$abi JOBS=${JOBS:-2} "$root/scripts/build-openssl.sh" "$openssl"
+fi
+# versions.txt, which build-ffmpeg.sh writes last, names the ABI a finished build is for and the script that built it
+if ! grep -qx "abi $abi, .*" "$ffmpeg/versions.txt" 2>/dev/null \
+        || ! grep -qx "script $(sha256sum "$root/scripts/build-ffmpeg.sh" | cut -d' ' -f1)" "$ffmpeg/versions.txt"; then
+    ANDROID_ABI=$abi JOBS=${JOBS:-2} QT_ROOT=$qt OPENSSL_PREFIX=$openssl "$root/scripts/build-ffmpeg.sh" "$ffmpeg"
 fi
 # Each run, so that an existing build tree takes OPENSSL_PREFIX too
 "$qt/android_${abi//-/_}/bin/qt-cmake" -S "$root/native" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -40,6 +49,53 @@ cp "$build/enginehost/libengine_$abi.so" "$deploy/libs/$abi/"
     --output "$deploy" --aux-mode --android-platform android-36 2>&1 | { grep -v -i locale || true; }
 # aux mode also writes a Gradle project and manifest template we do not use
 rm -f "$deploy/build.gradle" "$deploy/settings.gradle" "$deploy/AndroidManifest.xml"
+# androiddeployqt stages Qt's FFmpeg, which the plugin loads by file name: ours takes the place of each library of it
+staged=$(find "$deploy/libs/$abi" -maxdepth 1 \( -name 'libav*.so' -o -name 'libsw*.so' -o -name 'libpostproc*.so' \) \
+    -printf '%f\n' | sort | paste -sd ' ')
+[ "$staged" = "${ffmpeg_libs[*]}" ] \
+    || { echo "androiddeployqt staged the FFmpeg libraries '$staged', not build-ffmpeg.sh's ${ffmpeg_libs[*]}" >&2; exit 1; }
+for lib in "${ffmpeg_libs[@]}"; do cp "$ffmpeg/lib/$lib" "$deploy/libs/$abi/$lib"; done
+# The stubs through which Qt's FFmpeg reaches OpenSSL, which ours links itself, and Qt Multimedia's Android backend,
+# which Qt uses only when QT_MEDIA_BACKEND asks for it: FFmpeg's is the default
+dropped=("libQt6FFmpegStub-ssl_$abi.so" "libQt6FFmpegStub-crypto_$abi.so"
+         "libplugins_multimedia_androidmediaplugin_$abi.so")
+for lib in "${dropped[@]}"; do
+    [ -f "$deploy/libs/$abi/$lib" ] || { echo "androiddeployqt staged no $lib: has Qt renamed it?" >&2; exit 1; }
+    rm "$deploy/libs/$abi/$lib"
+done
+readelf="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+for so in "$deploy/libs/$abi"/*.so; do
+    for lib in $("$readelf" -dW "$so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p'); do
+        if [[ " ${dropped[*]} " == *" $lib "* ]]; then
+            echo "$(basename "$so") needs $lib, which this script leaves out" >&2
+            exit 1
+        fi
+    done
+done
+# Qt's loader loads every library libs.xml names before the engine, and fails the start on one that is not there
+python3 - "$deploy/res/values/libs.xml" "$deploy/libs/$abi" "${dropped[@]}" <<'PY'
+import os, re, sys
+path, libs, dropped = sys.argv[1], sys.argv[2], set(sys.argv[3:])
+with open(path, encoding="utf-8") as f:
+    xml = f.read()
+def array(m):
+    files = m.group(1) == "load_local_libs"  # file names, ":" between them; the others name lib<name>.so
+    file = (lambda n: n) if files else (lambda n: f"lib{n}.so")
+    def item(i):
+        abi, names = i.group(2).split(";", 1)
+        kept = [n for n in (names.split(":") if files else [names]) if file(n) not in dropped]
+        for n in kept:
+            if not os.path.exists(os.path.join(libs, file(n))):
+                sys.exit(f"{path} names {n}, which androiddeployqt did not stage in {libs}")
+        return f"{i.group(1)}<item>{abi};{':'.join(kept)}</item>" if kept else ""
+    return re.sub(r"(\n[ \t]*)<item>([^<]*)</item>", item, m.group(0))
+xml, arrays = re.subn(r'<array name="(\w+)">.*?</array>', array, xml, flags=re.S)
+left = [d for d in dropped if d in xml or f";{d[3:-3]}<" in xml]
+if not arrays or left:
+    sys.exit(f"{path}: no arrays read from it, or it still names {left}: has androiddeployqt changed how it writes it?")
+with open(path, "w", encoding="utf-8") as f:
+    f.write(xml)
+PY
 
 # For the app's About screen (docs/licences.md): Mudlet's version as its CMake set it (APP_VERSION and the cached
 # APP_BUILD) and the commit of the checkout it was built from

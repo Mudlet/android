@@ -1,0 +1,51 @@
+name: FFmpeg for Android
+description: >
+  FFmpeg's libraries for Qt Multimedia, audio only, from scripts/build-ffmpeg.sh, cached between runs under that
+  script's and scripts/build-openssl.sh's hashes. Run after android-openssl. Sets FFMPEG_PREFIX, which
+  scripts/build-apk.sh packages in place of Qt's own build of FFmpeg.
+inputs:
+  abi:
+    description: Android ABI
+    default: arm64-v8a
+  qt-version:
+    description: The Qt version installed, as android-toolchain outputs it, for the cache key; the script reads Qt from QT_ROOT
+    required: true
+  ndk-version:
+    description: The NDK version installed, as android-toolchain outputs it
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Paths
+      id: paths
+      shell: bash
+      run: |
+        prefix="$GITHUB_WORKSPACE/deps/ffmpeg-${{ inputs.abi }}"
+        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "FFMPEG_PREFIX=$prefix" >> "$GITHUB_ENV"
+
+    # restore and save are separate steps so a job that fails later still keeps what it built
+    - name: Restore FFmpeg
+      id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.paths.outputs.prefix }}
+        key: ffmpeg-${{ inputs.abi }}-qt${{ inputs.qt-version }}-ndk${{ inputs.ndk-version }}-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/build-openssl.sh') }}
+
+    - name: Build FFmpeg
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ANDROID_ABI: ${{ inputs.abi }}
+      run: scripts/build-ffmpeg.sh "${{ steps.paths.outputs.prefix }}"
+
+    - name: Save FFmpeg
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.paths.outputs.prefix }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+
+    - name: FFmpeg version
+      shell: bash
+      run: cat "${{ steps.paths.outputs.prefix }}/versions.txt"

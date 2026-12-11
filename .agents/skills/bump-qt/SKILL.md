@@ -35,7 +35,9 @@ Expect at least: `.github/actions/android-toolchain/action.yml` (`qt-version`, `
 `build-tools`, `aqtinstall-version`), `scripts/build-apk.sh` (default `QT_ROOT`, `ANDROID_NDK_ROOT`,
 `--android-platform`), `gradle.properties` (`qtRoot`), `gradle/libs.versions.toml`, `scripts/check-apk.sh`,
 `native/enginehost/CMakeLists.txt`, the `ANDROID_API` default of `build-libmudlet.sh`, `build-mudlet-deps.sh` and
-`build-openssl.sh` for a minSdk change, `libmudlet.yml`'s host Qt step (aqtinstall), README.md, and the docs that name
+`build-openssl.sh` for a minSdk change, `scripts/build-ffmpeg.sh` (`ffmpeg_version` and its sha256: the release the
+new Qt's FFmpeg plugin is built against, which Qt for Android's `sbom/qtmultimedia-*.spdx.json` names, and the script
+fails on any other), `libmudlet.yml`'s host Qt step (aqtinstall), README.md, and the docs that name
 the version (`docs/architecture.md`, `docs/licences.md`, and for a new minor release the pin policy in
 `docs/foundation-checklist.md`). `docs/decisions/` is history: leave it.
 

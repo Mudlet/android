@@ -722,6 +722,15 @@ them would leave the player stuck in the input line. Its Up from the input line 
 caret mode instead, a line at a time, where its centre opens the line's actions that TalkBack and a long press offer
 elsewhere. Nothing a script or a game can see changes.
 
+## Sound files with a video track
+
+A sound or music file with a video track in it, such as an MP4 or WebM video given to `playSoundFile` or
+`playMusicFile`, does not play: Qt's FFmpeg backend fails a file whose video track it has no decoder for, and the
+APK's FFmpeg has none (`docs/architecture.md`, "Sound: FFmpeg"). Desktop Mudlet plays its sound. An audio file's
+cover art is no video track, and the file plays. The engine shows no video at all (`playVideoFile` finds no video
+widget), and Qt's FFmpeg, with its video decoders, is 17.3 MB of the APK, six times the audio-only build's 2.8 MB, for
+the sound of a video.
+
 ## The Sound button
 
 The game screen's Sound button, desktop Mudlet's toolbar "Mute all media", is there only once the game has played a

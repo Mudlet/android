@@ -2497,6 +2497,26 @@ Android's CAs, how long fetching them takes at the first connection, and whether
 trusted.
 Item 13 of the on-device checklist covers this.
 
+## Sound: FFmpeg
+
+Qt Multimedia plays sounds through its FFmpeg backend, which loads FFmpeg's shared libraries by name. Qt's own build
+of FFmpeg decodes every video format and is 17.3 MB of `lib/arm64-v8a`; the engine plays only sound, as it shows no
+video (`playVideoFile` finds no video widget in the headless engine). So the APK carries
+[`scripts/build-ffmpeg.sh`](../scripts/build-ffmpeg.sh)'s build instead, 2.8 MB: the same FFmpeg release, so that
+the plugin, compiled against that release's headers, finds the same structures and symbol versions, with only the
+audio decoders, the containers they come in, the parsers they need, and the file, http and https protocols (MCMP's
+`stream` plays from a URL, through the APK's OpenSSL, which FFmpeg links). `scripts/build-apk.sh` copies it over the
+FFmpeg `androiddeployqt` stages, and drops (0.6 MB) Qt's stubs for its OpenSSL and Qt's Android media backend,
+which Qt uses only when `QT_MEDIA_BACKEND` asks for it, and their names in `libs.xml`, whose every library Qt's
+loader loads before the engine. CI builds it once per version of this script, `build-openssl.sh`, Qt and the NDK,
+and caches it (`.github/actions/android-ffmpeg`).
+
+The script fails unless the FFmpeg it builds is the one Qt for Android's SBOM names. A file with a video track does
+not play (`docs/divergences.md`, "Sound files with a video track"). The smoke test plays a sound in each format of
+`native/tests/sounds`, and one streamed over HTTPS, and checks by Mudlet's media events and its lists of what plays
+that each starts and plays on (`android_smoke.py`); CI's APK check, that `libavformat.so` needs `libssl_3.so`, as
+only this build's does.
+
 ## On-device checklist
 
 For developers with `adb` and the debug APK. [`device-pass.md`](device-pass.md) is the plain-words version for

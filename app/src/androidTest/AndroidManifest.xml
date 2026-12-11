@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
+        <!-- Another app's files, as the picker hands them over, whose provider fails (OtherAppsTest) -->
+        <provider
+            android:name="org.mudlet.android.data.FailingProvider"
+            android:authorities="org.mudlet.android.test.failing"
+            android:exported="true" />
         <!-- An app that takes selected text, as a translator does, which the game text's selection must offer -->
         <activity
             android:name="org.mudlet.android.ui.TextTakerActivity"

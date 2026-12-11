@@ -42,8 +42,9 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * The game screen's connection controls against a fake engine (docs/multi-profile.md, "The switcher"): the title bar
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
- * in front; the banner a connect that never connected brings, with Try again, but not for a refused certificate; and
- * the row below the input line, which takes no room with nothing in it.
+ * in front; the banner a connect that never connected brings, with Try again, but not for a refused certificate, and
+ * a drop's for a game that closes the connection at once; and the row below the input line, which takes no room with
+ * nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -133,14 +134,23 @@ class ConnectionControlsTest {
         waitFor(connect)
     }
 
+    @Test
+    fun aGameThatClosesTheConnectionAtOnceDroppedIt_whateverAFrameHolds() {
+        // Back to back, as a full game opens the connection and closes it within a frame
+        connectInVain(made = true)
+        waitFor(hasText(string(R.string.connection_banner_lost, game.name)))
+        compose.onNode(hasText(string(R.string.connection_banner_unreachable, game.name))).assertDoesNotExist()
+    }
+
     // The player's Disconnect first, so the failure that follows is no drop; then connecting and disconnected back to
     // back, as an unknown host or an offline device ends the attempt within a frame of its start
-    private fun connectInVain(certificate: RefusedCertificate? = null) {
+    private fun connectInVain(certificate: RefusedCertificate? = null, made: Boolean = false) {
         endFromMenu(R.string.connection_disconnect_from)
         compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
         session.receive("connect")
         session.status("connection", "connecting")
         certificate?.let(session::certificateRefused)
+        if (made) session.status("connection", "connected")
         session.status("connection", "disconnected")
     }
 

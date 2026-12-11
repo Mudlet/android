@@ -1862,7 +1862,9 @@ device shows, below the UI's debug hook:
   the front and as its lines come, "New activity in" said once for a game in the background, and its `announce()`
   said politely after its name; the connection controls (`ConnectionControlsTest`): the menu's Disconnect and
   Reconnect, the title bar's Connect with no banner after the player's own Disconnect, a drop's banner read after the
-  title bar and before the console and above the map's room search, the banner of a connect that never connected with Try again, but not under a refused certificate's question, and the row below the input line taking no room
+  title bar and before the console and above the map's room search, the banner, with Try again, of a connect that ends
+  before it connects, but none after the player's Stop or under a refused certificate's question, a game that closes
+  the connection at once read as a drop, and the row below the input line taking no room
   with nothing in it, and in en-XA and ar-XB (`ConnectionTitlePseudoLocaleTest`) the title, the banner and the menu
   whole and on the screen; the
   way from the start screen to a profile's editor, the game screen and the self-test and back, through the labels

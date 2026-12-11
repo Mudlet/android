@@ -90,8 +90,9 @@ class ProfileSession internal constructor(
 
     /**
      * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
-     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop. What the
-     * UI saw alone: [ConnectionState.of] leaves it out while Mudlet tries again itself or a refused certificate says why.
+     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop. The raw
+     * state: [ConnectionState.of] leaves it out while "Reconnect automatically" tries again, or a refused certificate
+     * says why.
      */
     var unreachable by mutableStateOf(false)
         private set
@@ -301,8 +302,10 @@ class ProfileSession internal constructor(
     private var pendingStatus = HashMap<String, String>()
     private var pendingStatusReset = false
 
-    // A flush keeps only the last connection status, and a failure such as an unknown host follows connecting within it
+    // A flush keeps only the last connection status: a failure such as an unknown host follows connecting within it, and
+    // a game that closes the connection at once can open and end it within one
     private var pendingConnecting = false
+    private var pendingConnected = false
     private var flushPosted = false
     private var lineSinceAttach = false
 
@@ -477,7 +480,7 @@ class ProfileSession internal constructor(
     }
 
     // Only a change seen as it happens counts: an attach resends the status from scratch, which is no drop
-    private fun connectionChanged(was: String?, now: String, sawConnecting: Boolean) {
+    private fun connectionChanged(was: String?, now: String, sawConnecting: Boolean, sawConnected: Boolean) {
         if (now == CONNECTED) {
             dropped = false
             unreachable = false
@@ -486,7 +489,7 @@ class ProfileSession internal constructor(
         }
         settingAwaitsConnection = false
         when {
-            was == CONNECTED -> {
+            was == CONNECTED || sawConnected -> {
                 dropped = !disconnectAsked
                 disconnectAsked = false
             }
@@ -799,9 +802,10 @@ class ProfileSession internal constructor(
                     }
                     synchronized(pendingLock) {
                         pendingStatus[message.key] = message.value
-                        // A connection made in the same flush was no failed attempt, whatever ends it
-                        if (message.key == "connection" && message.value.startsWith(CONNECTING)) pendingConnecting = true
-                        if (message.key == "connection" && message.value == CONNECTED) pendingConnecting = false
+                        if (message.key == "connection") {
+                            if (message.value.startsWith(CONNECTING)) pendingConnecting = true
+                            if (message.value == CONNECTED) pendingConnected = true
+                        }
                         scheduleFlush()
                     }
                 }
@@ -996,6 +1000,7 @@ class ProfileSession internal constructor(
         pendingStatus.clear()
         pendingStatusReset = true
         pendingConnecting = false
+        pendingConnected = false
         scheduleFlush()
     }
 
@@ -1015,6 +1020,7 @@ class ProfileSession internal constructor(
         val newStatus: Map<String, String>
         val statusReset: Boolean
         val sawConnecting: Boolean
+        val sawConnected: Boolean
         val newTail: UiLine?
         val tailSet: Boolean
         val clear: Boolean
@@ -1043,13 +1049,15 @@ class ProfileSession internal constructor(
             pendingStatus = HashMap()
             pendingStatusReset = false
             sawConnecting = pendingConnecting
+            sawConnected = pendingConnected
             pendingConnecting = false
+            pendingConnected = false
             flushPosted = false
         }
         if (statusReset) status.clear()
         val wasConnection = status["connection"]
         status.putAll(newStatus)
-        newStatus["connection"]?.let { connectionChanged(wasConnection, it, sawConnecting) }
+        newStatus["connection"]?.let { connectionChanged(wasConnection, it, sawConnecting, sawConnected) }
         newStatus["luaResult"]?.let { lastLuaResult = it }
         newStatus["profile"]?.let(::profileStatus)
         if (clear) lines.clear()

@@ -16,8 +16,9 @@ or networking change.
 
 ## Name and descriptions
 
-- **App name** (30 characters at most; this one is 28): `Mudlet: Live Text Adventures`. It is the listing's title only: the
-  launcher label stays `Mudlet`, and the PTB's `Mudlet PTB` (`app/build.gradle.kts:39-44`).
+- **App name** (30 characters at most; this one is 28): `Mudlet: Live Text Adventures`. It is the listing's title only:
+  the launcher label stays `Mudlet`, and the PTB's `Mudlet PTB` (`resValue("string", "app_name", …)` in
+  `app/build.gradle.kts`).
 - **Short description** (80 characters at most; this one is 78):
 
   ```text
@@ -154,7 +155,8 @@ needed. The demo server's lines come from a test script (its docstring lists the
 | 7 | The profile list, with the demo server's profile only | light, dark | light | light | Crop it above "More games", which shows real games' names and icons |
 
 Light and dark follow the system setting (`app/src/main/kotlin/org/mudlet/android/ui/theme/Theme.kt`); the console
-itself stays black (`AnsiText.kt:19-21`), as Mudlet's does, so the difference shows in the bars around it.
+itself stays black (`CONSOLE_BACKGROUND` in `AnsiText.kt`), as Mudlet's does, so the difference shows in the bars around
+it.
 
 **How to take them.** The smoke build has the release's look (no self-test button) and the debug hook that drives the
 UI, so it can connect without a profile editor. Build it as [`ptb.md`](ptb.md) "Building a release locally" says, for
@@ -216,28 +218,30 @@ does not do.
 
 - Every button has a label TalkBack reads: Back, Send, Previous command, Next command, Complete the word, Close the
   password field, History, the game title, the connection banner's buttons, Reconnect, Disconnect, and the jump-to-the-bottom button with
-  its count of new lines (`app/src/main/res/values/strings.xml`; `MudletTopBar.kt:18-24`, `InputLine.kt:172-224`,
-  `GameTitle.kt`, `ConnectionBanner.kt`, `GameSheet.kt`, `Console.kt:101-111`).
+  its count of new lines (`app/src/main/res/values/strings.xml`; `MudletTopBar.kt`, `InputLine` in `InputLine.kt`,
+  `GameTitle.kt`, `ConnectionBanner.kt`, `GameSheet.kt`, `JumpToNewest.kt`).
 - The game title reads the game's name and connection state ("Connecting to host:port…", "Connected", "Disconnected",
   "Connection lost", "Connection error: …"), and TalkBack is told each change once (`GameScreen.kt`). "Not sent" and
-  "No completion" under the input line are polite live regions (`InputLine.kt:146-151`).
+  "No completion" under the input line are polite live regions (`liveRegion` in `InputLine.kt`).
 - The password field has password semantics: TalkBack says "password", not what is typed, and it never goes out as a
-  command (`InputLine.kt:167-169`; `InputLineTest.kt:76-90`).
+  command (`OutlinedSecureTextField` in `InputLine.kt`;
+  `InputLineTest.theMaskedFieldTakesTheLinesPlaceWhileTheGameHidesInput`).
 - The order TalkBack moves in is the game title, then the console, then the input line and its buttons (`GameScreen.kt`;
   `GameScreenTest.theGameTitleThenTheConsoleThenTheInputLineThenItsButtonsTopToBottom`), and after a send the focus stays on the input
-  line (`InputLine.kt:220-223`).
+  line (the Send button in `InputLine`).
 - The console's lines are text TalkBack can read one by one by swiping through the list.
 - The UI tests run Google's Accessibility Test Framework checks on every screen they open, on the API 36 emulator in
   CI, so a missing label, a touch target under 48 dp or low contrast fails the build (`enableAccessibilityChecks()` in
-  `app/src/androidTest/kotlin/org/mudlet/android/ui/GameScreenTest.kt:63-64`, `InputLineTest.kt`, `NavigationTest.kt`).
+  `app/src/androidTest/kotlin/org/mudlet/android/ui/GameScreenTest.kt`, `InputLineTest.kt`, `NavigationTest.kt`).
 
 **No gesture-only actions.** Everything is a button or a key: history has Previous and Next buttons as well as a
-hardware keyboard's arrow keys, completion has a button as well as Tab (`InputLine.kt:188-219`), and the way back to
+hardware keyboard's arrow keys, completion has a button as well as Tab (`InputLine.kt`), and the way back to
 the newest text after scrolling is a button. The app has no swipe, long press or pinch of its own.
 
-**Text size.** All text is in sp, so it follows Android's font size setting (`Theme.kt:10`); the console is 14 sp
-monospace (`Console.kt:96`). The row of pinned commands below the input line scrolls sideways when its buttons do not
-fit (`QuickBar.kt`). The keyboard pushes the screen up and the console keeps its bottom line in view.
+**Text size.** All text is in sp, so it follows Android's font size setting (`Theme.kt`); the console is monospace, 14
+sp by default (`Settings.textSize`). The row of pinned commands below the input line scrolls
+sideways when its buttons do not fit (`QuickBar.kt`). The keyboard pushes the screen up and the console keeps its bottom
+line in view.
 
 **Read aloud.** New game lines are read as they arrive while TalkBack is on and the game's "Read new text aloud"
 holds, and what a script's `announce()` asks for is said, a burst as its count and its last lines
@@ -270,9 +274,9 @@ functionality.
 **Network: only the player's game, and what it or their scripts ask for.**
 
 - The app's UI process opens no network connection. It talks to the engine over a filesystem `LocalSocket` in the
-  app's own files (`app/src/main/kotlin/org/mudlet/android/ui/EngineClient.kt:361-364`), and the engine drops any
-  peer that is not the app's own user id (`native/enginehost/SocketBridge.cpp:42-50`). `INTERNET` and
-  `ACCESS_NETWORK_STATE` are declared only for the engine service (`engine-service/src/main/AndroidManifest.xml:4-5`).
+  app's own files (`EngineClient.connectLocal`), and the engine drops any peer that is not the app's own user id
+  (`SocketBridge::onNewConnection`). `INTERNET` and `ACCESS_NETWORK_STATE` are declared only for the engine service
+  (`engine-service/src/main/AndroidManifest.xml`).
 - One exception is Mudlet PTB installed from GitHub, which no Play listing distributes: once a day it asks GitHub's
   API for the `ptb` pre-release, anonymously, with a User-Agent the same for every copy, to tell the player of a newer
   build (`app/src/main/kotlin/org/mudlet/android/update/PtbUpdates.kt`, [`ptb.md`](ptb.md#a-newer-build-from-github)).
@@ -284,10 +288,10 @@ functionality.
   every copy and no other header of its own (`app/src/main/kotlin/org/mudlet/android/data/PackageRepository.kt`,
   `HTTPS`). The requests carry no user data; what comes back stays on the device, the index in the profile's folder
   where Mudlet's own mpkg package keeps it.
-- The app's libraries are AndroidX, Compose, `org.json` and Qt (`gradle/libs.versions.toml:29-47`): no analytics,
-  advertising, crash reporting or Firebase SDK.
-- The engine connects to the host and port of the profile the player opens (`MudletEngine::start`,
-  `native/enginehost/MudletEngine.cpp:387-397`).
+- The app's libraries are AndroidX, Compose, `org.json` and Qt (`[libraries]` in `gradle/libs.versions.toml`): no
+  analytics, advertising, crash reporting or Firebase SDK.
+- The engine connects to the host and port of the profile the player opens (`MudletProfile::connectProfile`, in
+  `native/enginehost/MudletProfile.cpp`).
 - Mudlet's desktop-only parts that reach other servers are not built for Android:
   - the updater, which asks GitHub for new releases, is built only on Linux, Windows and macOS
     ([`CMakeLists.txt:180-185`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/CMakeLists.txt#L180-L185));
@@ -296,14 +300,14 @@ functionality.
     [`:262-273`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/CMakeLists.txt#L262-L273));
   - Sentry crash reporting needs the desktop GUI
     ([`src/CMakeLists.txt:1204-1211`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/CMakeLists.txt#L1204-L1211)),
-    which this build turns off (`-DUSE_GUI=OFF`, `scripts/build-libmudlet.sh:62-72`);
+    which this build turns off (`-DUSE_GUI=OFF` in `scripts/build-libmudlet.sh`'s `cmake`);
   - the desktop's package manager, which lists packages from Mudlet's package repository on GitHub, the connection dialog
     with its list of games, and the About dialog's links are GUI code (`dlgPackageManager.cpp`,
     `dlgConnectionProfiles.cpp`, `mudlet.cpp` are in `mudlet_app_SRCS`,
     [`src/CMakeLists.txt:224-278`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/CMakeLists.txt#L224-L278)).
 
-  `scripts/build-libmudlet.sh:104-108` fails the build if any of their symbols (Qt Widgets, `QProcess`, `QHttpServer`,
-  `sentry_`) leak into libmudlet.
+  `scripts/build-libmudlet.sh` (`desktop_only`) fails the build if any of their symbols (Qt Widgets, `QProcess`,
+  `QHttpServer`, `sentry_`) leak into libmudlet.
 - What Mudlet's core, which the app does run, may fetch, and when. None of it happens unless the game or the
   player's scripts ask:
   - a game's GUI package, from the URL the game sends in GMCP `Client.GUI`
@@ -317,23 +321,25 @@ functionality.
     `OAuthClientFlow.cpp`, in `mudlet_SRCS`);
   - anything a script asks for: Lua's `downloadFile`, `getHTTP`, `postHTTP` and the like
     ([`TLuaInterpreterNetworking.cpp:112`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/TLuaInterpreterNetworking.cpp#L112),
-    `:726`, `:759`), IRC through `sendIrc` (to `irc.libera.chat` unless the script sets another server,
+    [`:726`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/TLuaInterpreterNetworking.cpp#L726),
+    [`:759`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/TLuaInterpreterNetworking.cpp#L759)), IRC through `sendIrc` (to `irc.libera.chat` unless the script sets another server,
     [`TIrcClient.h:62`](https://github.com/Mudlet/Mudlet/blob/bfc932d9e76004d9624b6925b5e0278c17fdae2a/src/TIrcClient.h#L62)),
     and MMCP chat with other players (`MMCPClient.cpp`).
 
   These are the game's and the player's choices, made in the game or in scripts they installed, so the data goes to
   parties the player chose. The privacy policy says so in plain words.
 
-**Credentials.** The app stores no password: the UI sends one with each `openProfile`, for that run only, and it is
-never part of a profile the engine lists (`protocol/src/main/kotlin/org/mudlet/android/protocol/Protocol.kt:29`,
-`:88-91`) or of the file the engine restores from ([`architecture.md`](architecture.md), "What is kept"). The input
-line's password field is not kept across a rotation (`InputLine.kt:74-75`). Passwords and sign-in tokens that Mudlet's
-core itself stores (a game's GMCP sign-in token, or a character password if it is ever given one to keep) go to
-Mudlet's credential store, which on
+**Credentials.** The app keeps a profile's game and proxy password, when the player saves one, only on the device:
+encrypted with an AES-GCM key that never leaves the Android Keystore, in `files/passwords/profiles.json`
+(`PasswordStore`), which backups and device transfers leave out. The UI sends a password with each `openProfile`, for
+that run only, and it is never part of a profile the engine lists (`Profile` in
+`protocol/src/main/kotlin/org/mudlet/android/protocol/Protocol.kt`) or of the file the engine restores from
+([`architecture.md`](architecture.md), "What is kept"). The input line's password field is not kept across a rotation
+(`InputLine`'s `secret`, a plain `remember`). Passwords and sign-in tokens that Mudlet's core itself stores (a game's
+GMCP sign-in token, or a character password if it is ever given one to keep) go to Mudlet's credential store, which on
 Android is QtKeychain's backend: encrypted with a key held in the Android Keystore, on the device
-([`architecture.md`](architecture.md), "libmudlet as the engine"; `scripts/build-libmudlet.sh:155-158` checks that
-backend is linked). The roadmap's profile editor keeps the player's password in the Android Keystore too, on the
-device ([`roadmap.md`](roadmap.md), U3).
+([`architecture.md`](architecture.md), "libmudlet as the engine"; `scripts/build-libmudlet.sh` checks that backend is
+linked).
 
 **Crash reports and logs.** The app sends no crash report and no log. It writes to logcat, on the device: the engine's
 state changes and errors (`native/enginehost/MudletEngine.cpp`, `SocketBridge.cpp`), Mudlet's error console lines
@@ -350,12 +356,12 @@ So is a log of a game the player shares or opens from the profile's editor or Lo
 grant to the app they pick, with no storage permission.
 Google Play's Android vitals gathers crashes and ANRs through Android itself, from users who allow it; that is
 Google's, not the app's, and is not declared here. The release AAB carries the symbol tables those reports need
-(`app/build.gradle.kts:68-69`).
+(`debugSymbolLevel` in `app/build.gradle.kts`).
 
-**What is kept on the device.** Profiles, Mudlet's settings, scripts, packages, maps and logs a player turns on, in
-the app's private files (`native/enginehost/MudletEngine.cpp:95-106`); the engine's restore file
-(`engine-service/src/main/kotlin/org/mudlet/android/engine/EngineSession.kt:15-17`); whether the app has asked for
-notifications (`app/src/main/kotlin/org/mudlet/android/ui/MainActivity.kt:100-105`). Other apps cannot read them.
+**What is kept on the device.** Profiles, Mudlet's settings, scripts, packages, maps and logs a player turns on, in the
+app's private files (`settleConfigDir` in `native/enginehost/MudletEngine.cpp`); the passwords a player saves, encrypted
+(`PasswordStore`); the engine's restore file (`EngineSession.statePath`); whether the app has asked for notifications
+(`MainActivity.shouldAskForNotifications`). Other apps cannot read them.
 
 **Backups.** Android's own backup and device transfer, through `MudletBackupAgent`
 (`app/src/main/kotlin/org/mudlet/android/data/MudletBackupAgent.kt`; `android:allowBackup`, `android:backupAgent` and
@@ -384,14 +390,14 @@ Desktop's credential store and GMCP sign-in record, which a desktop profile's fo
 kept on the device; a backup Android made is in the user's Google account, where they delete it. No copy reaches the
 Mudlet team and there is no account, so there is nothing for the Mudlet team to delete.
 
-**Permissions** (`engine-service/src/main/AndroidManifest.xml:4-8`; the app's own manifest declares none):
+**Permissions** (`engine-service/src/main/AndroidManifest.xml`; the app's own manifest declares none):
 
 | Permission | Why |
 |---|---|
 | `INTERNET` | The engine's connection to the game |
 | `ACCESS_NETWORK_STATE` | Qt's networking checks the connection |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The engine's foreground service keeps the connection and scripts running in the background (`:13-24`, with the reason Play reads at `:18-20`) |
-| `POST_NOTIFICATIONS` | The engine's notification, and tells; on Android 13 and later asked after a screen that says why, and not again after "Not now" (`MainActivity.kt:57-66`, `:97-105`) |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The engine's foreground service keeps the connection and scripts running in the background (`EngineService` in that manifest, with the reason Play reads in `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`) |
+| `POST_NOTIFICATIONS` | The engine's notification, and tells; on Android 13 and later asked after a screen that says why, and not again after "Not now" (`MainActivity.shouldAskForNotifications`) |
 
 Libraries can add permissions in the merged manifest. Before each first submission, check the release APK's list
 matches this one (AndroidX adds only its own signature permission, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`):
@@ -403,8 +409,8 @@ matches this one (AndroidX adds only its own signature permission, `DYNAMIC_RECE
 ## Foreground service declaration
 
 Play asks apps that declare a foreground service type to say why (App content, Foreground service permissions):
-`specialUse`, with the reason in `engine-service/src/main/AndroidManifest.xml:18-20`. The player sees it as the
-engine's notification, which names the open game (or counts the open games) and has a Quit action
+`specialUse`, with the reason in `engine-service/src/main/AndroidManifest.xml`'s `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`. The
+player sees it as the engine's notification, which names the open game (or counts the open games) and has a Quit action
 (`EngineNotifications.kt`, `engineNotification`); the service leaves the foreground when no game is open
 (`EngineService.kt`, `leaveForeground`). The same answers serve both listings:
 

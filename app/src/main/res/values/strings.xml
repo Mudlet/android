@@ -11,8 +11,9 @@
 
     <!-- Shown before Android's own notification permission prompt, to say what the notifications are for -->
     <string name="notifications_explanation_title">Allow notifications?</string>
-    <!-- The text of that explanation dialog. A tell is a private message one player sends another in a MUD. -->
-    <string name="notifications_explanation_text">While you use other apps, Mudlet keeps your game connected and your scripts running, and shows a notification you can quit it from. Your scripts can also notify you, for example of a tell.</string>
+    <!-- The text of that explanation dialog. It shows on the app's first start, before the player has played any game,
+         so it avoids words such as "script" or "tell" a player new to these games does not know yet -->
+    <string name="notifications_explanation_text">While you use other apps, Mudlet keeps your game connected and lets you know when it has new text for you, such as another player talking to you. It also shows a notification you can quit Mudlet from.</string>
     <!-- The explanation dialog's button that goes on to Android's notification permission prompt -->
     <string name="notifications_explanation_continue">Continue</string>
     <!-- The explanation dialog's button that closes it without asking for the permission -->
@@ -39,10 +40,13 @@
     <string name="profiles_title">Profiles</string>
     <!-- On a wide screen, where a game's editor opens beside the list of games: what that space shows until one is picked -->
     <string name="profiles_pick">Pick a game to edit it, or add one.</string>
-    <!-- The profile list's text before the engine (the part of the app that runs the game's connection) has started -->
-    <string name="profiles_waiting">Waiting for the engine…</string>
-    <!-- The profile list's text while the player has no games of their own yet, above the list of games Mudlet knows -->
-    <string name="profiles_empty">No games of your own yet. Pick one below, or add one with its address.</string>
+    <!-- The profile list's text before the engine (the part of the app that runs the game's connection) has started,
+         as on the app's first start -->
+    <string name="profiles_waiting">Starting Mudlet…</string>
+    <!-- The profile list's text while the player has no games of their own yet, above the list of games Mudlet knows
+         ("More games", default_games_title), as on the app's first start. Written for players who have never played a
+         MUD: a tap on a game connects to it, and the game itself then asks to make a character or log in to one -->
+    <string name="profiles_empty">No games of your own yet. Each game below is a world made of text that you play together with other people. Tap one to connect: the game then asks you to make a character, or to log in to one you have. You can also add a game by its address.</string>
     <!-- The profile list's button that opens the editor for a new game -->
     <string name="profiles_add">Add a game</string>
     <!-- A notice at the top of the profile list in Mudlet PTB (the nightly public test build) installed from GitHub,

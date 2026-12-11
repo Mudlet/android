@@ -101,9 +101,9 @@ QT_QPA_PLATFORM=offscreen native/tests/run_jvm_client_test.sh -PqtRoot=$QT_ROOT
 # The licence list against the build scripts, and against a Mudlet checkout (docs/licences.md)
 scripts/check-licences.py --mudlet-source ../mudlet
 
-# The APK checks CI runs on every APK: Qt, the engine and OpenSSL in it, 16 KB alignment, how its libraries are
-# stored, the adaptive launcher icon, a licence for each library and Gradle module in it, and with SIZE_BUDGET its
-# size budget (below)
+# The APK checks CI runs on every APK: Qt, the engine and OpenSSL in it, the engine's exports, 16 KB alignment, how
+# its libraries are stored, the adaptive launcher icon, a licence for each library and Gradle module in it, and with
+# SIZE_BUDGET its size budget (below)
 scripts/check-apk.sh                       # after scripts/build-apk.sh
 EXTRACTED=true scripts/check-apk.sh        # after scripts/build-apk.sh -PextractNativeLibs=true
 SIZE_BUDGET=debug-arm64-v8a scripts/check-apk.sh   # after scripts/build-apk.sh

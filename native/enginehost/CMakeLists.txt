@@ -29,6 +29,10 @@ if(ANDROID)
     # QtAndroidPrivate's service-setup semaphore; ties the build to this exact Qt version
     find_package(Qt6 REQUIRED COMPONENTS CorePrivate)
     target_link_libraries(engine PRIVATE Qt6::CorePrivate)
+    # Every symbol of libmudlet and its dependencies is exported by default, which keeps the linker from dropping
+    # what nothing calls; the map names the few that are reached from outside
+    target_link_options(engine PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libengine.map")
+    set_property(TARGET engine APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/libengine.map")
 endif()
 set_target_properties(engine PROPERTIES AUTOMOC ON)
 

@@ -2408,6 +2408,15 @@ libraries' size, so it grows with libmudlet's engine. A store download is compre
 either way, so its size should change little; that was not measured. The default stays off while
 the APK ships no Lua C module that `require()` must find on `package.cpath`.
 
+## The engine's exports
+
+`libengine` links libmudlet, Lua, Qt Keychain, Hunspell and the rest statically, and their symbols would all be
+exported, about 15,000, which keeps the linker's `--gc-sections` from dropping any code they reach. A version script,
+[`native/enginehost/libengine.map`](../native/enginehost/libengine.map), exports only what is called from outside
+the library: `main`, which Qt looks up, the JNI natives (`Java_*`, `EngineNative.kt`), and Lua's C API, for a Lua C
+module linked against the engine, as on the desktop, though the APK ships none. That is 2.6 MB less of
+`lib/arm64-v8a`. CI's APK check fails on an export the map does not name, and on a missing `main` or JNI native.
+
 ## TLS
 Qt for Android has no TLS of its own: its OpenSSL backend (`plugins/tls/qopensslbackend`) loads OpenSSL at run
 time, and Android has none an app may load. Without it the engine logs `qt.network.ssl: No functional TLS backend`,

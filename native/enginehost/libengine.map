@@ -1,0 +1,13 @@
+/* What libengine exports, all else hidden, so that the linker can drop what nothing reaches: main, which Qt looks
+   up, the JNI natives, and Lua's C API, for a Lua C module linked against the engine, as on the desktop, though the
+   APK ships none. One name or glob a line: scripts/check-apk.sh reads them so. */
+{
+  global:
+    main;
+    Java_*;
+    lua_*;
+    luaL_*;
+    luaopen_*;
+  local:
+    *;
+};

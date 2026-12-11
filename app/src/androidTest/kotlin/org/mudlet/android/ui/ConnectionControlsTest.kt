@@ -31,6 +31,7 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.mudlet.android.R
 import org.mudlet.android.protocol.Profile
+import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.suggest.PinnedCommands
 import org.mudlet.android.suggest.SuggestFile
 import org.mudlet.android.ui.game.CONNECTION_BANNER_TAG
@@ -41,7 +42,9 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * The game screen's connection controls against a fake engine (docs/multi-profile.md, "The switcher"): the title bar
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
- * in front; and the row below the input line, which takes no room with nothing in it.
+ * in front; the banner a connect that never connected brings, with Try again, but not for a refused certificate, and
+ * a drop's banner for a game that closes the connection at once; and the row below the input line, which takes no
+ * room with nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -56,6 +59,7 @@ class ConnectionControlsTest {
     private lateinit var session: FakeEngine.Session
     private val game = Profile("controls ${System.nanoTime()}", "127.0.0.1", 4000, false, "", false)
     private val banner = hasTestTag(CONNECTION_BANNER_TAG)
+    private val connect get() = hasContentDescription(string(R.string.connection_connect_to, game.name)) and hasClickAction()
     private val pinnedProfile = "${game.name} pinned"
     private val pins get() = SuggestFile.pinsForProfile(CommandSuggestions.dir(compose.activity), pinnedProfile).file
     private val input get() = hasSetTextAction() and hasText(string(R.string.input_label))
@@ -87,17 +91,68 @@ class ConnectionControlsTest {
 
     @Test
     fun theMenuDisconnectsAndReconnects_andAfterTheGamesOwnDisconnectTheBarOffersConnectAndNoBanner() {
-        compose.pickFromGameMenu(string(R.string.connection_disconnect_from, game.name))
-        session.receive("disconnect")
-        session.status("connection", "disconnected")
-        val connect = hasContentDescription(string(R.string.connection_connect_to, game.name)) and hasClickAction()
-        waitFor(connect)
+        endFromMenu(R.string.connection_disconnect_from)
         compose.onNode(banner).assertDoesNotExist()
 
         compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
         assertEquals(game.host, session.receive("connect").getString("host"))
         session.status("connection", "connected")
         waitUntilGone(connect)
+    }
+
+    @Test
+    fun aConnectThatEndsBeforeItConnectsSaysWhatMayBeWrongAndOffersTryAgain_butNotAfterThePlayersStop() {
+        connectInVain()
+        val message = hasText(string(R.string.connection_banner_unreachable, game.name))
+        val tryAgain = hasContentDescription(string(R.string.connection_try_again_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        waitFor(message)
+        waitFor(tryAgain)
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+
+        activate(tryAgain)
+        assertEquals(game.host, session.receive("connect").getString("host"))
+        waitUntilGone(message)
+        session.status("connection", "connecting")
+        endFromMenu(R.string.connection_stop_to)
+        compose.onNode(banner).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRefusedCertificateBringsItsQuestionAndNotTheBannersGuesses() {
+        // As the engine tells it: the certificate, then the end of the attempt
+        connectInVain(certificate = CERTIFICATE)
+        waitFor(hasText(string(R.string.certificate_refused_title)))
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "disconnected" && EngineClient.front.unreachable }
+        compose.waitForIdle()
+        compose.onNode(hasText(string(R.string.connection_banner_unreachable, game.name))).assertDoesNotExist()
+    }
+
+    private fun endFromMenu(@StringRes item: Int) {
+        compose.pickFromGameMenu(string(item, game.name))
+        session.receive("disconnect")
+        session.status("connection", "disconnected")
+        waitFor(connect)
+    }
+
+    @Test
+    fun aGameThatClosesTheConnectionAtOnceDroppedIt_whateverAFrameHolds() {
+        // Back to back, as a game that is full opens the connection and closes it within a frame
+        connectInVain(made = true)
+        waitFor(hasText(string(R.string.connection_banner_lost, game.name)))
+        compose.onNode(hasText(string(R.string.connection_banner_unreachable, game.name))).assertDoesNotExist()
+    }
+
+    // The player's Disconnect first, which brings no banner; then connecting (with made, connected) and disconnected
+    // back to back, as an unknown host, an offline device or a game that closes the connection at once ends the attempt
+    // within a frame of its start
+    private fun connectInVain(certificate: RefusedCertificate? = null, made: Boolean = false) {
+        endFromMenu(R.string.connection_disconnect_from)
+        compose.pickFromGameMenu(string(R.string.connection_reconnect_to, game.name))
+        session.receive("connect")
+        session.status("connection", "connecting")
+        certificate?.let(session::certificateRefused)
+        if (made) session.status("connection", "connected")
+        session.status("connection", "disconnected")
     }
 
     @Test
@@ -177,6 +232,7 @@ class ConnectionControlsTest {
         const val PINNED = "north"
         const val WAIT_MS = 10_000L
         const val TIMEOUT_MS = 240_000L
+        val CERTIFICATE = RefusedCertificate("localhost", "localhost", "", "4A:2B", false, true, false, listOf("The certificate is self-signed, and untrusted"))
 
         // Rounding of the bounds to pixels
         const val SLACK_PX = 1f

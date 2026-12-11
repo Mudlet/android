@@ -82,7 +82,7 @@ private fun LinkQuestion(link: TelnetLink, name: String, game: DefaultGame?, onD
         }
         if (!EngineClient.setFront(session.name)) return answered(notAttached)
         val state = ConnectionState.of(session)
-        if (state == ConnectionState.Disconnected || state == ConnectionState.Lost || state is ConnectionState.Failed) {
+        if (state == ConnectionState.Disconnected || state == ConnectionState.Lost || state == ConnectionState.Unreachable || state is ConnectionState.Failed) {
             session.forgetAddress()
             if (!session.reconnect()) return answered(notAttached)
         }

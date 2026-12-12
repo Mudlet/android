@@ -25,6 +25,8 @@ Commands a client may send (one per line):
   quit            -> close
 Any other line gets "Huh?", without the line, so a password the client sends never comes back as text.
 
+A banner given as a tuple goes out part by part, BANNER_PAUSE_S apart.
+
 Given an ssl.SSLContext, it speaks TLS on its port: each connection's handshake comes first, and its outcome is
 appended to TLS_HANDSHAKES.
 """
@@ -60,6 +62,7 @@ SUBNEGOTIATIONS = []
 # Where "map <path>" offers maps from, as a test sets it
 MAP_URL_BASE = "http://127.0.0.1:1"
 
+PROMPT = b"HP:100> " + bytes([IAC, GA])
 BANNER = (
     bytes([IAC, DO, TTYPE, IAC, WILL, ECHO, IAC, WILL, GMCP])
     + bytes([IAC, SB, TTYPE, 1, IAC, SE])
@@ -68,8 +71,14 @@ BANNER = (
     + b"Bob tells you 'hello there'\r\n"
     + b"a\xff\xffb\r\n"
     + b"\x1b[38;5;12mbright blue 256\x1b[39m plain\x1b[2J\r\n"
-    + b"HP:100> " + bytes([IAC, GA])
+    + PROMPT
 )
+# The same in three parts BANNER_PAUSE_S apart, so the client reads each apart, as a busy machine can deliver them: its
+# lines, its last line alone and its prompt alone. The last two take a client so little time that Mudlet's latency box
+# shows the same numbers after each
+_LAST_LINE = BANNER.rindex(b"\r\n", 0, len(BANNER) - len(PROMPT) - 2) + 2
+BANNER_PROMPT_LATE = (BANNER[:_LAST_LINE], BANNER[_LAST_LINE : -len(PROMPT)], PROMPT)
+BANNER_PAUSE_S = 0.1
 # A game that has sent no GA (yet): its prompt has neither a line feed nor GA after it
 LOGIN_BANNER = b"Welcome\r\nLogin: "
 
@@ -78,7 +87,7 @@ class Session(threading.Thread):
     def __init__(self, conn, banner, tls=None):
         super().__init__(daemon=True)
         self.conn = conn
-        self.banner = banner
+        self.banner = banner if isinstance(banner, tuple) else (banner,)
         self.tls = tls
         self.negotiation = bytearray()
         self.password_next = False
@@ -96,7 +105,10 @@ class Session(threading.Thread):
                 return
             TLS_HANDSHAKES.append(("ok", conn.version()))
         SENT["banner"] = time.perf_counter()
-        conn.sendall(self.banner)
+        for n, part in enumerate(self.banner):
+            if n:
+                time.sleep(BANNER_PAUSE_S)
+            conn.sendall(part)
         buf = bytearray()
         in_sb = False
         try:

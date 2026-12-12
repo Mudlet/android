@@ -6633,7 +6633,8 @@ def time_stamps():
     status timeStamps: refused with no profile and for a shown that is not a boolean, told at the load, for the button
     and a script's enableTimeStamps() and disableTimeStamps(), to a UI that attaches, as off once the profile closes,
     and kept for its next load; and status lag, the latency box's two numbers, empty once it closes."""
-    game = fake_telnet.start_in_thread()
+    # Its prompt read apart from its lines: lag comes before the tail
+    game = fake_telnet.start_in_thread(banner=fake_telnet.BANNER_PROMPT_LATE)
     profile = "Timestamp Test"
     proc, c = start_engine(profile)
     seen = []

@@ -99,8 +99,9 @@ class ProfileSession internal constructor(
         private set
 
     /**
-     * While [unreachable], Mudlet has been seen to try again by itself, as "Reconnect automatically" has it do after most
-     * failed connects; until it connects, the player acts, or no attempt follows a failed one within [retryWaitMs].
+     * Mudlet has been seen to try again by itself while [unreachable], as "Reconnect automatically" has it do after most
+     * failed connects. False again once it connects, the player acts, or no attempt follows a failed one within
+     * [retryWaitMs].
      */
     var retrying by mutableStateOf(false)
         private set
@@ -109,8 +110,7 @@ class ProfileSession internal constructor(
     @VisibleForTesting
     internal var retryWaitMs = RETRY_WAIT_MS
 
-    // Each connection status seen as it changes, so that a wait for one can tell whether any came
-    private var connectionChanges = 0
+    private val noRetry = Runnable { retrying = false }
 
     // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
     // thread only
@@ -494,17 +494,18 @@ class ProfileSession internal constructor(
         dropped = false
         unreachable = false
         retrying = false
+        main.removeCallbacks(noRetry)
         disconnectAsked = disconnecting
         return true
     }
 
     // Only a change seen as it happens counts: an attach resends the status from scratch, which is no drop
     private fun connectionChanged(was: String?, now: String, sawConnecting: Boolean, sawConnected: Boolean) {
-        connectionChanges++
         if (now == CONNECTED) {
             dropped = false
             unreachable = false
             retrying = false
+            main.removeCallbacks(noRetry)
             disconnectAsked = false
             return
         }
@@ -515,9 +516,12 @@ class ProfileSession internal constructor(
                 disconnectAsked = false
             }
 
-            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry, as a
-            // script's connect() looks the same
-            now.startsWith(CONNECTING) -> retrying = unreachable && autoReconnect
+            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry, though
+            // a script's connect() looks the same
+            now.startsWith(CONNECTING) -> {
+                main.removeCallbacks(noRetry)
+                retrying = unreachable && autoReconnect
+            }
 
             now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
                 retrying = unreachable && !disconnectAsked && autoReconnect
@@ -530,10 +534,11 @@ class ProfileSession internal constructor(
 
     // A failed attempt tells nothing of whether Mudlet will try again: a secure handshake that fails, or a script's
     // disconnect(), ends its retries with no status. Mudlet waits at most a minute between two (ctelnet.cpp's
-    // FAILED_CONNECTION_RETRY_MAX_DELAY), so with no attempt by then it has stopped
+    // FAILED_CONNECTION_RETRY_MAX_DELAY), so with none within [retryWaitMs], a little longer, it has stopped. Only a new
+    // attempt counts, not a status the engine sends again, as on each attach
     private fun expectRetry() {
-        val seen = connectionChanges
-        main.postDelayed({ if (connectionChanges == seen && retrying) retrying = false }, retryWaitMs)
+        main.removeCallbacks(noRetry)
+        main.postDelayed(noRetry, retryWaitMs)
     }
 
     /** Runs Lua of the app's own in the profile, whose luaResult is no script's; false when it could not go. */
@@ -767,6 +772,7 @@ class ProfileSession internal constructor(
                     dropped = false
                     unreachable = false
                     retrying = false
+                    main.removeCallbacks(noRetry)
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null

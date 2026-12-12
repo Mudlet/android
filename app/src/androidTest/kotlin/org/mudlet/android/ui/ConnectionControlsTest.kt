@@ -161,7 +161,9 @@ class ConnectionControlsTest {
         waitFor(couldNot)
         retryInVain()
         waitFor(hasText(string(R.string.connection_banner_retrying, game.name)))
-        // As after a secure handshake that fails, or a script's disconnect(): Mudlet makes no further attempt
+        // As after a secure handshake that fails, or a script's disconnect(): Mudlet makes no further attempt. The
+        // engine sends its statuses again on each attach, which is no attempt
+        session.status("connection", "disconnected")
         waitFor(couldNot)
         waitFor(bannerButton(R.string.connection_try_again_to))
     }

@@ -2303,7 +2303,8 @@ that attaches later is told too. The UI shows it as a marker line.
     it posts, as one process cannot read another's SharedPreferences fresh.
   - The Quit action is a service `PendingIntent` handled in `onStartCommand`. It stops the service once that start
     has ended: a stop within it is timed as part of the start, which a `PendingIntent` makes a foreground one, and
-    Android would call a script that holds Qt an ANR after 20 s, before `onDestroy`'s 45 s deadline.
+    while a script holds Qt Android would report an ANR after 20 s, before `onDestroy`'s 45 s deadline. A start
+    that came meanwhile, as the UI's, stands.
   - The counters are sent to the UI as statuses.
 - **UI process:**
   - The `POST_NOTIFICATIONS` runtime request, which needs an Activity. A dialog says what the notifications are for

@@ -24,7 +24,7 @@ import java.io.File
 /**
  * EngineService on a device, with the engine the APK was built with (libmudlet in CI's emulator job): it runs in its
  * own :engine process, Qt comes up there and answers the socket handshake, it is in the foreground only while a game is
- * open, its notification says whether that game is connected, it files a game's tells under it, a stop is not undone at the next start and ends an engine stuck in a script, the notification's Quit with no ANR, while a killed engine brings its
+ * open, its notification says whether that game is connected, it files a game's tells under it, a stop is not undone at the next start and ends an engine stuck in a script, and so does the notification's Quit, with no ANR, while a killed engine brings its
  * profile and connection back (docs/architecture.md, "Restoring the session"), and the TLS backend's libraries load.
  * native/tests/android_instrumented.py runs it.
  */

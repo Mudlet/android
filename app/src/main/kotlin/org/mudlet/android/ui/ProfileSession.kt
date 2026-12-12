@@ -538,7 +538,6 @@ class ProfileSession internal constructor(
     // attempt counts, not a status the engine sends again, as on each attach
     private fun expectRetry() {
         main.removeCallbacks(noRetry)
-        main.postDelayed(noRetry, retryWaitMs)
     }
 
     /** Runs Lua of the app's own in the profile, whose luaResult is no script's; false when it could not go. */

@@ -2301,10 +2301,10 @@ that attaches later is told too. The UI shows it as a marker line.
     game that asked for attention since the app left, following its count, all taken away when the app comes back.
     The player's "Show game text in notifications" is the file `notification-game-text`, which the engine reads when
     it posts, as one process cannot read another's SharedPreferences fresh.
-  - The Quit action is a service `PendingIntent` handled in `onStartCommand`. It stops the service half a second
-    after that start has ended: a stop within it is timed as part of the start, which a `PendingIntent` makes a foreground one, and
-    while a script holds Qt Android would report an ANR after 20 s, before `onDestroy`'s 45 s deadline. A start
-    that came meanwhile, as the UI's, stands.
+  - The Quit action is a service `PendingIntent` handled in `onStartCommand`. It stops the service half a
+    second after that start, once it has ended: a stop within it is timed as part of the start, which a
+    `PendingIntent` makes a foreground one, and while a script holds Qt Android would report an ANR after 20 s,
+    before `onDestroy`'s 45 s deadline. A start that came meanwhile, as the UI's, stands.
   - The counters are sent to the UI as statuses.
 - **UI process:**
   - The `POST_NOTIFICATIONS` runtime request, which needs an Activity. A dialog says what the notifications are for

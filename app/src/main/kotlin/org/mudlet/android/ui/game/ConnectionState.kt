@@ -42,6 +42,9 @@ sealed interface ConnectionState {
 
     /** A connection attempt ended before it connected, as when the game is down, and nothing dials again by itself. */
     data object Unreachable : ConnectionState
+
+    /** A connection attempt ended before it connected, and the profile's "Reconnect automatically" has Mudlet try again. */
+    data object Retrying : ConnectionState
     data class Failed(val reason: String) : ConnectionState
 
     /** A value this app does not know yet, shown as the engine sent it. */
@@ -51,8 +54,7 @@ sealed interface ConnectionState {
         /**
          * [connection] is null when the engine has never connected, which reads as disconnected. While [dropped], Mudlet's
          * own retries (with [autoReconnect]) read as [Reconnecting], not as each attempt's connecting and disconnected.
-         * [unreachable] reads as [Unreachable] only without [autoReconnect], as Mudlet tries a failed connection again
-         * then.
+         * [unreachable] reads as [Unreachable], or with [autoReconnect], through Mudlet's retries, as [Retrying].
          */
         fun of(
             engineAttached: Boolean,
@@ -64,6 +66,7 @@ sealed interface ConnectionState {
             !engineAttached -> NoEngine
             connection == "connected" -> Connected
             dropped && autoReconnect -> Reconnecting
+            unreachable && autoReconnect -> Retrying
             connection == null || connection == "disconnected" -> ended(dropped, unreachable && !autoReconnect)
             connection == "connecting" -> Connecting(null)
             connection.startsWith("connecting ") -> Connecting(connection.removePrefix("connecting "))
@@ -91,11 +94,13 @@ sealed interface ConnectionState {
 
 /** The connection ended without the player asking: the game title says so in the error colour, and a banner shows. */
 val ConnectionState.trouble: Boolean
-    get() = this == ConnectionState.Lost || this == ConnectionState.Reconnecting || this == ConnectionState.Unreachable || this is ConnectionState.Failed
+    get() = this == ConnectionState.Lost || this == ConnectionState.Reconnecting || this == ConnectionState.Retrying ||
+        this == ConnectionState.Unreachable || this is ConnectionState.Failed
 
 /** Connected, or on the way to it: closing the game would end a connection. */
 val ConnectionState.live: Boolean
-    get() = this == ConnectionState.Connected || this is ConnectionState.Connecting || this == ConnectionState.Reconnecting
+    get() = this == ConnectionState.Connected || this is ConnectionState.Connecting || this == ConnectionState.Reconnecting ||
+        this == ConnectionState.Retrying
 
 /** Whether Disconnect has a connection, or Mudlet's retries, to stop. */
 val ConnectionState.canDisconnect: Boolean
@@ -118,6 +123,8 @@ fun ConnectionState.text(): String = when (this) {
 
     ConnectionState.Reconnecting -> stringResource(R.string.connection_reconnecting)
 
+    ConnectionState.Retrying -> stringResource(R.string.connection_retrying)
+
     ConnectionState.Lost -> stringResource(R.string.connection_lost)
 
     ConnectionState.Unreachable -> stringResource(R.string.connection_unreachable)
@@ -130,7 +137,7 @@ fun ConnectionState.text(): String = when (this) {
 /**
  * The state as a small icon whose shape, not only its colour, differs per state: a filled dot while connected, an
  * open ring while disconnected, a three-quarter arc while connecting, an arc ending in an arrow while Mudlet
- * reconnects, a struck-through ring once lost, a ring with a bang when it failed or could not connect, a short arc
+ * reconnects or tries again, a struck-through ring once lost, a ring with a bang when it failed or could not connect, a short arc
  * while the engine is away. Decoration: the words go with it.
  */
 @Composable
@@ -155,7 +162,7 @@ fun ConnectionIcon(state: ConnectionState, modifier: Modifier = Modifier, size: 
 
             ConnectionState.NoEngine -> drawArc(color, -90f, 90f, false, topLeft, ring, style = stroke)
 
-            ConnectionState.Reconnecting -> {
+            ConnectionState.Reconnecting, ConnectionState.Retrying -> {
                 drawArc(color, -60f, 300f, false, topLeft, ring, style = stroke)
                 arrowHead(color, stroke.width)
             }

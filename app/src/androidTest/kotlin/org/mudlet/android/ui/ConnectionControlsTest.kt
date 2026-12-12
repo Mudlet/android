@@ -42,9 +42,9 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * The game screen's connection controls against a fake engine (docs/multi-profile.md, "The switcher"): the title bar
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
- * in front; the banner a connect that never connected brings, with Try again, but not for a refused certificate, and
- * a drop's banner for a game that closes the connection at once; and the row below the input line, which takes no
- * room with nothing in it.
+ * in front; the banner a connect that never connected brings, with Try again, or through the retries of "Reconnect
+ * automatically" with Stop and Reconnect now, but not for a refused certificate, and a drop's banner for a game that
+ * closes the connection at once; and the row below the input line, which takes no room with nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -115,6 +115,30 @@ class ConnectionControlsTest {
         session.status("connection", "connecting")
         endFromMenu(R.string.connection_stop_to)
         compose.onNode(banner).assertDoesNotExist()
+    }
+
+    @Test
+    fun withReconnectAutomaticallyTheBannerStaysThroughMudletsRetries_withStopAndReconnectNow() {
+        session.profiles(listOf(game.copy(autoReconnect = true)))
+        compose.waitUntil(WAIT_MS) { EngineClient.profiles?.singleOrNull()?.autoReconnect == true }
+        connectInVain()
+        val message = hasText(string(R.string.connection_banner_retrying, game.name))
+        val stop = hasContentDescription(string(R.string.connection_stop_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        val now = hasContentDescription(string(R.string.connection_reconnect_now_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        waitFor(message)
+        waitFor(stop)
+        waitFor(now)
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+
+        // Mudlet's own next attempt
+        session.status("connection", "connecting")
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "connecting" }
+        compose.onNode(message).assertIsDisplayed()
+        session.status("connection", "disconnected")
+        activate(stop)
+        session.receive("disconnect")
+        waitUntilGone(message)
+        waitFor(connect)
     }
 
     @Test

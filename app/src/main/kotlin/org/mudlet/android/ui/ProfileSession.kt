@@ -90,9 +90,9 @@ class ProfileSession internal constructor(
 
     /**
      * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
-     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop. The raw
-     * state: [ConnectionState.of] leaves it out while "Reconnect automatically" tries again, or a refused certificate
-     * says why.
+     * offline; until it connects, or the player's Connect or Disconnect, so through the attempts "Reconnect
+     * automatically" has Mudlet make by itself. Not after the player's own Stop. The raw state: [ConnectionState.of]
+     * leaves it out while a refused certificate says why.
      */
     var unreachable by mutableStateOf(false)
         private set
@@ -493,8 +493,6 @@ class ProfileSession internal constructor(
                 dropped = !disconnectAsked
                 disconnectAsked = false
             }
-
-            now.startsWith(CONNECTING) -> unreachable = false
 
             now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
                 unreachable = !disconnectAsked

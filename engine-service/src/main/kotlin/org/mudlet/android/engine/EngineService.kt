@@ -56,7 +56,9 @@ class EngineService : QtServiceBase() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            // Once this start has ended: a stop within it is timed as part of it, which Quit's PendingIntent makes a
+            // foreground start, and ActivityManager calls an ANR 20 s on, before onDestroy's STOP_DEADLINE_MS for Qt
+            handler.post { stopSelf() }
             return START_NOT_STICKY
         }
         goForeground()

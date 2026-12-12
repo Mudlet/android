@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -99,11 +100,17 @@ class ProfileSession internal constructor(
 
     /**
      * While [unreachable], Mudlet has been seen to try again by itself, as "Reconnect automatically" has it do after most
-     * failed connects, though not after a secure handshake that fails. A script's disconnect() between two attempts
-     * calls the retries off with no status to tell of it, so this then stays until the player acts.
+     * failed connects; until it connects, the player acts, or no attempt follows a failed one within [retryWaitMs].
      */
     var retrying by mutableStateOf(false)
         private set
+
+    /** How long after a failed attempt [retrying] waits for Mudlet's next one. */
+    @VisibleForTesting
+    internal var retryWaitMs = RETRY_WAIT_MS
+
+    // Each connection status seen as it changes, so that a wait for one can tell whether any came
+    private var connectionChanges = 0
 
     // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
     // thread only
@@ -493,6 +500,7 @@ class ProfileSession internal constructor(
 
     // Only a change seen as it happens counts: an attach resends the status from scratch, which is no drop
     private fun connectionChanged(was: String?, now: String, sawConnecting: Boolean, sawConnected: Boolean) {
+        connectionChanges++
         if (now == CONNECTED) {
             dropped = false
             unreachable = false
@@ -507,16 +515,25 @@ class ProfileSession internal constructor(
                 disconnectAsked = false
             }
 
-            // An attempt the player did not ask for, after one that could not connect: Mudlet's own retry
+            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry, as a
+            // script's connect() looks the same
             now.startsWith(CONNECTING) -> retrying = unreachable && autoReconnect
 
             now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
-                val again = unreachable
+                retrying = unreachable && !disconnectAsked && autoReconnect
                 unreachable = !disconnectAsked
-                retrying = unreachable && again && autoReconnect
                 disconnectAsked = false
+                if (retrying) expectRetry()
             }
         }
+    }
+
+    // A failed attempt tells nothing of whether Mudlet will try again: a secure handshake that fails, or a script's
+    // disconnect(), ends its retries with no status. Mudlet waits at most a minute between two (ctelnet.cpp's
+    // FAILED_CONNECTION_RETRY_MAX_DELAY), so with no attempt by then it has stopped
+    private fun expectRetry() {
+        val seen = connectionChanges
+        main.postDelayed({ if (connectionChanges == seen && retrying) retrying = false }, retryWaitMs)
     }
 
     /** Runs Lua of the app's own in the profile, whose luaResult is no script's; false when it could not go. */
@@ -1140,6 +1157,7 @@ class ProfileSession internal constructor(
         private const val LOADED = " loaded"
         private const val CONNECTED = "connected"
         private const val CONNECTING = "connecting"
+        private const val RETRY_WAIT_MS = 75_000L
         private const val DISCONNECTED = "disconnected"
 
         // Each followed by the profile's name

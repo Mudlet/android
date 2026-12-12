@@ -2365,7 +2365,7 @@
          Keep it short. -->
     <string name="connection_reconnecting_short">Reconnecting…</string>
     <!-- connection_retrying in a few words, under the game's name in the game screen's title, which has little room.
-         Keep it short -->
+         Keep it short. -->
     <string name="connection_retrying_short">Trying again…</string>
     <!-- The connection's state after the connection dropped without the player's Disconnect, and nothing dials again -->
     <string name="connection_lost">Connection lost</string>

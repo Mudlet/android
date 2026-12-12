@@ -109,10 +109,11 @@ class ConnectionTitlePseudoLocaleTest(private val locale: String) {
         waitFor(bannerWith(string(R.string.connection_stop_to, game.name)))
         assertTextFits("the banner, trying again")
 
-        // Without it, the banner of a connect that ended
+        // Without it, the banner of a connect that ended, once the attempt before has gone
         session.profiles(listOf(game.copy(autoReconnect = false)))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles?.singleOrNull()?.autoReconnect == false }
         session.status("connection", "connecting")
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(CONNECTION_BANNER_TAG)).fetchSemanticsNodes().isEmpty() }
         session.status("connection", "disconnected")
         waitFor(hasText(string(R.string.connection_banner_unreachable, game.name)))
         waitFor(bannerWith(string(R.string.connection_try_again_to, game.name)))

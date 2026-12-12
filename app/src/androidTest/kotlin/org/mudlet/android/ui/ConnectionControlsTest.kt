@@ -43,8 +43,9 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
  * in front; the banner a connect that never connected brings, with Try again, or, once Mudlet is seen trying again as
- * "Reconnect automatically" has it do, through its retries with Stop and Reconnect now, but not for a refused
- * certificate, and a drop's banner for a game that closes the connection at once; and the row below the input line, which takes no room with nothing in it.
+ * "Reconnect automatically" has it do, through its retries with Stop and Reconnect now until no attempt comes, but not
+ * for a refused certificate, and a drop's banner for a game that closes the connection at once; and the row below the
+ * input line, which takes no room with nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -136,6 +137,8 @@ class ConnectionControlsTest {
         compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "connecting" }
         compose.onNode(trying).assertIsDisplayed()
         session.status("connection", "disconnected")
+        // Before the player acts, so that the end of Mudlet's attempt is not taken for the end of the player's
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "disconnected" }
 
         activate(bannerButton(R.string.connection_reconnect_now_to))
         assertEquals(game.host, session.receive("connect").getString("host"))
@@ -147,6 +150,20 @@ class ConnectionControlsTest {
         session.receive("disconnect")
         waitUntilGone(trying)
         waitFor(connect)
+    }
+
+    @Test
+    fun withNoAttemptWithinMudletsLongestWaitTheBannerNoLongerSaysItIsTryingAgain() {
+        compose.runOnIdle { EngineClient.front.retryWaitMs = SHORT_WAIT_MS }
+        reconnectAutomatically(true)
+        connectInVain()
+        val couldNot = hasText(string(R.string.connection_banner_unreachable, game.name))
+        waitFor(couldNot)
+        retryInVain()
+        waitFor(hasText(string(R.string.connection_banner_retrying, game.name)))
+        // As after a secure handshake that fails, or a script's disconnect(): Mudlet makes no further attempt
+        waitFor(couldNot)
+        waitFor(bannerButton(R.string.connection_try_again_to))
     }
 
     @Test
@@ -288,6 +305,7 @@ class ConnectionControlsTest {
         const val PINNED = "north"
         const val WAIT_MS = 10_000L
         const val TIMEOUT_MS = 240_000L
+        const val SHORT_WAIT_MS = 3_000L
         val CERTIFICATE = RefusedCertificate("localhost", "localhost", "", "4A:2B", false, true, false, listOf("The certificate is self-signed, and untrusted"))
 
         // Rounding of the bounds to pixels

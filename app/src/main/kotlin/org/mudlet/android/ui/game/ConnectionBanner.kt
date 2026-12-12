@@ -54,9 +54,9 @@ fun ConnectionBanner(state: ConnectionState, game: String, onReconnect: (() -> U
                     BannerButton(stringResource(R.string.connection_stop), stringResource(R.string.connection_stop_to, game), onStop)
                 }
                 if (onReconnect != null) {
-                    when (state) {
-                        ConnectionState.Reconnecting, ConnectionState.Retrying -> BannerButton(stringResource(R.string.connection_reconnect_now), stringResource(R.string.connection_reconnect_now_to, game), onReconnect)
-                        ConnectionState.Lost -> BannerButton(stringResource(R.string.connection_reconnect), stringResource(R.string.connection_reconnect_to, game), onReconnect)
+                    when {
+                        retries -> BannerButton(stringResource(R.string.connection_reconnect_now), stringResource(R.string.connection_reconnect_now_to, game), onReconnect)
+                        state == ConnectionState.Lost -> BannerButton(stringResource(R.string.connection_reconnect), stringResource(R.string.connection_reconnect_to, game), onReconnect)
                         else -> BannerButton(stringResource(R.string.connection_try_again), stringResource(R.string.connection_try_again_to, game), onReconnect)
                     }
                 }

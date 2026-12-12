@@ -2717,7 +2717,8 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       itself. Disconnect from the ⋮ menu: no banner, and a Connect button in the title bar. Connect to a profile on a
       port nothing listens on: the banner says it could not connect, with what may be wrong, and Try again; Stop while it
       connects brings no banner. With "Reconnect automatically" on, from Mudlet's first retry the banner says it is trying
-      again and stays through its retries, with Stop and Reconnect now.
+      again and stays through its retries, with Stop and Reconnect now, until no attempt follows within Mudlet's
+      longest wait (a minute).
     - Three games open, TalkBack off: drag the title sideways. Its name and the console follow the finger, the next
       game's name comes in from the right; let go past about 40% of the title's width, or flick, and it switches with
       a tick; let go short and it springs back. At the first and the last game it only gives a little. The console

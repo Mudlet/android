@@ -40,7 +40,7 @@ sealed interface ConnectionState {
     /** It dropped, and nothing dials again until the player does. */
     data object Lost : ConnectionState
 
-    /** A connection attempt ended before it connected, as when the game is down, and nothing dials again by itself. */
+    /** A connection attempt ended before it connected, as when the game is down, and Mudlet is not seen trying again. */
     data object Unreachable : ConnectionState
 
     /**

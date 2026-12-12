@@ -40,8 +40,14 @@ sealed interface ConnectionState {
     /** It dropped, and nothing dials again until the player does. */
     data object Lost : ConnectionState
 
-    /** A connection attempt ended before it connected, as when the game is down, and nothing dials again by itself. */
+    /** A connection attempt ended before it connected, as when the game is down, and Mudlet is not seen retrying. */
     data object Unreachable : ConnectionState
+
+    /**
+     * A connection attempt ended before it connected, and Mudlet has been seen to try again by itself, as the profile's
+     * "Reconnect automatically" has it do.
+     */
+    data object Retrying : ConnectionState
     data class Failed(val reason: String) : ConnectionState
 
     /** A value this app does not know yet, shown as the engine sent it. */
@@ -51,8 +57,8 @@ sealed interface ConnectionState {
         /**
          * [connection] is null when the engine has never connected, which reads as disconnected. While [dropped], Mudlet's
          * own retries (with [autoReconnect]) read as [Reconnecting], not as each attempt's connecting and disconnected.
-         * [unreachable] reads as [Unreachable] only without [autoReconnect], as Mudlet tries a failed connection again
-         * then.
+         * [unreachable] reads as [Unreachable] once disconnected or, once Mudlet has been seen to try again ([retrying])
+         * with [autoReconnect] still on, as [Retrying] through its attempts; a drop and an error outweigh it.
          */
         fun of(
             engineAttached: Boolean,
@@ -60,11 +66,13 @@ sealed interface ConnectionState {
             dropped: Boolean = false,
             autoReconnect: Boolean = false,
             unreachable: Boolean = false,
+            retrying: Boolean = false,
         ): ConnectionState = when {
             !engineAttached -> NoEngine
             connection == "connected" -> Connected
             dropped && autoReconnect -> Reconnecting
-            connection == null || connection == "disconnected" -> ended(dropped, unreachable && !autoReconnect)
+            unreachable && retrying && autoReconnect && connection?.startsWith("error: ") != true -> Retrying
+            connection == null || connection == "disconnected" -> ended(dropped, unreachable)
             connection == "connecting" -> Connecting(null)
             connection.startsWith("connecting ") -> Connecting(connection.removePrefix("connecting "))
             connection.startsWith("error: ") -> Failed(connection.removePrefix("error: "))
@@ -85,17 +93,24 @@ sealed interface ConnectionState {
             autoReconnect = session.autoReconnect,
             // A refused certificate ends the attempt too, and its own question says why, not the banner's guesses
             unreachable = session.unreachable && session.refusedCertificate == null,
+            retrying = session.retrying,
         )
     }
 }
 
 /** The connection ended without the player asking: the game title says so in the error colour, and a banner shows. */
 val ConnectionState.trouble: Boolean
-    get() = this == ConnectionState.Lost || this == ConnectionState.Reconnecting || this == ConnectionState.Unreachable || this is ConnectionState.Failed
+    get() = when (this) {
+        ConnectionState.Lost, ConnectionState.Reconnecting, ConnectionState.Retrying, ConnectionState.Unreachable, is ConnectionState.Failed -> true
+        else -> false
+    }
 
 /** Connected, or on the way to it: closing the game would end a connection. */
 val ConnectionState.live: Boolean
-    get() = this == ConnectionState.Connected || this is ConnectionState.Connecting || this == ConnectionState.Reconnecting
+    get() = when (this) {
+        ConnectionState.Connected, is ConnectionState.Connecting, ConnectionState.Reconnecting, ConnectionState.Retrying -> true
+        else -> false
+    }
 
 /** Whether Disconnect has a connection, or Mudlet's retries, to stop. */
 val ConnectionState.canDisconnect: Boolean
@@ -118,6 +133,8 @@ fun ConnectionState.text(): String = when (this) {
 
     ConnectionState.Reconnecting -> stringResource(R.string.connection_reconnecting)
 
+    ConnectionState.Retrying -> stringResource(R.string.connection_retrying)
+
     ConnectionState.Lost -> stringResource(R.string.connection_lost)
 
     ConnectionState.Unreachable -> stringResource(R.string.connection_unreachable)
@@ -130,8 +147,8 @@ fun ConnectionState.text(): String = when (this) {
 /**
  * The state as a small icon whose shape, not only its colour, differs per state: a filled dot while connected, an
  * open ring while disconnected, a three-quarter arc while connecting, an arc ending in an arrow while Mudlet
- * reconnects, a struck-through ring once lost, a ring with a bang when it failed or could not connect, a short arc
- * while the engine is away. Decoration: the words go with it.
+ * reconnects or tries again, a struck-through ring once lost, a ring with a bang when it failed or could not connect,
+ * a short arc while the engine is away. Decoration: the words go with it.
  */
 @Composable
 fun ConnectionIcon(state: ConnectionState, modifier: Modifier = Modifier, size: Dp = 16.dp) {
@@ -155,7 +172,7 @@ fun ConnectionIcon(state: ConnectionState, modifier: Modifier = Modifier, size: 
 
             ConnectionState.NoEngine -> drawArc(color, -90f, 90f, false, topLeft, ring, style = stroke)
 
-            ConnectionState.Reconnecting -> {
+            ConnectionState.Reconnecting, ConnectionState.Retrying -> {
                 drawArc(color, -60f, 300f, false, topLeft, ring, style = stroke)
                 arrowHead(color, stroke.width)
             }

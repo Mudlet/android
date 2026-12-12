@@ -192,6 +192,7 @@ private fun TitleName(name: String, slide: Float, modifier: Modifier = Modifier)
 private fun statusLine(state: ConnectionState, stateText: String): String = when (state) {
     is ConnectionState.Connecting -> stringResource(R.string.connection_connecting)
     ConnectionState.Reconnecting -> stringResource(R.string.connection_reconnecting_short)
+    ConnectionState.Retrying -> stringResource(R.string.connection_retrying_short)
     is ConnectionState.Failed -> stringResource(R.string.connection_error_short)
     else -> stateText
 }

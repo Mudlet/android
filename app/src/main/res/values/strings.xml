@@ -2358,9 +2358,15 @@
     <!-- The connection's state after the connection dropped, while Mudlet dials the game again on its own (the
          profile's "Reconnect automatically") -->
     <string name="connection_reconnecting">Connection lost, reconnecting automatically</string>
+    <!-- The connection's state when Mudlet could not connect to the game, while it tries again on its own (the profile's
+         "Reconnect automatically") -->
+    <string name="connection_retrying">Could not connect, trying again automatically</string>
     <!-- connection_reconnecting in a few words, under the game's name in the game screen's title, which has little room.
          Keep it short. -->
     <string name="connection_reconnecting_short">Reconnecting…</string>
+    <!-- connection_retrying in a few words, under the game's name in the game screen's title, which has little room.
+         Keep it short. -->
+    <string name="connection_retrying_short">Trying again…</string>
     <!-- The connection's state after the connection dropped without the player's Disconnect, and nothing dials again -->
     <string name="connection_lost">Connection lost</string>
     <!-- A game's connection state when Mudlet tried to connect to it and could not, as when the game is down or the
@@ -2374,6 +2380,10 @@
     <!-- The banner under the game screen's title bar after the connection dropped, while Mudlet dials the game again on
          its own (the profile's "Reconnect automatically"); %1$s is the game's (profile's) name -->
     <string name="connection_banner_reconnecting">Connection to %1$s lost. Mudlet is reconnecting.</string>
+    <!-- The banner under the game screen's title bar when Mudlet could not connect to the game, while it tries again on
+         its own (the profile's "Reconnect automatically"), written for players new to these games; %1$s is the game's
+         name. Its buttons are Stop (connection_stop) and Reconnect now (connection_reconnect_now) -->
+    <string name="connection_banner_retrying">Could not connect to %1$s. The game may be down, its address may be wrong, or this device may be offline. Mudlet is trying again.</string>
     <!-- The banner under the game screen's title bar after the connection dropped without the player's Disconnect, and
          nothing dials again; %1$s is the game's (profile's) name -->
     <string name="connection_banner_lost">Connection to %1$s lost.</string>
@@ -2393,8 +2403,8 @@
     <!-- What TalkBack reads for Reconnect, the game title's TalkBack action, and the game screen's menu item; %1$s is the
          game's (profile's) name -->
     <string name="connection_reconnect_to">Reconnect to %1$s</string>
-    <!-- The connection banner's button while Mudlet dials a dropped game again on its own: dials at once instead of
-         waiting. Keep it short. -->
+    <!-- The connection banner's button while Mudlet dials the game again on its own, after a drop or a connect that did
+         not connect: dials at once instead of waiting. Keep it short. -->
     <string name="connection_reconnect_now">Reconnect now</string>
     <!-- What TalkBack reads for the Reconnect now button; %1$s is the game's (profile's) name -->
     <string name="connection_reconnect_now_to">Reconnect to %1$s now</string>
@@ -2403,7 +2413,7 @@
     <string name="connection_try_again">Try again</string>
     <!-- What TalkBack reads for the Try again button; %1$s is the game's (profile's) name -->
     <string name="connection_try_again_to">Try connecting to %1$s again</string>
-    <!-- The connection banner's button while Mudlet dials a dropped game again on its own: stops it. Keep it short. -->
+    <!-- The connection banner's button while Mudlet dials the game again on its own: stops it. Keep it short. -->
     <string name="connection_stop">Stop</string>
     <!-- What TalkBack reads for the Stop button, and the game screen's menu item while the app connects to the game;
          %1$s is the game's (profile's) name -->

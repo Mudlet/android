@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -90,18 +91,35 @@ class ProfileSession internal constructor(
 
     /**
      * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
-     * offline; until the next attempt, or the player's Connect or Disconnect. Not after the player's own Stop. The raw
-     * state: [ConnectionState.of] leaves it out while "Reconnect automatically" tries again, or a refused certificate
-     * says why.
+     * offline; until it connects, or the player's Connect or Disconnect, so through any attempt the player did not ask
+     * for, Mudlet's or a script's. Not after the player's own Stop. The raw state: [ConnectionState.of] leaves it out
+     * while a refused certificate says why.
      */
     var unreachable by mutableStateOf(false)
         private set
+
+    /**
+     * Mudlet has been seen to try again by itself while [unreachable], as "Reconnect automatically" has it do after most
+     * failed connects. False again once it connects, the player acts, or no attempt follows a failed one within
+     * [retryWaitMs].
+     */
+    var retrying by mutableStateOf(false)
+        private set
+
+    /** How long after a failed attempt [retrying] waits for Mudlet's next one. */
+    @VisibleForTesting
+    internal var retryWaitMs = RETRY_WAIT_MS
+
+    private val noRetry = Runnable { retrying = false }
 
     // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
     // thread only
     private var disconnectAsked = false
 
-    /** The profile's "Reconnect automatically", as the engine lists it: Mudlet dials again by itself after a drop. */
+    /**
+     * The profile's "Reconnect automatically", as the engine lists it: Mudlet dials again by itself after a drop, or after
+     * a connect that did not connect.
+     */
     val autoReconnect: Boolean
         get() = EngineClient.profiles?.firstOrNull { it.name.equals(name, ignoreCase = true) }?.autoReconnect == true
 
@@ -475,6 +493,8 @@ class ProfileSession internal constructor(
         if (!send(message)) return false
         dropped = false
         unreachable = false
+        retrying = false
+        main.removeCallbacks(noRetry)
         disconnectAsked = disconnecting
         return true
     }
@@ -484,6 +504,8 @@ class ProfileSession internal constructor(
         if (now == CONNECTED) {
             dropped = false
             unreachable = false
+            retrying = false
+            main.removeCallbacks(noRetry)
             disconnectAsked = false
             return
         }
@@ -494,13 +516,29 @@ class ProfileSession internal constructor(
                 disconnectAsked = false
             }
 
-            now.startsWith(CONNECTING) -> unreachable = false
+            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry,
+            // though a script's connect() looks the same
+            now.startsWith(CONNECTING) -> {
+                main.removeCallbacks(noRetry)
+                retrying = unreachable && autoReconnect
+            }
 
             now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
+                retrying = unreachable && !disconnectAsked && autoReconnect
                 unreachable = !disconnectAsked
                 disconnectAsked = false
+                if (retrying) expectRetry()
             }
         }
+    }
+
+    // A failed attempt tells nothing of whether Mudlet will try again: a secure handshake that fails, or a script's
+    // disconnect(), ends its retries with no status. Mudlet waits at most a minute between two (ctelnet.cpp's
+    // FAILED_CONNECTION_RETRY_MAX_DELAY), so with none within [retryWaitMs], a little longer, it has stopped. Only a new
+    // attempt counts, not a status the engine sends again, as on each attach
+    private fun expectRetry() {
+        main.removeCallbacks(noRetry)
+        main.postDelayed(noRetry, retryWaitMs)
     }
 
     /** Runs Lua of the app's own in the profile, whose luaResult is no script's; false when it could not go. */
@@ -733,6 +771,8 @@ class ProfileSession internal constructor(
                     // A new engine restores the connection itself (status restore); the old one's drop is not this one's
                     dropped = false
                     unreachable = false
+                    retrying = false
+                    main.removeCallbacks(noRetry)
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null
@@ -1123,6 +1163,7 @@ class ProfileSession internal constructor(
         private const val LOADED = " loaded"
         private const val CONNECTED = "connected"
         private const val CONNECTING = "connecting"
+        private const val RETRY_WAIT_MS = 75_000L
         private const val DISCONNECTED = "disconnected"
 
         // Each followed by the profile's name

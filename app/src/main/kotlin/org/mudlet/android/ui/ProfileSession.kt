@@ -97,6 +97,9 @@ class ProfileSession internal constructor(
     var unreachable by mutableStateOf(false)
         private set
 
+    // Bite only: what the tests set, unused here
+    internal var retryWaitMs = 75_000L
+
     // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
     // thread only
     private var disconnectAsked = false

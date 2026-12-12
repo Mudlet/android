@@ -42,9 +42,10 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
  * The game screen's connection controls against a fake engine (docs/multi-profile.md, "The switcher"): the title bar
  * menu's Reconnect and Disconnect, and the title bar's Connect once the player has disconnected, with no banner; the
  * banner a drop brings, read after the title bar and before the console, and above the map's room search with the map
- * in front; the banner a connect that never connected brings, with Try again, but not for a refused certificate, and
- * a drop's banner for a game that closes the connection at once; and the row below the input line, which takes no
- * room with nothing in it.
+ * in front; the banner a connect that never connected brings, with Try again, or, once Mudlet is seen trying again as
+ * "Reconnect automatically" has it do, through its retries with Stop and Reconnect now until no attempt comes, but not
+ * for a refused certificate, and a drop's banner for a game that closes the connection at once; and the row below the
+ * input line, which takes no room with nothing in it.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionControlsTest {
@@ -104,7 +105,7 @@ class ConnectionControlsTest {
     fun aConnectThatEndsBeforeItConnectsSaysWhatMayBeWrongAndOffersTryAgain_butNotAfterThePlayersStop() {
         connectInVain()
         val message = hasText(string(R.string.connection_banner_unreachable, game.name))
-        val tryAgain = hasContentDescription(string(R.string.connection_try_again_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        val tryAgain = bannerButton(R.string.connection_try_again_to)
         waitFor(message)
         waitFor(tryAgain)
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()
@@ -118,6 +119,67 @@ class ConnectionControlsTest {
     }
 
     @Test
+    fun withReconnectAutomatically_onceMudletTriesAgainTheBannerSaysSoThroughItsRetries_withStopAndReconnectNow() {
+        reconnectAutomatically(true)
+        connectInVain()
+        // Not before Mudlet is seen trying again, which it does not after every failure
+        val couldNot = hasText(string(R.string.connection_banner_unreachable, game.name))
+        val trying = hasText(string(R.string.connection_banner_retrying, game.name))
+        waitFor(couldNot)
+        retryInVain()
+        waitFor(trying)
+        waitFor(bannerButton(R.string.connection_stop_to))
+        waitFor(bannerButton(R.string.connection_reconnect_now_to))
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+
+        // Through Mudlet's next attempt
+        session.status("connection", "connecting")
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "connecting" }
+        compose.onNode(trying).assertIsDisplayed()
+        session.status("connection", "disconnected")
+        // Before the player acts, so that the end of Mudlet's attempt is not taken for the end of the player's
+        compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "disconnected" }
+
+        activate(bannerButton(R.string.connection_reconnect_now_to))
+        assertEquals(game.host, session.receive("connect").getString("host"))
+        retryInVain()
+        waitFor(couldNot)
+        retryInVain()
+        waitFor(trying)
+        activate(bannerButton(R.string.connection_stop_to))
+        session.receive("disconnect")
+        waitUntilGone(trying)
+        waitFor(connect)
+    }
+
+    @Test
+    fun withNoAttemptWithinMudletsLongestWaitTheBannerNoLongerSaysItIsTryingAgain() {
+        compose.runOnIdle { EngineClient.front.retryWaitMs = SHORT_WAIT_MS }
+        reconnectAutomatically(true)
+        connectInVain()
+        val couldNot = hasText(string(R.string.connection_banner_unreachable, game.name))
+        waitFor(couldNot)
+        retryInVain()
+        waitFor(hasText(string(R.string.connection_banner_retrying, game.name)))
+        // As after a secure handshake that fails, or a script's disconnect(): Mudlet makes no further attempt. The
+        // engine sends its statuses again on each attach, which is no attempt
+        session.status("connection", "disconnected")
+        waitFor(couldNot)
+        waitFor(bannerButton(R.string.connection_try_again_to))
+    }
+
+    @Test
+    fun reconnectAutomaticallyTurnedOnAfterAFailureClaimsNoRetryMudletHasNotMade() {
+        connectInVain()
+        val couldNot = hasText(string(R.string.connection_banner_unreachable, game.name))
+        waitFor(couldNot)
+        reconnectAutomatically(true)
+        compose.waitForIdle()
+        compose.onNode(couldNot).assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.connection_banner_retrying, game.name))).assertDoesNotExist()
+    }
+
+    @Test
     fun aRefusedCertificateBringsItsQuestionAndNotTheBannersGuesses() {
         // As the engine tells it: the certificate, then the end of the attempt
         connectInVain(certificate = CERTIFICATE)
@@ -125,6 +187,19 @@ class ConnectionControlsTest {
         compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "disconnected" && EngineClient.front.unreachable }
         compose.waitForIdle()
         compose.onNode(hasText(string(R.string.connection_banner_unreachable, game.name))).assertDoesNotExist()
+    }
+
+    private fun bannerButton(@StringRes label: Int) = hasContentDescription(string(label, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+
+    private fun reconnectAutomatically(on: Boolean) {
+        session.profiles(listOf(game.copy(autoReconnect = on)))
+        compose.waitUntil(WAIT_MS) { EngineClient.profiles?.singleOrNull()?.autoReconnect == on }
+    }
+
+    // An attempt the app did not send, Mudlet's own, ending as fast as the first
+    private fun retryInVain() {
+        session.status("connection", "connecting")
+        session.status("connection", "disconnected")
     }
 
     private fun endFromMenu(@StringRes item: Int) {
@@ -159,7 +234,7 @@ class ConnectionControlsTest {
     fun aDropsBannerIsReadAfterTheTitleBarAndBeforeTheConsole_andAboveTheMapsRoomSearch() {
         session.status("connection", "disconnected")
         val message = hasText(string(R.string.connection_banner_lost, game.name))
-        val reconnect = hasContentDescription(string(R.string.connection_reconnect_to, game.name)) and hasClickAction() and hasAnyAncestor(banner)
+        val reconnect = bannerButton(R.string.connection_reconnect_to)
         waitFor(message)
         waitFor(reconnect)
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()
@@ -232,6 +307,7 @@ class ConnectionControlsTest {
         const val PINNED = "north"
         const val WAIT_MS = 10_000L
         const val TIMEOUT_MS = 240_000L
+        const val SHORT_WAIT_MS = 3_000L
         val CERTIFICATE = RefusedCertificate("localhost", "localhost", "", "4A:2B", false, true, false, listOf("The certificate is self-signed, and untrusted"))
 
         // Rounding of the bounds to pixels

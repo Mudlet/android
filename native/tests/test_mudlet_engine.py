@@ -6658,11 +6658,12 @@ def time_stamps():
     line = next(m for m in seen if m["t"] == "line" and "Red bold" in m["text"])
     check(started <= line["time"] <= tail["time"] <= now_ms(),
           f"the game's line and the tail carry when they arrived: {started} {line['time']} {tail['time']}")
+
     def is_lag(m):
         return m["t"] == "status" and m["key"] == "lag"
 
-    # Mudlet sends lag 16 ms after each text it reads, but not again for the same numbers: it can come before the tail,
-    # read while the test waited for that, with none after it
+    # Mudlet sends lag 16 ms after it reads text, but not again for the same numbers: it can come before the tail, read
+    # while the test waited for that, with none after it
     m = next(filter(is_lag, seen), None) or c.wait_for(is_lag, timeout=10, collect=seen)
     check(re.fullmatch(r"(-|\d+\.\d{3}) \d+\.\d{3}", m["value"]) is not None, f"lag gives the latency box's two numbers: {m}")
     for shown in ("yes", 1, None):

@@ -75,8 +75,8 @@ BANNER = (
 )
 # The same in three parts BANNER_PAUSE_S apart, so the client reads each apart, as a busy machine can deliver them: its
 # lines, its last line alone and its prompt alone. The last two take a client so little time that Mudlet's latency box
-# shows the same numbers after each
-_LAST_LINE = BANNER.rindex(b"\r\n", 0, len(BANNER) - len(PROMPT) - 2) + 2
+# usually shows the same numbers after each
+_LAST_LINE = BANNER.rindex(b"\r\n", 0, -len(PROMPT) - 2) + 2
 BANNER_PROMPT_LATE = (BANNER[:_LAST_LINE], BANNER[_LAST_LINE : -len(PROMPT)], PROMPT)
 BANNER_PAUSE_S = 0.1
 # A game that has sent no GA (yet): its prompt has neither a line feed nor GA after it

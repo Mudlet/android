@@ -56,10 +56,11 @@ class EngineService : QtServiceBase() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            // Once this start has ended: a stop within it is timed as part of it, which Quit's PendingIntent makes a
-            // foreground start, and ActivityManager reports an ANR after 20 s, before onDestroy's STOP_DEADLINE_MS for
-            // Qt. With this start's id, so that a start that came meanwhile, as the UI's, stands
-            handler.post { stopSelf(startId) }
+            // Once ActivityManager has this start's end: a stop within it is timed as part of it, which Quit's
+            // PendingIntent makes a foreground start, and ActivityManager reports an ANR after 20 s, before onDestroy's
+            // STOP_DEADLINE_MS for Qt. The end goes one way, so a stop sent at once could still reach it first. With this
+            // start's id, so that a start that came meanwhile, as the UI's, stands
+            handler.postDelayed({ stopSelf(startId) }, QUIT_AFTER_MS)
             return START_NOT_STICKY
         }
         goForeground()
@@ -161,5 +162,6 @@ class EngineService : QtServiceBase() {
 
         // MudletEngine waits at exit up to 5 s for a save, then 5 s for each open profile's: room for seven
         private const val STOP_DEADLINE_MS = 45_000L
+        private const val QUIT_AFTER_MS = 500L
     }
 }

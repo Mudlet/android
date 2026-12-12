@@ -10,7 +10,7 @@ title: "Device pass: <phone make and model>, Android <version>"
 
 - Phone: <!-- make and model, e.g. Samsung Galaxy A15 -->
 - Android version: <!-- Settings, About phone -->
-- App version: <!-- About and licences, at the top -->
+- App version: <!-- the "?" button on Profiles (Help and about), at the top -->
 - Installed from: <!-- Google Play or GitHub -->
 - Game(s) used: <!-- name, and whether it uses a secure connection -->
 

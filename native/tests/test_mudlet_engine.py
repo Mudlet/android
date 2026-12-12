@@ -6633,7 +6633,8 @@ def time_stamps():
     status timeStamps: refused with no profile and for a shown that is not a boolean, told at the load, for the button
     and a script's enableTimeStamps() and disableTimeStamps(), to a UI that attaches, as off once the profile closes,
     and kept for its next load; and status lag, the latency box's two numbers, empty once it closes."""
-    game = fake_telnet.start_in_thread()
+    # Its prompt read apart from its lines: lag comes before the tail
+    game = fake_telnet.start_in_thread(banner=fake_telnet.BANNER_PROMPT_LATE)
     profile = "Timestamp Test"
     proc, c = start_engine(profile)
     seen = []
@@ -6657,7 +6658,13 @@ def time_stamps():
     line = next(m for m in seen if m["t"] == "line" and "Red bold" in m["text"])
     check(started <= line["time"] <= tail["time"] <= now_ms(),
           f"the game's line and the tail carry when they arrived: {started} {line['time']} {tail['time']}")
-    m = wait_status(c, "lag", lambda v: True, seen, timeout=10)
+
+    def is_lag(m):
+        return m["t"] == "status" and m["key"] == "lag"
+
+    # Mudlet sends lag 16 ms after it reads text, but not again for the same numbers: it can come before the tail, read
+    # while the test waited for that, with none after it
+    m = next(filter(is_lag, seen), None) or c.wait_for(is_lag, timeout=10, collect=seen)
     check(re.fullmatch(r"(-|\d+\.\d{3}) \d+\.\d{3}", m["value"]) is not None, f"lag gives the latency box's two numbers: {m}")
     for shown in ("yes", 1, None):
         request = {"t": "setTimeStamps"} if shown is None else {"t": "setTimeStamps", "shown": shown}

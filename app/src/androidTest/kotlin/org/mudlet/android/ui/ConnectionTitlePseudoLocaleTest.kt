@@ -99,7 +99,10 @@ class ConnectionTitlePseudoLocaleTest(private val locale: String) {
         waitFor(bannerWith(string(R.string.connection_try_again_to, game.name)))
         assertTextFits("the banner, failed")
 
-        // With "Reconnect automatically", a connect that never connected brings the banner of Mudlet's retries
+        // With "Reconnect automatically", once Mudlet's own next attempt fails too, the banner of its retries
+        session.status("connection", "connecting")
+        session.status("connection", "disconnected")
+        waitFor(hasText(string(R.string.connection_banner_unreachable, game.name)))
         session.status("connection", "connecting")
         session.status("connection", "disconnected")
         waitFor(hasText(string(R.string.connection_banner_retrying, game.name)))

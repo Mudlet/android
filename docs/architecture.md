@@ -516,7 +516,7 @@ button is in the title bar where it has room, the title then the name alone. Aft
 Reconnect now while Mudlet's own "Reconnect automatically" retries (which read as one state, not each attempt), and Try
 again after an error, or after a connect that ended before it connected (`connecting` then `disconnected`, as when
 the game is down), with what may be wrong for a player new to these games: with Stop and Reconnect now in place of Try
-again while "Reconnect automatically" has Mudlet try again itself, and not for a refused certificate, whose question says why. A drop is the connection ending without the player's Disconnect, which the UI tells from the
+again once Mudlet is seen trying again itself ("Reconnect automatically"), and not for a refused certificate, whose question says why. A drop is the connection ending without the player's Disconnect, which the UI tells from the
 status as it changes. The game screen's Reconnect then
 sends `connect` with the front profile's address on its socket, and, while no profile is open, `openProfile` with the
 last one's stored password, as on an engine started again after the notification's Quit, where a bare `connect` would
@@ -2716,8 +2716,8 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       and a banner under the title bar offers Reconnect, or Stop and "Reconnect now" when the profile reconnects by
       itself. Disconnect from the ⋮ menu: no banner, and a Connect button in the title bar. Connect to a profile on a
       port nothing listens on: the banner says it could not connect, with what may be wrong, and Try again; Stop while it
-      connects brings no banner. With "Reconnect automatically" on, the banner stays through Mudlet's retries, with Stop
-      and Reconnect now.
+      connects brings no banner. With "Reconnect automatically" on, from Mudlet's first retry the banner says it is trying
+      again and stays through its retries, with Stop and Reconnect now.
     - Three games open, TalkBack off: drag the title sideways. Its name and the console follow the finger, the next
       game's name comes in from the right; let go past about 40% of the title's width, or flick, and it switches with
       a tick; let go short and it springs back. At the first and the last game it only gives a little. The console

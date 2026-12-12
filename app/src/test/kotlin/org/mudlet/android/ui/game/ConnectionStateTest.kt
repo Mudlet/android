@@ -17,16 +17,24 @@ class ConnectionStateTest {
     }
 
     @Test
-    fun whileMudletTriesAgainByItselfItIsRetrying_throughEachAttempt_withTroubleAndStop() {
+    fun onceMudletIsSeenTryingAgainByItselfItIsRetrying_throughEachAttempt_withTroubleAndStop() {
         for (connection in listOf("disconnected", "connecting", "connecting mud.example.com:23")) {
-            val state = ConnectionState.of(true, connection, autoReconnect = true, unreachable = true)
+            val state = ConnectionState.of(true, connection, autoReconnect = true, unreachable = true, retrying = true)
             assertEquals(connection, ConnectionState.Retrying, state)
             assertTrue(state.trouble)
             assertTrue(state.live)
             assertTrue(state.canDisconnect)
         }
-        assertEquals(ConnectionState.Reconnecting, ConnectionState.of(true, "disconnected", dropped = true, autoReconnect = true, unreachable = true))
-        assertEquals(ConnectionState.Connected, ConnectionState.of(true, "connected", autoReconnect = true, unreachable = true))
+    }
+
+    @Test
+    fun notBeforeMudletIsSeenTryingAgain_norWithReconnectAutomaticallyOff_norOverADropAnErrorOrAConnection() {
+        assertEquals(ConnectionState.Unreachable, ConnectionState.of(true, "disconnected", autoReconnect = true, unreachable = true))
+        assertEquals(ConnectionState.Unreachable, ConnectionState.of(true, "disconnected", unreachable = true, retrying = true))
+        fun of(connection: String, dropped: Boolean = false) = ConnectionState.of(true, connection, dropped, autoReconnect = true, unreachable = true, retrying = true)
+        assertEquals(ConnectionState.Reconnecting, of("disconnected", dropped = true))
+        assertEquals(ConnectionState.Failed("refused"), of("error: refused"))
+        assertEquals(ConnectionState.Connected, of("connected"))
     }
 
     @Test

@@ -29,9 +29,9 @@ const val CONNECTION_BANNER_TAG = "connectionBanner"
  * The banner under the game screen's title bar while a connection the player did not end is being dealt with: lost
  * while Mudlet dials [game] again on its own, with Stop ([onStop]) and Reconnect now; lost with nothing dialling again,
  * with Reconnect; failed, with the reason and Try again; or ended before it connected, with what may be wrong and Try
- * again, or, while Mudlet tries again on its own, with Stop and Reconnect now. Reconnect, Reconnect now and Try again call [onReconnect]; a null action has no button. Nothing shows in any
- * other state, so not after the player's own Disconnect. Its message is a polite live region, read as it changes while
- * it shows.
+ * again, or Stop and Reconnect now while Mudlet tries again on its own. Reconnect, Reconnect now and Try again call
+ * [onReconnect]; a null action has no button. Nothing shows in any other state, so not after the player's own
+ * Disconnect. Its message is a polite live region, read as it changes while it shows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -44,12 +44,13 @@ fun ConnectionBanner(state: ConnectionState, game: String, onReconnect: (() -> U
         ConnectionState.Unreachable -> stringResource(R.string.connection_banner_unreachable, game)
         else -> return
     }
+    val retries = state == ConnectionState.Reconnecting || state == ConnectionState.Retrying
     val colors = MaterialTheme.colorScheme
     Surface(modifier.testTag(CONNECTION_BANNER_TAG), color = colors.errorContainer, contentColor = colors.onErrorContainer) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp)) {
             Text(message, Modifier.padding(end = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                if ((state == ConnectionState.Reconnecting || state == ConnectionState.Retrying) && onStop != null) {
+                if (retries && onStop != null) {
                     BannerButton(stringResource(R.string.connection_stop), stringResource(R.string.connection_stop_to, game), onStop)
                 }
                 if (onReconnect != null) {

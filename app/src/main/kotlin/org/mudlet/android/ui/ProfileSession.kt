@@ -90,18 +90,29 @@ class ProfileSession internal constructor(
 
     /**
      * A connection attempt ended before it connected, as when the game is down, its address is wrong or the device is
-     * offline; until it connects, or the player's Connect or Disconnect, so through the attempts "Reconnect
-     * automatically" has Mudlet make by itself. Not after the player's own Stop. The raw state: [ConnectionState.of]
-     * leaves it out while a refused certificate says why.
+     * offline; until it connects, or the player's Connect or Disconnect, so through any attempt the player did not ask
+     * for, Mudlet's or a script's. Not after the player's own Stop. The raw state: [ConnectionState.of] leaves it out
+     * while a refused certificate says why.
      */
     var unreachable by mutableStateOf(false)
+        private set
+
+    /**
+     * While [unreachable], Mudlet has been seen to try again by itself, as "Reconnect automatically" has it do after most
+     * failed connects, though not after a secure handshake that fails. A script's disconnect() between two attempts
+     * calls the retries off with no status to tell of it, so this then stays until the player acts.
+     */
+    var retrying by mutableStateOf(false)
         private set
 
     // The player asked to disconnect, so the end of the connection that follows is no drop and no failed attempt; main
     // thread only
     private var disconnectAsked = false
 
-    /** The profile's "Reconnect automatically", as the engine lists it: Mudlet dials again by itself after a drop. */
+    /**
+     * The profile's "Reconnect automatically", as the engine lists it: Mudlet dials again by itself after a drop, or after
+     * a connect that did not connect.
+     */
     val autoReconnect: Boolean
         get() = EngineClient.profiles?.firstOrNull { it.name.equals(name, ignoreCase = true) }?.autoReconnect == true
 
@@ -475,6 +486,7 @@ class ProfileSession internal constructor(
         if (!send(message)) return false
         dropped = false
         unreachable = false
+        retrying = false
         disconnectAsked = disconnecting
         return true
     }
@@ -484,6 +496,7 @@ class ProfileSession internal constructor(
         if (now == CONNECTED) {
             dropped = false
             unreachable = false
+            retrying = false
             disconnectAsked = false
             return
         }
@@ -494,8 +507,13 @@ class ProfileSession internal constructor(
                 disconnectAsked = false
             }
 
+            // An attempt the player did not ask for, after one that could not connect: Mudlet's own retry
+            now.startsWith(CONNECTING) -> retrying = unreachable && autoReconnect
+
             now == DISCONNECTED && (sawConnecting || was?.startsWith(CONNECTING) == true) -> {
+                val again = unreachable
                 unreachable = !disconnectAsked
+                retrying = unreachable && again && autoReconnect
                 disconnectAsked = false
             }
         }
@@ -731,6 +749,7 @@ class ProfileSession internal constructor(
                     // A new engine restores the connection itself (status restore); the old one's drop is not this one's
                     dropped = false
                     unreachable = false
+                    retrying = false
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null

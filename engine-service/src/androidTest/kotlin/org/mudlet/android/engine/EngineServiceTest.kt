@@ -1,10 +1,12 @@
 package org.mudlet.android.engine
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,7 +24,7 @@ import java.io.File
 /**
  * EngineService on a device, with the engine the APK was built with (libmudlet in CI's emulator job): it runs in its
  * own :engine process, Qt comes up there and answers the socket handshake, it is in the foreground only while a game is
- * open, its notification says whether that game is connected, it files a game's tells under it, a stop is not undone at the next start and ends an engine stuck in a script, while a killed engine brings its
+ * open, its notification says whether that game is connected, it files a game's tells under it, a stop is not undone at the next start and ends an engine stuck in a script, the notification's Quit with no ANR, while a killed engine brings its
  * profile and connection back (docs/architecture.md, "Restoring the session"), and the TLS backend's libraries load.
  * native/tests/android_instrumented.py runs it.
  */
@@ -206,6 +208,29 @@ class EngineServiceTest {
 
         startEngine()
         attach().attached()
+    }
+
+    @Test
+    fun aQuitFromTheNotificationEndsAnEngineStuckInAScript_withNoAnr() {
+        startEngine()
+        attach().use { probe ->
+            connectToGame(probe)
+            probe.send(Requests.runLua("showNotification(\"$STUCK_TITLE\", \"looping\") while true do end", 1))
+            await("the stuck script's tell", probe = probe) { activeNotifications().firstOrNull { it.title() == STUCK_TITLE } }
+        }
+        val pid = enginePid()!!
+
+        // The Quit the player taps, as a script holds the engine: onDestroy waits for Qt, which never stops, until its deadline
+        val notification = await("the engine's notification") { engineNotification() }
+        notification.notification.actions.single { it.title.toString() == context.getString(R.string.engine_notification_quit) }.actionIntent.send()
+        awaitEngineGone()
+
+        // Android 10 and earlier record no reason; the next UI would offer to report an ANR as a crash (EngineCrash.kt)
+        if (Build.VERSION.SDK_INT < 30) return
+        val exit = await("the engine's exit to be recorded") {
+            context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(context.packageName, pid, 1).firstOrNull()
+        }
+        assertNotEquals("why the engine ended: ${exit.description}", ApplicationExitInfo.REASON_ANR, exit.reason)
     }
 
     @Test

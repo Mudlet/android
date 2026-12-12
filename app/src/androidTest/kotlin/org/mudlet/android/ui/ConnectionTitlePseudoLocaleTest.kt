@@ -109,7 +109,7 @@ class ConnectionTitlePseudoLocaleTest(private val locale: String) {
         waitFor(bannerWith(string(R.string.connection_stop_to, game.name)))
         assertTextFits("the banner, trying again")
 
-        // Without it, the banner of a connect that ended; the attempt before shows it already, so first its banner goes
+        // Without it, the banner of a connect that ended. The attempt before already shows that banner, so it must go first
         session.profiles(listOf(game.copy(autoReconnect = false)))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles?.singleOrNull()?.autoReconnect == false }
         session.status("connection", "connecting")

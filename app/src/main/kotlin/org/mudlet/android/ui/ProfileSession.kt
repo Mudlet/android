@@ -516,8 +516,8 @@ class ProfileSession internal constructor(
                 disconnectAsked = false
             }
 
-            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry, though
-            // a script's connect() looks the same
+            // An attempt the player did not ask for, after one that could not connect: taken for Mudlet's own retry,
+            // though a script's connect() looks the same
             now.startsWith(CONNECTING) -> {
                 main.removeCallbacks(noRetry)
                 retrying = unreachable && autoReconnect

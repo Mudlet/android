@@ -17,7 +17,8 @@ It installs and launches the app, then drives the UI through the debug build's S
   6. told that memory is short (am send-trim-memory), the engine saves the profile;
   7. a Geyser mini console a script makes reaches the UI, shown, with the line it cecho()s;
   8. a sound a script plays (playSoundFile) plays from :engine through Android's media stream (dumpsys audio), and goes
-     on with the screen off; the first ttsSpeak() is spoken (ttsSpeechStarted), when the device has a TTS engine;
+     on with the screen off; a sound in each format of native/tests/sounds plays, an MP3 stream over HTTPS
+     and an HLS stream over HTTP; the first ttsSpeak() is spoken (ttsSpeechStarted), when the device has a TTS engine;
   9. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
      and three open goes to <out>/memory.json, to size ControlBridge::maxOpenProfiles by;
   10. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
@@ -34,13 +35,17 @@ usage: android_smoke.py --apk <app-debug.apk> --out <dir for logcat, screenshot,
 """
 import argparse
 import base64
+import functools
+import http.server
 import json
 import os
 import re
 import shlex
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -254,6 +259,68 @@ TONE_LUA = (
     '.. le(rate * 2, 4) .. le(2, 2) .. le(16, 2) .. "data" .. le(#data, 4) .. data) f:close() '
     'playSoundFile({name = getMudletHomeDir() .. "/smoke-tone.wav", loops = -1})'
 )
+
+
+# One second of the tone in each of the common formats scripts and games play sounds in (docs/licences.md, "FFmpeg"): made with
+# ffmpeg, as native/tests/sounds/README.md says
+SOUNDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
+SOUND_FILES = sorted(f for f in os.listdir(SOUNDS) if f.startswith("tone."))
+assert SOUND_FILES, f"no tone.* in {SOUNDS}"
+# Each goes to the device as hex in one argument of adb shell, which Linux caps at 128 KiB
+assert all(os.path.getsize(os.path.join(SOUNDS, f)) <= 60_000 for f in SOUND_FILES), f"a tone.* in {SOUNDS} is over 60 kB"
+
+
+def sound_lua(name, data):
+    """Lua that writes data to the profile's folder as name, as hex, which a broadcast's extra carries, and plays it
+    over and over, so that a pass ends and the next starts."""
+    return (f'local path = getMudletHomeDir() .. "/smoke-format-{name}" '
+            'local f = assert(io.open(path, "wb")) '
+            f'f:write((("{data.hex()}"):gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end))) f:close() '
+            'playSoundFile({name = path, loops = -1})')
+
+
+def check_sound_plays(dev, what, file, play, stop, playing_lua=None):
+    """That the sound play() starts, looped, which Mudlet's events name file, plays one pass to its end and starts the next,
+    with no media error naming it in logcat, and that playing_lua, if given, still finds it playing; then stop()s it.
+    Each pass raises sysMediaStarted, and sysMediaFinished at its end, so one finished says nothing."""
+    started = f"[smoke sound] sysMediaStarted {file}"
+    playing = f"[smoke sound] playing {file}"
+
+    def shown(s, text):
+        return sum(text in line.get("text", "") for line in s.get("lines", []))
+
+    def media_errors():
+        return [ln for ln in dev.log_text().splitlines() if "media player error" in ln and f'/{file}"' in ln]
+
+    play()
+    try:
+        dev.wait(f"{what} to play a pass and start the next", lambda s: shown(s, started) >= 2, 20)
+    except SmokeFailure as e:
+        raise SmokeFailure(f"{e}; the engine's media errors for it in logcat: {media_errors()[-3:]}")
+    errors = media_errors()
+    if errors:
+        raise SmokeFailure(f"{what} played, but logcat has media errors for it: {errors[-3:]}")
+    if playing_lua:
+        dev.command("lua", code=f'if {playing_lua} then echo("{playing}\\n") end')
+        dev.wait(f"{what} still playing", lambda s: shown(s, playing), 15)
+    stop()
+
+
+def serve_sounds(tls):
+    """Serves native/tests/sounds on a port of this host the emulator reaches, over HTTPS with a new self-signed
+    certificate when tls (Qt has FFmpeg verify none for the URL it opens), and returns the port."""
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=SOUNDS)
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), handler)
+    if tls:
+        work = tempfile.mkdtemp()
+        key, cert = os.path.join(work, "key.pem"), os.path.join(work, "cert.pem")
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj",
+                        f"/CN={HOST_FROM_EMULATOR}", "-keyout", key, "-out", cert], check=True, capture_output=True)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert, key)
+        server.socket = ctx.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_address[1]
 
 
 def engine_players(pid):
@@ -474,6 +541,30 @@ def run(dev, apk):
     dev.wait("the UI to attach again after the screen came back on",
              lambda s: s["link"].startswith("attached to pid") and s["enginePid"] == engine_pid, 60)
     dev.command("lua", code="stopSounds()")
+
+    step("a sound in each common format decodes and plays, a sound streams over HTTPS and an HLS stream over HTTP")
+    # After the first sound every sound plays through one output the engine mixes into, so the device cannot tell one
+    # sound from another: Mudlet's own events and its lists of what plays can
+    dev.command("lua", code='for _, e in ipairs({"sysMediaStarted", "sysMediaFinished"}) do '
+                            'registerAnonymousEventHandler(e, function(name, file) '
+                            'echo("[smoke sound] " .. name .. " " .. tostring(file) .. "\\n") end) end')
+    for sound in SOUND_FILES:
+        with open(os.path.join(SOUNDS, sound), "rb") as f:
+            code = sound_lua(sound, f.read())
+            check_sound_plays(dev, sound, f"smoke-format-{sound}", lambda: dev.command("lua", code=code),
+                              lambda: dev.command("lua", code="stopSounds()"),
+                              f'#getPlayingSounds({{name = getMudletHomeDir() .. "/smoke-format-{sound}"}}) > 0')
+    ok(f"each of {', '.join(SOUND_FILES)} starts and plays on")
+    # As a game streams with MCMP (GMCP Client.Media.Play with stream, which no Lua function has for sound), over
+    # https, and HLS over http: FFmpeg opens each segment with options of its own, not Qt's tls_verify=0, so with no CA
+    # store of its own it refuses every certificate there, the APK's as Qt's FFmpeg did
+    for name, scheme, port in (("tone.mp3", "https", serve_sounds(True)), ("radio.m3u8", "http", serve_sounds(False))):
+        play = json.dumps({"name": name, "url": f"{scheme}://{HOST_FROM_EMULATOR}:{port}/", "type": "music",
+                           "stream": True, "loops": -1})
+        check_sound_plays(dev, f"{name} streamed over {scheme}", name,
+                          lambda: dev.command("send", text=f"gmcp Client.Media.Play {play}"),
+                          lambda: dev.command("send", text="gmcp Client.Media.Stop {}"))
+    ok("a sound streamed from an https URL plays, FFmpeg's TLS through the APK's OpenSSL, and an HLS stream over http")
 
     step("ttsSpeak(): the first thing a script says is spoken, while the engine is still starting")
     engines = [line.strip() for line in shell("cmd package query-services --brief -a android.intent.action.TTS_SERVICE",

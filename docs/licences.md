@@ -58,7 +58,7 @@ and the commit of this repository the APK was built from, whose scripts are how 
 
 The links are to servers outside this project, so every GitHub release of the app also carries the source itself:
 `scripts/build-source-bundle.sh` makes a tar of this repository and Mudlet at the commits built, the Lua modules,
-the dependencies' and OpenSSL's source archives, and Qt's source of the modules the APK ships with Qt's FFmpeg
+the dependencies' and OpenSSL's source archives, and Qt's source of the modules the APK ships with the FFmpeg release
 ([`ptb.md`](ptb.md), "The source bundle", says what is in it, and why Qt's whole source is linked rather than
 bundled).
 
@@ -70,10 +70,12 @@ What the APK ships, as checked in the APKs CI builds:
   `.so` files that the engine loads dynamically: Core, Gui, Network, Concurrent, Core5Compat, Multimedia, OpenGL, Svg
   and TextToSpeech. They are the Qt Company's prebuilt, unmodified binaries of Qt 6.12.0 (installed by `aqtinstall`).
   Nothing of Qt is linked statically (QtKeychain, which is, is not Qt and is BSD licensed).
-- **FFmpeg**: Qt Multimedia's FFmpeg backend brings Qt's own build of FFmpeg 9.0.1, LGPL v2.1
+- **FFmpeg**: Qt Multimedia's FFmpeg backend loads FFmpeg 9.0.1, the release Qt's plugin is built against, LGPL v2.1
   or later without its GPL parts, as `libavcodec.so`, `libavformat.so`, `libavutil.so`, `libswresample.so` and
-  `libswscale.so`, loaded dynamically too. The About screen links its source release; Qt's build scripts for it are
-  in Qt's `qt5` repository (`coin/provisioning`).
+  `libswscale.so`, loaded dynamically too. The APK carries our build of it rather than Qt's:
+  [`scripts/build-ffmpeg.sh`](../scripts/build-ffmpeg.sh) builds it from that release's source with only the audio
+  decoders and containers sounds come in (WAV, AIFF, MP3, Ogg Vorbis, Opus, FLAC, AAC and M4A, WMA and a few more),
+  a sixth of the size of Qt's, and is how to rebuild it. The About screen links its source release.
 - **Qt's Java code** (`Qt6Android*.jar`, which `androiddeployqt` stages) is compiled into the app's dex and, in a
   release, minified by R8 with the rest of the app. Replacing it means rebuilding the APK, which the next section
   covers.
@@ -93,7 +95,10 @@ that is to rebuild it:
    installer lays it out (`gcc_64/` and `android_arm64_v8a/`). For Android, configure with
    `-platform android-clang -android-ndk <NDK 28.2.13676358> -android-sdk <SDK> -android-abis arm64-v8a
    -qt-host-path <your host Qt> -submodules qtbase,qtsvg,qtmultimedia,qt5compat,qtspeech`, then
-   `cmake --build .` and `cmake --install .`. Keep to 6.12.0's private API, which
+   `cmake --build .` and `cmake --install .`. Qt Multimedia's FFmpeg plugin, which plays the engine's sounds, builds
+   only against an FFmpeg: build FFmpeg 9.0.1 first with `KEEP_WORK=1 scripts/build-ffmpeg.sh` against the
+   installer's Qt 6.12.0 (whose SBOM names the release), and add `-ffmpeg-dir <its prefix>.work/install
+   -ffmpeg-deploy` to the configure line. Keep to 6.12.0's private API, which
    `native/enginehost/AndroidServiceSetup.cpp` relies on ([`architecture.md`](architecture.md), "Qt internals
    relied on").
 2. Set `QT_ROOT` to that directory and build as [`CONTRIBUTING.md`](../CONTRIBUTING.md) says ("Build"), with

@@ -103,6 +103,11 @@ jobs:
         with:
           ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
 
+      - uses: ./.github/actions/android-ffmpeg
+        with:
+          qt-version: ${{ steps.toolchain.outputs.qt-version }}
+          ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
+
       - name: Build the APK
         run: LIBMUDLET_BUILD_DIR="$GITHUB_WORKSPACE/build" scripts/build-apk.sh
 
@@ -179,6 +184,7 @@ jobs:
             echo
             sed 's/^/    /' deps/prefix/versions.txt 2>/dev/null || true
             sed -n 's/^openssl /    openssl /p' deps/openssl-arm64-v8a/versions.txt 2>/dev/null || true
+            sed -n 's/^ffmpeg \([^ ]*\).*/    ffmpeg \1/p' deps/ffmpeg-arm64-v8a/versions.txt 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
 
   # libmudlet for the host, with the options an Android build has, and the real engine on it, tested through the
@@ -325,6 +331,12 @@ jobs:
       - uses: ./.github/actions/android-openssl
         with:
           abi: x86_64
+          ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
+
+      - uses: ./.github/actions/android-ffmpeg
+        with:
+          abi: x86_64
+          qt-version: ${{ steps.toolchain.outputs.qt-version }}
           ndk-version: ${{ steps.toolchain.outputs.ndk-version }}
 
       - name: Build the APK and the test APKs

@@ -65,7 +65,10 @@ the checkout (see "Lua 5.1 FORTIFY fix" under [CI](#ci)).
 and its Qt libraries into `engine-service/qtdeploy` with `androiddeployqt --aux-mode`, then runs Gradle's
 `:app:assembleDebug`. The engine's APK carries OpenSSL for Qt's TLS backend: the first run builds it into
 `native/openssl-<abi>` with [`scripts/build-openssl.sh`](scripts/build-openssl.sh), or `OPENSSL_PREFIX` names a
-prefix that script made (see "TLS" in [`docs/architecture.md`](docs/architecture.md)). The APK is `app/build/outputs/apk/debug/app-debug.apk`. Gradle arguments go after the script's
+prefix that script made (see "TLS" in [`docs/architecture.md`](docs/architecture.md)), and FFmpeg for Qt
+Multimedia, audio only, in place of Qt's own build: built into `native/ffmpeg-<abi>` with
+[`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh), or `FFMPEG_PREFIX` names a prefix that script made (see
+"Sound: FFmpeg" in [`docs/architecture.md`](docs/architecture.md)). The APK is `app/build/outputs/apk/debug/app-debug.apk`. Gradle arguments go after the script's
 name: `-PextractNativeLibs=true` has the installer extract the native libraries (see "Native libraries" in
 [`docs/architecture.md`](docs/architecture.md)).
 
@@ -153,8 +156,9 @@ The workflows it calls:
     the Mudlet checkout and says so in its log. A local checkout keeps that change.
   - Its **libmudlet** job first runs `:suggest`'s tests, which need no Mudlet.
   - It builds OpenSSL for Android with [`scripts/build-openssl.sh`](scripts/build-openssl.sh) (a pinned release and
-    its checksum), cached under the script's hash by `.github/actions/android-openssl`, then the arm64-v8a debug APK
-    with libmudlet as the engine, linked through the `libmudlet::headless` target that
+    its checksum), cached under the script's hash by `.github/actions/android-openssl`, and FFmpeg with
+    [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh), cached likewise by `.github/actions/android-ffmpeg`, then
+    the arm64-v8a debug APK with libmudlet as the engine, linked through the `libmudlet::headless` target that
     [`scripts/export-libmudlet.py`](scripts/export-libmudlet.py) writes from the runner's link line. It runs on every
     change to the app, so every pull request that changes it has an APK to install.
   - It runs the app's JVM tests, and Android lint on `:app` and `:engine-service`, where a warning fails (`lint.xml`

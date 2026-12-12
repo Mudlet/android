@@ -23,6 +23,10 @@ on:
       - "**/*.gradle.kts"
       - gradle.properties
       - scripts/build-apk.sh
+      - scripts/build-ffmpeg.sh
+      - scripts/build-openssl.sh
+      - .github/actions/android-ffmpeg/**
+      - .github/actions/android-openssl/**
       - scripts/build-release.sh
       - scripts/build-source-bundle.sh
       - scripts/merge-qtdeploy.py

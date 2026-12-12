@@ -1832,6 +1832,9 @@ for a running profile is the one kept for its restore.
   media volume), and plays on with the screen off, through the same output (its `piid`): as the engine's first sound
   it keeps an output of its own, as Mudlet checks the media backend only then (`TMediaVoice`), not `TAudioMixer`'s; Qt's
   FFmpeg backend closes that and opens another at each pass of a loop, so the tone (30 s) outlasts the check;
+- that a sound in each format of `native/tests/sounds`, an MP3 stream served over HTTPS from the host and an HLS
+  stream over HTTP each play a pass to its end and start the next, by Mudlet's `sysMediaStarted`, with no media error in logcat
+  ("Sound: FFmpeg");
 - that the first `ttsSpeak()` a script makes is spoken and raises `ttsSpeechStarted`, on a device with a text to
   speech engine: Android's engine binds to the TTS service after it is built, and Mudlet/Mudlet#13123 keeps what is
   said until then;
@@ -2514,6 +2517,31 @@ plugin finds them, and that `supportsSsl()` is true. The same goes for the syste
 Android's CAs, how long fetching them takes at the first connection, and whether a CA the user installed is
 trusted.
 Item 13 of the on-device checklist covers this.
+
+## Sound: FFmpeg
+
+Qt Multimedia plays sounds through its FFmpeg backend, which loads FFmpeg's shared libraries by name. Qt's own build
+of FFmpeg decodes every video format and is 17.3 MB of `lib/arm64-v8a`; the engine plays only sound, as it shows no
+video (`playVideoFile` finds no video widget in the headless engine). So the APK carries
+[`scripts/build-ffmpeg.sh`](../scripts/build-ffmpeg.sh)'s build instead, 2.9 MB: the same FFmpeg release, so that
+the plugin, compiled against that release's headers, finds the same structures and symbol versions, with only the
+audio decoders, the containers they come in, the parsers they need, HLS with its MPEG-TS and AES for internet radio,
+and the file, http and https protocols (MCMP's `stream` plays from a URL, through the APK's OpenSSL, which FFmpeg
+links). `scripts/build-apk.sh` copies it over the
+FFmpeg `androiddeployqt` stages, and drops (0.6 MB) Qt's stubs for its OpenSSL and Qt's Android media backend,
+which Qt uses only when `QT_MEDIA_BACKEND` asks for it, and their names in `libs.xml`, whose every library Qt's
+loader loads before the engine. CI builds it once per version of this script, `build-openssl.sh`, Qt and the NDK,
+and caches it (`.github/actions/android-ffmpeg`).
+
+An HLS stream over https does not play, as it did not with Qt's FFmpeg either: Qt turns FFmpeg's certificate check
+off for the URL it opens, but FFmpeg opens each segment with options of its own, where the check stays on, and
+FFmpeg has no CA store on Android. The script fails unless the FFmpeg it builds is the one Qt for Android's SBOM
+names. A file with a video track does
+not play (`docs/divergences.md`, "Sound files with a video track"). The smoke test plays a sound in each format of
+`native/tests/sounds`, an MP3 stream over HTTPS and an HLS stream over HTTP, and checks by Mudlet's media events, its lists of what
+plays and logcat that each plays a pass to its end and starts the next (`android_smoke.py`); CI's APK check, that
+`libavformat.so` needs `libssl_3.so`, as only this build's does, and that every FFmpeg function the plugin calls, at
+its symbol version, is in it.
 
 ## On-device checklist
 

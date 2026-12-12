@@ -3,7 +3,7 @@
 # time: Qt for Android is built against OpenSSL 3 and dlopens libcrypto_3.so and libssl_3.so (the major version as a
 # suffix, so that the system's own libcrypto.so and libssl.so are never picked up). Their SONAMEs carry the suffix too,
 # and libssl_3.so needs libcrypto_3.so. Writes <prefix>/lib/libcrypto_3.so and libssl_3.so, stripped and 16 KB page
-# aligned, and <prefix>/versions.txt.
+# aligned, its headers in <prefix>/include, for scripts/build-ffmpeg.sh, and <prefix>/versions.txt.
 #
 # Usage: ANDROID_NDK_ROOT=... scripts/build-openssl.sh <prefix>
 # Optional: ANDROID_ABI (arm64-v8a or x86_64), ANDROID_API (28), JOBS (nproc), WORK_DIR (default <prefix>.work: a
@@ -99,6 +99,9 @@ for lib in "libcrypto$variant.so" "libssl$variant.so"; do
         (( align >= 0x4000 )) || { echo "$lib has segments aligned to $align, below 16 KB" >&2; exit 1; }
     done
 done
+rm -rf "$prefix/include"
+mkdir -p "$prefix/include"
+cp -R "$src/include/openssl" "$prefix/include/"
 needed=$("$readelf" -dW "$prefix/lib/libssl$variant.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')
 grep -qxF "libcrypto$variant.so" <<< "$needed" \
     || { printf 'libssl%s.so does not need libcrypto%s.so, but:\n%s\n' "$variant" "$variant" "$needed" >&2; exit 1; }

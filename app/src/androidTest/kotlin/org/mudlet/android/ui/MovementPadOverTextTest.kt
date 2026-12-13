@@ -64,7 +64,9 @@ class MovementPadOverTextTest {
 
     private val pad = hasTestTag(MOVEMENT_PAD_TAG)
     private val console = hasScrollToIndexAction()
-    private val input = hasSetTextAction()
+
+    // The input line, not the room search the map in front has
+    private val input by lazy { hasSetTextAction() and hasText(string(R.string.input_label)) }
 
     @Before
     fun openTheGameScreen() {

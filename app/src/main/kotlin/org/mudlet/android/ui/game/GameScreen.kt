@@ -64,7 +64,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -220,6 +220,33 @@ fun GameScreen(
     }
 }
 
+/**
+ * Where the main console is in the box of the game's text, which also holds the script's bars, borders and window
+ * switcher round it: [gaps] are its distances from each of the box's sides, in pixels, once both are laid out.
+ */
+private class ConsoleInText {
+    var text: LayoutCoordinates? = null
+        set(value) {
+            field = value
+            measure()
+        }
+    var console: LayoutCoordinates? = null
+        set(value) {
+            field = value
+            measure()
+        }
+    var gaps by mutableStateOf(Rect.Zero)
+        private set
+
+    // Unclipped, as a swipe between games slides both past the window's edge, which window bounds would be cut at
+    private fun measure() {
+        val text = text?.takeIf { it.isAttached } ?: return
+        val console = console?.takeIf { it.isAttached } ?: return
+        val inside = text.localBoundingBoxOf(console, clipBounds = false)
+        gaps = Rect(inside.left, inside.top, text.size.width - inside.right, text.size.height - inside.bottom)
+    }
+}
+
 // What a composition last saw, which changing does not compose again
 private class Last<T> {
     var value: T? = null
@@ -264,8 +291,7 @@ private fun ProfileGameScreen(
     var inputHeight by remember { mutableIntStateOf(0) }
     var underInputHeight by remember { mutableIntStateOf(0) }
     var padOverTextHeight by remember { mutableIntStateOf(0) }
-    var textArea by remember { mutableStateOf(Rect.Zero) }
-    var consoleArea by remember { mutableStateOf(Rect.Zero) }
+    val consoleInText = remember { ConsoleInText() }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
     val consoleCopy = remember { ConsoleCopy() }
@@ -545,7 +571,7 @@ private fun ProfileGameScreen(
                         },
                     )
                 }
-                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { textArea = it.boundsInWindow() }) {
+                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { consoleInText.text = it }) {
                     val textSizeSp = Settings.textSize.value
                     val colors = ConsoleColors.of(c.status["consoleColors"])
                     // One map on the screen: none behind the text while it is beside it
@@ -578,7 +604,7 @@ private fun ProfileGameScreen(
                             onTextSize = Settings.textSize::set,
                             onScreenSize = EngineClient::setGameConsoleSize,
                             onToCommandLine = { picked = it },
-                            consoleModifier.onGloballyPositioned { consoleArea = it.boundsInWindow() }.tourTarget(TourTarget.CONSOLE),
+                            consoleModifier.onGloballyPositioned { consoleInText.console = it }.tourTarget(TourTarget.CONSOLE),
                             links = c.links,
                             onMakeTrigger = onMakeTrigger,
                             searchQuery = if (searching) search.query else "",
@@ -607,9 +633,9 @@ private fun ProfileGameScreen(
                         val inset = with(density) {
                             fun gap(px: Float) = px.coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN
                             Modifier.absolutePadding(
-                                left = gap(consoleArea.left - textArea.left),
-                                right = gap(textArea.right - consoleArea.right),
-                                bottom = gap(textArea.bottom - consoleArea.bottom),
+                                left = gap(consoleInText.gaps.left),
+                                right = gap(consoleInText.gaps.right),
+                                bottom = gap(consoleInText.gaps.bottom),
                             )
                         }
                         pad(Modifier.align(corner).then(inset).onSizeChanged { padOverTextHeight = it.height }, true)

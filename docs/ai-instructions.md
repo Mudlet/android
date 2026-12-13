@@ -64,10 +64,9 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
 - Stored names are the player's data: renaming one alone orphans what players already have. Rename one only with a
   migration that runs before the first read, and a test that reads the old name. They are:
   - the application id `org.mudlet.mudlet` (`.ptb` for the PTB);
-  - the SharedPreferences `settings` (the keys in `data/Settings.kt`, such as `movementPadSide`, where the movement
-    pad over the text sits too, and `movementPadOverText`), `engine` (`qpaPlatform`, `lastProfile`,
-    `startSizes`, `lastHost:`, `lastPort:` and `lastTls:` before a profile's name, and `mapAutoDownload:` before its
-    lowercased name) and `ui` (with `callout:<id>:dismissed` and `callout:<id>:shown` for each feature callout);
+  - the SharedPreferences `settings` (the keys in `data/Settings.kt`, such as `movementPadOverText`), `engine`
+    (`qpaPlatform`, `lastProfile`, `startSizes`, `lastHost:`, `lastPort:` and `lastTls:` before a profile's name, and
+    `mapAutoDownload:` before its lowercased name) and `ui` (with `callout:<id>:dismissed` and `callout:<id>:shown` for each feature callout);
   - `hiddenGames` in `ui`: the names of the games of "More games" the player hid (`HiddenGames`);
   - `packageUiShown:` before a profile's lowercased name in `engine`: the names of the packages whose interface the
     player shows though it is made for larger screens (`ScriptWindowsClient.shownAnyway`);

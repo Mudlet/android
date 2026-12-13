@@ -466,16 +466,16 @@ the whole height the band had (`PadOverText` in `ui/game/MovementPad.kt`). The p
 side, with the one that moves it to the other corner in every design; the side is remembered as the setting is.
 - At rest its fill lets the text show through, opaque while a finger is on it, a mouse over it, the keyboard's or
   the remote's focus in it, or TalkBack on: the jump to the newest line's way (`seeThroughAlpha` in
-  `ui/game/SeeThrough.kt`), at an opacity of its own, 0.7, as at the jump's the pad's ink would fall under 4.5:1 over
-  white or black text. Its keys and strip have no
+  `ui/game/SeeThrough.kt`), at an opacity of its own, 0.7, as at the jump's the dark colours' ink would fall under 4.5:1
+  over white text. Its keys and strip have no
   fill of their own over the text, only the pad's, and everything on it is drawn in the theme's `onSurface` on its
-  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps at least 5.41:1 in the dark
-  colours and 7.79:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
+  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps over 5:1 in the dark
+  colours and over 7:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
 - It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
   under the input line as without the setting.
 - TalkBack reads it where it reads the pad under the input line: after the input line's Send button, its buttons
-  together, then its keys, and before the script windows.
+  together and its keys together, left to right, and before the script windows.
 
 `MovementPadOverTextTest` tries on the game screen that the text grows by the band's height, the pad is over it and
 clear of the input line and the jump to the newest line, see-through at rest and opaque under a finger or with

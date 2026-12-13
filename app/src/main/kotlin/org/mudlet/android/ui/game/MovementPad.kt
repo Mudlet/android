@@ -195,14 +195,15 @@ private fun PadOverText(modifier: Modifier, content: @Composable () -> Unit) {
 /** The pad over the text's [fill], and its [ink], for its glyphs, text and outlines, in [ColorScheme] terms. */
 internal class PadOverTextColours(val fill: Color, val ink: Color) {
     companion object {
-        // The scheme's extremes, the darkest and the lightest it has, leave the most contrast over the game's colours
+        // The scheme's pair for text on its background, far apart in tone in every scheme, so they leave the most
+        // contrast over the game's colours
         fun of(scheme: ColorScheme) = PadOverTextColours(scheme.surface, scheme.onSurface)
     }
 }
 
 /**
  * The fill's opacity at rest: three tenths of the game's text under it comes through, less than through the jump to the
- * newest line, as at four tenths the ink would fall under 4.5:1 over white or black text; at this it keeps it
+ * newest line, as at four tenths the dark colours' ink would fall under 4.5:1 over white text; at this it keeps it
  * (PadOverTextContrastTest).
  */
 internal const val PAD_OVER_TEXT_RESTING_ALPHA = 0.7f
@@ -219,7 +220,6 @@ private val PAD_OVER_TEXT_OUTLINE = 1.dp
  */
 @Composable
 private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
-    // Over the text the pad is in a corner, not across the screen, so it keeps to the side as the others do
     if (LocalOverText.current) {
         val buttons = @Composable {
             Column {

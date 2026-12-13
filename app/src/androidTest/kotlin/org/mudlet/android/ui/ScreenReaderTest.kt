@@ -64,6 +64,7 @@ import org.mudlet.android.protocol.ServerEncodings
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import org.mudlet.android.ui.game.HardwareKeyboard
+import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
 import org.mudlet.android.ui.settings.encodingLabels
 
 /**
@@ -346,6 +347,54 @@ class ScreenReaderTest {
         compose.runOnIdle { Settings.movementPadDesign.set(Settings.MovementPadDesign.THUMB) }
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasContentDescription(string(R.string.movement_again_none))).fetchSemanticsNodes().size == 1 }
         compose.onNode(hasContentDescription(string(R.string.movement_again_none))).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    @Test
+    fun overTheTextEachMovementPadDesignsControlsAreButtonsNamedByWhatTheyDo() {
+        // FakeEngineRule puts the settings back
+        compose.runOnIdle {
+            HardwareKeyboard.attachedOverride = false
+            Settings.movementPad.reset()
+            Settings.movementPadOverText.set(true)
+        }
+        val ways = listOf(
+            R.string.movement_north,
+            R.string.movement_northeast,
+            R.string.movement_east,
+            R.string.movement_southeast,
+            R.string.movement_south,
+            R.string.movement_southwest,
+            R.string.movement_west,
+            R.string.movement_northwest,
+            R.string.movement_up,
+            R.string.movement_down,
+            R.string.movement_in,
+            R.string.movement_out,
+        )
+        // Over the text each design has the button that moves it to the other corner
+        val designs = listOf(
+            Settings.MovementPadDesign.CURRENT to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
+            Settings.MovementPadDesign.THUMB to listOf(R.string.movement_pad_fold, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
+            Settings.MovementPadDesign.SWIPE to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design),
+            Settings.MovementPadDesign.EXITS to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
+        )
+        for ((design, controls) in designs) {
+            compose.runOnIdle { Settings.movementPadDesign.set(design) }
+            for (id in controls) {
+                val control = hasContentDescription(string(id)) and hasClickAction()
+                compose.waitUntil(WAIT_MS) { compose.onAllNodes(control).fetchSemanticsNodes().size == 1 }
+                compose.onNode(control).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            }
+            assertEquals("$design: each has a name of its own", controls.size, controls.map { string(it) }.toSet().size)
+            // Over the text, not under the input line, where the Thumb pad has the same controls
+            val padBounds = compose.onNode(hasTestTag(MOVEMENT_PAD_TAG)).fetchSemanticsNode().boundsInRoot
+            assertTrue("$design: the pad $padBounds is over the text", padBounds.bottom <= compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.top)
+            compose.onRoot().tryPerformAccessibilityChecks()
+        }
+        val strip = hasText(string(R.string.movement_swipe)) and hasClickAction()
+        compose.runOnIdle { Settings.movementPadDesign.set(Settings.MovementPadDesign.SWIPE) }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(strip).fetchSemanticsNodes().size == 1 }
+        assertEquals(Role.Button, compose.onNode(strip).fetchSemanticsNode().config[SemanticsProperties.Role])
     }
 
     @Test

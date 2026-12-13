@@ -16,7 +16,8 @@ import java.io.File
 /**
  * Which games the app notes, the first time it runs with the setting, as having had their input line emptied after
  * every send: those with a profile then, so that each is told to go on as it was (`ProfileSession`); and that the map
- * behind the text is off for a player who never chose, and as they chose for one who did.
+ * behind the text is off for a player who never chose, and as they chose for one who did, and so is the movement pad
+ * over the text.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsTest {
@@ -35,6 +36,7 @@ class SettingsTest {
     fun keepTheAppsOwnSettings() {
         Settings.mapBehindText.load(context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE))
         Settings.mapInCorner.load(context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE))
+        Settings.movementPadOverText.load(context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE))
     }
 
     @Test
@@ -62,6 +64,29 @@ class SettingsTest {
         prefs.edit(commit = true) { putBoolean(MAP_IN_CORNER, true) }
         Settings.mapInCorner.load(prefs)
         assertTrue(Settings.mapInCorner.value)
+    }
+
+    @Test
+    fun theMovementPadIsUnderTheInputLineUnlessThePlayerPutItOverTheText() {
+        Settings.movementPadOverText.load(prefs)
+        assertFalse(Settings.movementPadOverText.value)
+
+        // Read again as the app starts, under the name players' apps keep it by
+        prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, true) }
+        Settings.movementPadOverText.load(prefs)
+        assertTrue(Settings.movementPadOverText.value)
+        prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, false) }
+        Settings.movementPadOverText.load(prefs)
+        assertFalse(Settings.movementPadOverText.value)
+
+        // The switch stores it under that name, in the app's own settings
+        val app = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
+        // No activity has started here to load the settings
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Settings.init(context) }
+        Settings.movementPadOverText.set(true)
+        assertTrue(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, false))
+        Settings.movementPadOverText.set(false)
+        assertFalse(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, true))
     }
 
     @Test
@@ -95,5 +120,6 @@ class SettingsTest {
         const val KEY = "gamesAwaitingInputClear"
         const val MAP_BEHIND_TEXT = "mapBehindText"
         const val MAP_IN_CORNER = "mapInCorner"
+        const val MOVEMENT_PAD_OVER_TEXT = "movementPadOverText"
     }
 }

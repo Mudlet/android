@@ -43,7 +43,8 @@ import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
  * engine, over a screen with a mini console, a button bar and the map behind the text: the game title, then the rest
  * of the title bar, the console, the input line and its buttons, then the script windows, then the button bars, and
  * last the last announcement; with the map in front, the title bar, the map and the input line, and nothing the map
- * covers; with the map beside the text on a tablet, the whole game screen, then the map, then the last announcement.
+ * covers; with the map beside the text on a tablet, the whole game screen, then the map, then the last announcement;
+ * and the movement pad over the text where the pad under the input line is read, after the input line.
  * The order is the one Compose hands TalkBack, each node's traversalBefore, not one worked out here.
  */
 @RunWith(AndroidJUnit4::class)
@@ -85,6 +86,7 @@ class TalkBackOrderTest {
         compose.runOnIdle {
             ScriptWindowsClient.layoutMode = LayoutMode.AUTO
             Settings.mapBehindText.reset()
+            Settings.movementPadOverText.reset()
             HardwareKeyboard.attachedOverride = null
         }
     }
@@ -238,6 +240,49 @@ class TalkBackOrderTest {
             reading.assertInOrder(listOf(send) + pad + windows)
             reading.assertEveryControlRead()
         }
+    }
+
+    @Test
+    fun thePadOverTheTextIsReadWhereThePadUnderTheInputLineIsItsButtonsTogetherAndItsKeysTogether() {
+        compose.runOnIdle {
+            HardwareKeyboard.attachedOverride = false
+            Settings.movementPad.reset()
+            Settings.movementPadDesign.set(MovementPadDesign.CURRENT)
+            Settings.movementPadOverText.set(true)
+        }
+        showWindowAndBar()
+        waitFor(hasText(WINDOW_ROW))
+        waitFor(hasText("North") and hasClickAction())
+        waitFor(hasTestTag(MOVEMENT_PAD_TAG))
+        compose.onRoot().tryPerformAccessibilityChecks()
+
+        fun key(@StringRes name: Int) = string(name) to (hasContentDescription(string(name)) and hasClickAction())
+        // Over the text, in its right-hand corner: the buttons, on the inner side, then the keys row by row
+        val expected = listOf(
+            "the console" to hasText(CONSOLE_LINE),
+            "the input line" to hasSetTextAction(),
+            "the input line's Send button" to (hasContentDescription(string(R.string.input_send)) and hasClickAction()),
+            key(R.string.movement_pad_hide),
+            key(R.string.movement_pad_to_left),
+            key(R.string.settings_movement_pad_design),
+            key(R.string.movement_in),
+            key(R.string.movement_northwest),
+            key(R.string.movement_north),
+            key(R.string.movement_northeast),
+            key(R.string.movement_up),
+            key(R.string.movement_west),
+            key(R.string.movement_east),
+            key(R.string.movement_out),
+            key(R.string.movement_southwest),
+            key(R.string.movement_south),
+            key(R.string.movement_southeast),
+            key(R.string.movement_down),
+            "the mini console" to hasContentDescription(string(R.string.window_description, "chat")),
+            "the button bar" to hasContentDescription(string(R.string.bar_description, "Moves")),
+        )
+        val reading = TalkBackReading(compose)
+        reading.assertInOrder(expected)
+        reading.assertEveryControlRead()
     }
 
     @Test

@@ -435,6 +435,8 @@ class ProfilesTest {
         compose.onNode(hasText(string(R.string.profile_advanced_summary, string(R.string.profile_advanced_reconnect_off), string(R.string.profile_advanced_proxy_password))))
             .assertIsDisplayed()
         unfold(R.string.profile_advanced_section)
+        // Under the section's switches, which a small screen leaves below its foot
+        scrollIntoView(hasText(string(R.string.profile_proxy_while_open)))
         compose.onNodeWithText(string(R.string.profile_proxy_while_open)).assertIsDisplayed()
         assertEquals("no proxy fields", 0, compose.onAllNodes(hasSetTextAction() and hasText(string(R.string.profile_proxy_host))).fetchSemanticsNodes().size)
         compose.onRoot().tryPerformAccessibilityChecks()

@@ -492,7 +492,7 @@ side, with the one that moves it to the other corner in every design; the side i
   script's docked windows, borders and bars make the console smaller, so the pad keeps clear of them; a floating window
   in the console's bottom corner is under it, as under the jump to the newest line.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
-  under the input line as without the setting; the pad is movable content, so it keeps its last walk, its twelve keys
+  under the input line as without the setting; the pad is movable content, so it keeps its last walk, all its keys
   and an open list of designs across the move.
 - TalkBack reads it where it reads the pad under the input line: after the input line's Send button, its buttons
   together and its keys together, left to right, and before the script windows.

@@ -402,7 +402,7 @@ private fun ProfileGameScreen(
     }
 
     // Movable, as it goes between over the text and under the input line as the map comes and goes, and would lose
-    // the walk the Thumb pad repeats, the Room exits pad's twelve keys and an open list of designs at each move
+    // the walk the Thumb pad repeats, the Room exits pad's choice of all its keys and an open list of designs at each move
     val pad = remember(c) {
         movableContentOf { modifier: Modifier, overText: Boolean ->
             MovementPad(Settings.movementPadDesign.value, PadDiagonals.choice(context, c.name), onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, overText = overText)

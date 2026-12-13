@@ -377,7 +377,8 @@ private fun SideRow(
 
 /**
  * The keys of [MovementPadLayout.rows], west on the left in every language as on a map, [middle] in their middle gap,
- * and only those of [shown] when not null, the others left as gaps so that each key stays where the thumb knows it.
+ * and only those of [shown] when not null and those [diagonals] has, the others left as gaps so that each key stays
+ * where the thumb knows it.
  */
 @Composable
 private fun KeyGrid(onPress: (MovementKey) -> Unit, diagonals: PadDiagonals.Choice, shown: Set<MovementKey>? = null, middle: (@Composable () -> Unit)? = null) {

@@ -36,7 +36,6 @@ import org.mudlet.android.R
 import org.mudlet.android.data.Settings
 import org.mudlet.android.data.Settings.MovementPadDesign
 import org.mudlet.android.data.Settings.MovementPadSide
-import org.mudlet.android.protocol.LayoutMode
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.EngineMessages.bar
 import org.mudlet.android.ui.EngineMessages.button
@@ -97,7 +96,6 @@ class MovementPadOverTextTest {
     fun reset() = compose.runOnIdle {
         HardwareKeyboard.attachedOverride = null
         Announcer.touchExplorationOverride = null
-        ScriptWindowsClient.layoutMode = LayoutMode.AUTO
         Settings.screenReaderOffered.reset()
     }
 
@@ -124,10 +122,9 @@ class MovementPadOverTextTest {
 
     @Test
     fun itIsOverTheConsoleAloneNotTheScriptsBottomBar() {
-        // Fitted, as a phone's automatic layout may leave a script's bars out; many buttons, so the bar reaches across the
-        // pad's corner
-        compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.FITTED }
-        session.buttonBars(bar(1, "Moves", "bottom", (1..BAR_BUTTONS).map { button(it, "Gate $it") }))
+        // A floating bar lies along the game area's bottom (ButtonBarLayout); many buttons, so it reaches across the pad's
+        // corner
+        session.buttonBars(bar(1, "Moves", "floating", (1..BAR_BUTTONS).map { button(100 + it, "Gate $it") }))
         val last = hasText("Gate $BAR_BUTTONS") and hasClickAction()
         waitFor(last)
         overText()

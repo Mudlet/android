@@ -471,7 +471,9 @@ side, with the one that moves it to the other corner in every design; the side i
   fill of their own over the text, only the pad's, and everything on it is drawn in the theme's `onSurface` on its
   `surface`: over that fill laid on any colour a game draws, from black to white, it keeps over 5:1 in the dark
   colours and over 7:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
-- It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it.
+- It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it. A
+  script's docked windows, borders and bars make the console smaller, so the pad keeps clear of them; a floating window
+  in the console's bottom corner is under it, as under the jump to the newest line.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
   under the input line as without the setting; the pad is movable content, so it keeps its last walk, its twelve keys
   and an open list of designs across the move.

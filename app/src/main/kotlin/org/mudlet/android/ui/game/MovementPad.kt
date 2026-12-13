@@ -229,15 +229,15 @@ private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modif
                 DesignButton()
             }
         }
-        return
-    }
-    Row(modifier.testTag(MOVEMENT_PAD_TAG)) {
-        Column(ReadTogether) {
-            HideButton(onHide)
-            DesignButton()
+    } else {
+        Row(modifier.testTag(MOVEMENT_PAD_TAG)) {
+            Column(ReadTogether) {
+                HideButton(onHide)
+                DesignButton()
+            }
+            Spacer(Modifier.weight(1f))
+            KeyGrid(onPress)
         }
-        Spacer(Modifier.weight(1f))
-        KeyGrid(onPress)
     }
 }
 

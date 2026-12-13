@@ -102,6 +102,7 @@ import org.mudlet.android.ui.MudletTopBar
 import org.mudlet.android.ui.ProfileSession
 import org.mudlet.android.ui.ScriptWindowsClient
 import kotlin.math.roundToInt
+import kotlin.properties.Delegates
 import kotlin.reflect.KClass
 
 /**
@@ -145,9 +146,9 @@ import kotlin.reflect.KClass
  * Below the row is the movement pad ([MovementPad]), in the design the player picked, unless the player has put it away,
  * a keyboard is in use, the game hides input or the screen is too small ([movementPadShown]); the Thumb pad folds into
  * a button at the row's start. A tap on a key walks that way ([MovementKey.press]). With [Settings.movementPadOverText]
- * the pad is over the bottom corner of the game's text instead, and the jump to the newest line above it, but while the
- * map is in front or the screen is folded. On a foldable half open as a laptop is, the game's text is above the fold and
- * the input line, the row and the pad below it ([TabletopFold]).
+ * the pad is over the bottom corner of the game's text instead, and the jump to the newest line above it, except
+ * while the map is in front or the screen is folded. On a foldable half open as a laptop is, the game's text is above
+ * the fold and the input line, the row and the pad below it ([TabletopFold]).
  */
 @Composable
 fun GameScreen(
@@ -225,20 +226,12 @@ fun GameScreen(
  * switcher round it: [gaps] are its distances from each of the box's sides, in pixels, once both are laid out.
  */
 private class ConsoleInText {
-    var text: LayoutCoordinates? = null
-        set(value) {
-            field = value
-            measure()
-        }
-    var console: LayoutCoordinates? = null
-        set(value) {
-            field = value
-            measure()
-        }
+    var text: LayoutCoordinates? by Delegates.observable(null) { _, _, _ -> measure() }
+    var console: LayoutCoordinates? by Delegates.observable(null) { _, _, _ -> measure() }
     var gaps by mutableStateOf(Rect.Zero)
         private set
 
-    // Unclipped, as a swipe between games slides both past the window's edge, which window bounds would be cut at
+    // One within the other, not each in the window, whose bounds a swipe between games cuts at the window's edge
     private fun measure() {
         val text = text?.takeIf { it.isAttached } ?: return
         val console = console?.takeIf { it.isAttached } ?: return

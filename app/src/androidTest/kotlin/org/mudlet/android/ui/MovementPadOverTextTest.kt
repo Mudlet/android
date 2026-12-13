@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
@@ -48,7 +49,7 @@ import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
  * its bottom corner, clear of the input line and of the jump to the newest line; at rest the console's background shows
  * through it, read off the screen over black and then white, and a finger on it or TalkBack makes it opaque; its button
  * moves it to the other corner. It is over the console alone, clear of a script's bottom bar, and keeps the Thumb pad's
- * last walk as the map in front sends it under the input line and back.
+ * last walk as the map in front sends it under the input line and back, and the Classic pad its open list of designs.
  */
 @RunWith(AndroidJUnit4::class)
 class MovementPadOverTextTest {
@@ -151,6 +152,17 @@ class MovementPadOverTextTest {
         activate(hasContentDescription(string(R.string.app_map_show)))
         compose.waitUntil(WAIT_MS) { bounds(pad).bottom <= bounds(input).top }
         compose.onNode(again).assertExists()
+    }
+
+    @Test
+    fun theClassicPadsListOfDesignsStaysOpenAsThePadMoves() {
+        overText()
+        activate(key(R.string.settings_movement_pad_design))
+        val list = hasText(string(R.string.settings_movement_pad_swipe)) and isSelectable()
+        waitFor(list)
+        compose.runOnIdle { Settings.movementPadOverText.set(false) }
+        compose.waitUntil(WAIT_MS) { bounds(pad).top >= bounds(input).bottom }
+        compose.onNode(list).assertExists()
     }
 
     @Test

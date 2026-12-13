@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -227,20 +228,22 @@ private val PAD_OVER_TEXT_OUTLINE = 1.dp
  */
 @Composable
 private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
+    // Above the two layouts, so an open list of designs stays open as the pad goes over the text and back
+    val picking = rememberSaveable { mutableStateOf(false) }
     if (LocalOverText.current) {
         val side = Settings.movementPadSide.value
         SideRow(side, modifier, { KeyGrid(onPress) }) {
             Column {
                 HideButton(onHide)
                 SideButton(side)
-                DesignButton()
+                DesignButton(picking)
             }
         }
     } else {
         Row(modifier.testTag(MOVEMENT_PAD_TAG)) {
             Column(ReadTogether) {
                 HideButton(onHide)
-                DesignButton()
+                DesignButton(picking)
             }
             Spacer(Modifier.weight(1f))
             KeyGrid(onPress)
@@ -445,11 +448,11 @@ private val designChoice by lazy {
 
 /**
  * The button that lists the pad's designs as Settings > Experimental's "Movement pad design" does, marked experimental;
- * a pick changes the setting, which the game screen follows at once.
+ * a pick changes the setting, which the game screen follows at once. [open] is whether the list is open.
  */
 @Composable
-private fun DesignButton() {
-    var picking by rememberSaveable { mutableStateOf(false) }
+private fun DesignButton(open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
+    var picking by open
     HoverTip(stringResource(designChoice.label)) { IconButton({ picking = true }) { Icon(painterResource(R.drawable.ic_auto_fix_high), it) } }
     if (!picking) return
     AlertDialog(

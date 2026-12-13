@@ -45,8 +45,8 @@ import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
  * The movement pad's designs (MovementPadDesignsTest) in the debug build's pseudo-locales, as PseudoLocaleTest checks
  * the screens: each passes the accessibility checks; west stays left of east, and the pad at the edge of the side the
  * player chose, where the language is written from the right too; each control has a name of its own; and the list of
- * designs, the strip of the Swipe pad a player has from the start and the Room exits pad's word for a room with no way
- * out show their text whole.
+ * designs with the game's "Diagonal directions" under them, the strip of the Swipe pad a player has from the start and
+ * the Room exits pad's word for a room with no way out show their text whole.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -232,6 +232,8 @@ class MovementPadDesignsPseudoLocaleTest(private val locale: String) {
             R.string.settings_movement_pad_swipe_hint,
             R.string.settings_movement_pad_exits,
             R.string.settings_movement_pad_exits_hint,
+            R.string.movement_pad_diagonals,
+            R.string.movement_pad_diagonals_hint,
             R.string.settings_choice_cancel,
         )
 

@@ -63,6 +63,7 @@ import org.mudlet.android.engine.EngineService
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.game.CommandSuggestions
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
+import org.mudlet.android.ui.game.PadDiagonals
 import org.mudlet.android.ui.profiles.Copies
 import org.mudlet.android.ui.profiles.CopyKind
 import org.mudlet.android.ui.profiles.CopyState
@@ -236,6 +237,82 @@ class ProfilesTest {
         assertFalse("the game is not left with a password the player had the app forget", withdrawn.has("password"))
         assertFalse(withdrawn.getBoolean("connect"))
         assertTrue(withdrawn.getBoolean("alongside"))
+    }
+
+    @Test
+    fun turnsAProfilesMovementPadDiagonalsOffAndOnAsItSaves() {
+        listed(ALPHA)
+        openAlphasDiagonals()
+        compose.onNode(diagonals).assertIsOn()
+        compose.onRoot().tryPerformAccessibilityChecks()
+        activate(diagonals)
+        compose.onNode(diagonals).assertIsOff()
+        compose.runOnIdle { assertFalse("kept only as the profile saves", enginePrefs().contains(ALPHA_DIAGONALS)) }
+        activate(hasText(string(R.string.profile_save)))
+        engine.profiles(listOf(ALPHA), engine.receive("saveProfile"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Alpha")))
+        compose.runOnIdle {
+            assertFalse(enginePrefs().getBoolean(ALPHA_DIAGONALS, true))
+            assertFalse(PadDiagonals.on(compose.activity, "ALPHA"))
+        }
+
+        openAlphasDiagonals()
+        compose.onNode(diagonals).assertIsOff()
+        activate(diagonals)
+        activate(hasText(string(R.string.profile_save)))
+        engine.profiles(listOf(ALPHA), engine.receive("saveProfile"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Alpha")))
+        compose.runOnIdle {
+            assertFalse("on, as every profile starts, is not kept", enginePrefs().contains(ALPHA_DIAGONALS))
+            assertTrue(PadDiagonals.on(compose.activity, "Alpha"))
+        }
+    }
+
+    @Test
+    fun anAddedProfileHasTheDiagonalsAndOneSavedOverAnotherOfItsNameKeepsItsChoice() {
+        // One left by a profile of the name, and Alpha's own
+        enginePrefs().edit(commit = true) {
+            putBoolean("movementPadDiagonals:gamma", false)
+            putBoolean(ALPHA_DIAGONALS, false)
+        }
+        listed(ALPHA)
+        val gamma = Profile("Gamma", "g.example", 4242, false, "", false)
+        addProfile(gamma)
+        engine.profiles(listOf(ALPHA, gamma), engine.receive("saveProfile"))
+        waitFor(hasContentDescription("Gamma, g.example:4242"))
+        compose.runOnIdle {
+            assertFalse(enginePrefs().contains("movementPadDiagonals:gamma"))
+            assertTrue(PadDiagonals.on(compose.activity, "Gamma"))
+        }
+
+        // The engine saves it over Alpha, whose name it is ignoring case
+        addProfile(ALPHA.copy(name = "alpha"))
+        engine.profiles(listOf(ALPHA, gamma), engine.receive("saveProfile"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Alpha")))
+        compose.runOnIdle { assertFalse("Alpha keeps its choice", enginePrefs().getBoolean(ALPHA_DIAGONALS, true)) }
+    }
+
+    @Test
+    fun theEditorKeepsWhatThePadsSwitchChoseWhileItWasOpenAndARefusedSaveKeepsNothing() {
+        listed(ALPHA)
+        openAlphasDiagonals()
+        compose.onNode(diagonals).assertIsOn()
+        // As the pad's own switch does, from the game screen beside the editor
+        compose.runOnIdle { PadDiagonals.set(compose.activity, "Alpha", false) }
+        compose.onNode(diagonals).assertIsOff()
+        type(R.string.profile_port, "2323")
+        activate(hasText(string(R.string.profile_save)))
+        engine.profiles(listOf(ALPHA.copy(port = 2323)), engine.receive("saveProfile"))
+        waitFor(hasContentDescription("Alpha, a.example:2323"))
+        compose.runOnIdle { assertFalse("a save leaves the pad's choice as it is", enginePrefs().getBoolean(ALPHA_DIAGONALS, true)) }
+
+        openAlphasDiagonals()
+        activate(diagonals)
+        compose.onNode(diagonals).assertIsOn()
+        activate(hasText(string(R.string.profile_save)))
+        engine.refuse(engine.receive("saveProfile"), "the disk is full")
+        waitFor(hasText("the disk is full", substring = true))
+        compose.runOnIdle { assertFalse("kept only with the profile", enginePrefs().getBoolean(ALPHA_DIAGONALS, true)) }
     }
 
     @Test
@@ -883,13 +960,18 @@ class ProfilesTest {
             putStringSet("packageUiShown:stickmud", setOf("Big GUI"))
             putStringSet(ALPHA_SHOWN_ANYWAY, setOf("Big GUI"))
         }
-        compose.runOnIdle { EngineClient.lastProfile = STICKMUD }
+        compose.runOnIdle {
+            EngineClient.lastProfile = STICKMUD
+            // As the pad's switch keeps it, in the preferences and in what the pad reads
+            PadDiagonals.set(compose.activity, STICKMUD, false)
+        }
         deleteStickMud()
         compose.runOnIdle {
             val left = enginePrefs().all.keys.filter { it in STICKMUD_KEYS }
             assertEquals("the app keeps nothing more by the deleted profile's name", emptyList<String>(), left)
             assertNull("Reconnect has no deleted profile to open again", EngineClient.lastProfile)
             assertEquals("another profile's choices stay", setOf("Big GUI"), enginePrefs().getStringSet(ALPHA_SHOWN_ANYWAY, null))
+            assertTrue("a profile added again of its name has the diagonals", PadDiagonals.on(compose.activity, STICKMUD))
         }
     }
 
@@ -1186,6 +1268,30 @@ class ProfilesTest {
 
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
+    // The profile editor's "Diagonal directions on the movement pad" switch
+    private val diagonals get() = hasText(string(R.string.profile_pad_diagonals)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
+
+    private fun openAlphasDiagonals() {
+        activate(hasContentDescription(string(R.string.profile_edit, "Alpha")))
+        showDiagonals()
+    }
+
+    // The new profile editor, filled in with [profile] and its diagonals switch left on, saved
+    private fun addProfile(profile: Profile) {
+        activate(hasContentDescription(string(R.string.profiles_add)))
+        type(R.string.profile_name, profile.name)
+        type(R.string.profile_host, profile.host)
+        type(R.string.profile_port, profile.port.toString())
+        showDiagonals()
+        compose.onNode(diagonals).assertIsOn()
+        activate(hasText(string(R.string.profile_save)))
+    }
+
+    private fun showDiagonals() {
+        unfold(R.string.profile_advanced_section)
+        scrollIntoView(diagonals)
+    }
+
     private fun enginePrefs() = compose.activity.getSharedPreferences(EngineService.PREFS, Context.MODE_PRIVATE)
 
     /**
@@ -1261,10 +1367,13 @@ class ProfilesTest {
         const val STICKMUD = "StickMUD"
 
         // What the app keeps by StickMUD's name in the engine's preferences
-        val STICKMUD_KEYS = listOf("lastProfile", "lastHost:$STICKMUD", "lastPort:$STICKMUD", "lastTls:$STICKMUD", "consoleZoom:stickmud:chat", "mapAutoDownload:stickmud", "packageUiShown:stickmud")
+        val STICKMUD_KEYS = listOf("lastProfile", "lastHost:$STICKMUD", "lastPort:$STICKMUD", "lastTls:$STICKMUD", "consoleZoom:stickmud:chat", "mapAutoDownload:stickmud", "packageUiShown:stickmud", "movementPadDiagonals:stickmud")
 
         // What the app keeps by Alpha's name, which deleting StickMUD leaves
         const val ALPHA_SHOWN_ANYWAY = "packageUiShown:alpha"
+
+        // Alpha's movement pad without the diagonals, a stored name (CLAUDE.md)
+        const val ALPHA_DIAGONALS = "movementPadDiagonals:alpha"
 
         // A profile folder the fake engine knows nothing of, made and removed by the export test
         const val EXPORTED = "Export Test"

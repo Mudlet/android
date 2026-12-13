@@ -631,6 +631,7 @@ private fun ProfileGameScreen(
                 if (padShown && !padFoldedAway) {
                     MovementPad(
                         padDesign,
+                        diagonals = PadDiagonals.choice(context, c.name),
                         onPress = ::walk,
                         onHide = ::hideMovementPad,
                         onFold = { padFolded = true },

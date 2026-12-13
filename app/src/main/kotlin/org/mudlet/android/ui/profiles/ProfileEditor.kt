@@ -66,6 +66,7 @@ import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.MudletScaffold
 import org.mudlet.android.ui.game.CloseGameQuestion
 import org.mudlet.android.ui.game.ConnectionState
+import org.mudlet.android.ui.game.PadDiagonals
 import org.mudlet.android.ui.game.closeGame
 import org.mudlet.android.ui.game.live
 import org.mudlet.android.ui.keyboardOnCentre
@@ -75,7 +76,8 @@ import org.mudlet.android.ui.settings.MAX_WIDTH
  * Adds a profile ([name] null) or edits the one named [name], whose name cannot change, as the engine keeps the name a
  * profile was created with. A stored password, the game's or the proxy's, is never shown again: a new one replaces
  * it, and its Forget button removes it. The proxy itself is Mudlet's setting, read and changed only while the game is
- * open, as desktop's profile preferences are. [onClose] leaves, as Back does, once the engine has saved or deleted the
+ * open, as desktop's profile preferences are; the movement pad's "Diagonal directions" is the app's, kept by the
+ * profile's name as it saves ([PadDiagonals]). [onClose] leaves, as Back does, once the engine has saved or deleted the
  * profile. A new profile can start [fromLink], a telnet:// link's, which the editor says to check. A saved one can be
  * opened without connecting, as desktop's Offline, to work on its scripts: [onOpenGame] then shows it. While its game
  * is open, Delete, Export and Copy wait for it to close, which the editor offers, asking first while it is connected,
@@ -96,6 +98,11 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
     // Not saveable: the saved state is kept outside the app, and in the clear
     var password by remember { mutableStateOf("") }
     var autoReconnect by rememberSaveable { mutableStateOf(existing?.autoReconnect ?: false) }
+    // Null until the player turns the switch here: it shows the stored choice as the pad's switch changes it, and a
+    // save writes only one made here, or an added profile's, so it never undoes one made on the pad while the editor
+    // stayed open
+    var padDiagonalsChosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val padDiagonals = padDiagonalsChosen ?: (name == null || PadDiagonals.on(context, name))
     var passwordStored by remember(name) { mutableStateOf(name != null && passwords.has(name)) }
     var error by remember { mutableStateOf<String?>(null) }
     var waiting by remember { mutableStateOf(false) }
@@ -202,7 +209,11 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
         waiting = true
         val profile = edited!!
         val changedProxy = proxy?.takeIf { proxyShown && it != proxyHeld }
+        // The engine saves over a profile of the name, ignoring case, though the editor was a new profile's
+        val added = EngineClient.profiles?.none { it.name.equals(profile.name, ignoreCase = true) } == true
         EngineClient.saveProfile(profile) { refused ->
+            // An added profile's is written whatever it is, so one left by a profile of its name is not taken for it
+            if (refused == null && (padDiagonalsChosen != null || added)) PadDiagonals.set(context, profile.name, padDiagonals)
             when {
                 refused != null -> {
                     waiting = false
@@ -363,6 +374,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
             val advancedSummary = proxyLine?.let { stringResource(R.string.profile_advanced_summary, reconnectSummary, stringResource(it)) } ?: reconnectSummary
             FoldedSection(stringResource(R.string.profile_advanced_section), advancedSummary, advancedOpen, { advancedOpen = !advancedOpen }) {
                 SwitchRow(stringResource(R.string.profile_auto_reconnect), autoReconnect) { autoReconnect = it }
+                SwitchRow(stringResource(R.string.profile_pad_diagonals), padDiagonals) { padDiagonalsChosen = it }
                 Text(
                     stringResource(R.string.profile_proxy_title),
                     Modifier.padding(top = 8.dp).semantics { heading() },
@@ -452,7 +464,7 @@ fun ProfileEditor(name: String?, onClose: () -> Unit, fromLink: Profile? = null,
                         ) { Text(stringResource(R.string.profile_close_game)) }
                     }
                     // What is typed is saved first, as desktop's dialog keeps each change, or leaving would lose it
-                    val unsaved = edited != existing || password.isNotEmpty() || proxyPassword.isNotEmpty() || (proxyShown && proxy != proxyHeld)
+                    val unsaved = edited != existing || padDiagonals != PadDiagonals.on(context, name) || password.isNotEmpty() || proxyPassword.isNotEmpty() || (proxyShown && proxy != proxyHeld)
                     OutlinedButton(
                         { if (unsaved) save { openOffline(name) } else openOffline(name) },
                         enabled = !waiting && (!unsaved || canSave),
@@ -534,14 +546,18 @@ private fun FoldedSection(title: String, summary: String, open: Boolean, onToggl
     if (open) content()
 }
 
-// One control with its label, so TalkBack reads the label with the switch and a tap on the words toggles it
+// One control with its label and any [hint] under it, so TalkBack reads them with the switch and a tap on the
+// words toggles it
 @Composable
-internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().minimumInteractiveComponentSize().toggleable(checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).padding(end = if (hint == null) 0.dp else 16.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Switch(checked, null)
     }
 }

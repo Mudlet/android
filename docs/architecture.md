@@ -418,6 +418,21 @@ both; and in a window less than 320 dp wide or 480 dp tall, a phone on its side 
 puts it away for good: it turns the setting off and a snackbar says where it is turned on again, with Undo. "Movement
 pad" on the Appearance settings page is that switch.
 
+A game may have no diagonal exits, and a sloppy swipe then sends one by accident, so each profile has "Diagonal
+directions", on unless the player turns it off for that game (`PadDiagonals`, `ui/game/PadDiagonals.kt`). It is the
+switch under the designs in the list the pad's own design button opens, which changes it at once, and under "Advanced"
+in the profile's editor, which keeps it as the profile saves. Off, no design draws, lists or has a TalkBack action for
+north-east, south-east, south-west or north-west, the Room exits pad leaves them out of a room's exits (one with only
+diagonal ways out has all eight, as it has some way out still) and shows all eight rather than twelve, and a swipe at
+any angle walks the nearest of north, east, south and west, each taking a quarter of the turn
+(`MovementPadLayout.swipe()`), so that it still walks. It is kept in the `engine` preferences as `movementPadDiagonals:`
+before the profile's lowercased name, a stored name, only while off, so a profile from before the switch has the
+diagonals with nothing to migrate; it is forgotten with the profile, and a copy starts with them, as with the other
+choices kept by a profile's name there. Like the pad itself (`docs/divergences.md`, "The movement pad"), it changes
+nothing a script or a game can see. `MovementKeysTest` tries the swipe's way without them on the JVM, and
+`MovementPadDiagonalsTest`, `ProfilesTest` and `ProfileOfflineTest` the switches and what the pad sends against the fake
+engine.
+
 TalkBack reads the pad after the bottom row and before the script windows: "Hide the movement pad" and "Movement pad design", then the keys row
 by row, each a button named by where it goes ("Go north-east"). `MovementKeysTest` tries the keys' commands, the layout
 and when the pad shows on the JVM; `MovementPadTest`, `MovementPadPseudoLocaleTest` and the pad's tests in
@@ -426,31 +441,33 @@ and when the pad shows on the JVM; `MovementPadTest`, `MovementPadPseudoLocaleTe
 
 ### The movement pad's designs
 Settings' Experimental section has "Movement pad design" (`Settings.movementPadDesign`): Swipe, the pad a player has
-from the start, Classic, the pad above, and two more designs to try beside them, each better on another count. The
-pad's own button lists the same four, marked experimental, as the script editor's library lists its designs
-(`DesignButton` in `MovementPad.kt`); the game screen reads the setting as it composes, so a pick shows at once.
-`CURRENT` (Classic, the pad before Swipe was the default), `THUMB`, `SWIPE` and `EXITS` are stored names. Every design
-fits the 320 dp window the pad shows in, with 48 dp targets and west on the left; all but Classic sit at the edge of
-the side "Movement pad side" (`Settings.movementPadSide`, right by default) names, left or right in a language written
-from the right too, with their buttons on the inner side. TalkBack reads a pad's buttons together, then its keys
-together, or the keys first on the left. Each sends what the Classic pad sends for a way.
+from the start, Classic, the pad above, and two more designs to try beside them, each better on another count. The pad's
+own button lists the same four, marked experimental, with the game's "Diagonal directions" under them, as the script
+editor's library lists its designs (`DesignButton` in `MovementPad.kt`); the game screen reads the setting as it
+composes, so a pick shows at once. `CURRENT` (Classic, the pad before Swipe was the default), `THUMB`, `SWIPE` and
+`EXITS` are stored names. Every design fits the 320 dp window the pad shows in, with 48 dp targets and west on the left;
+all but Classic sit at the edge of the side "Movement pad side" (`Settings.movementPadSide`, right by default) names,
+left or right in a language written from the right too, with their buttons on the inner side. TalkBack reads a pad's
+buttons together, then its keys together, or the keys first on the left. Each sends what the Classic pad sends for a
+way.
 - Thumb pad: the Classic keys, with a key in their middle gap that walks the last way again ("Go east again"), and
   beside them buttons that move the pad to the other side and fold it into a walking figure at the start of the row
   below the input line, which gives its rows back to the game's text. The fold lasts while the game screen does, not
   across starts.
-- Swipe, the default: one strip, as wide as the Classic keys and 96 dp tall, a row less than them: a swipe across
-  it of 24 dp or more walks the compass way nearest its angle (`MovementPadLayout.swipe()`), and a tap lists the
-  twelve ways, up, down, in and out first. TalkBack takes swipes for itself, so its double tap opens the list and the
-  strip's actions have the twelve ways; it reads "Hide the movement pad", "Movement pad design", then the strip.
+- Swipe, the default: one strip, as wide as the Classic keys and 96 dp tall, a row less than them: a swipe across it of
+  24 dp or more walks the compass way nearest its angle (`MovementPadLayout.swipe()`), and a tap lists the twelve ways
+  (eight without the diagonals, "The movement pad" above), up, down, in and out first. TalkBack takes swipes for itself,
+  so its double tap opens the list and the strip's actions have the same ways; it reads "Hide the movement pad",
+  "Movement pad design", then the strip.
 - Room exits: the Classic keys, but only the ways out of the player's room that the map has, each where it is on the
-  Classic pad, so that the thumb finds it where it always is. While this pad shows, `PlayerExits`
-  (`ui/PlayerExits.kt`) takes the player's room from the app's map's frames (`view`'s `player`), or the mapper
-  window's while the app's names none, and asks `roomInfo` for it with an id of its own; the answer's twelve
-  directions are the keys, its special exits left out. The last room's keys stay until the next room's answer, an
-  edit of the room on either map changes them, and no room for the player, a refusal (a room the map does not have)
-  or no map drawn bring back all twelve: the app's map is drawn only while it is up, in the corner (on by default),
-  behind the text or in front. A button shows all twelve anyway, for a way the map does not know yet. No other
-  design asks the engine for the room.
+  Classic pad, so that the thumb finds it where it always is. While this pad shows, `PlayerExits` (`ui/PlayerExits.kt`)
+  takes the player's room from the app's map's frames (`view`'s `player`), or the mapper window's while the app's names
+  none, and asks `roomInfo` for it with an id of its own; the answer's twelve directions are the keys, its special exits
+  left out. The last room's keys stay until the next room's answer, an edit of the room on either map changes them, and
+  no room for the player, a refusal (a room the map does not have) or no map drawn bring back all twelve (or eight): the
+  app's map is drawn only while it is up, in the corner (on by default), behind the text or in front. A button shows all
+  twelve (or eight) anyway, for a way the map does not know yet, but not in a room whose only ways out are diagonals the
+  pad lacks. No other design asks the engine for the room.
 
 `MovementKeysTest` tries the swipe's ways, the list and the exits' names, and `PlayerExitsTest` what Room exits asks
 and keeps, on the JVM; `MovementPadDesignsTest`, `MovementPadDesignsPseudoLocaleTest` and the designs' tests in

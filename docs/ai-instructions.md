@@ -37,6 +37,9 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
 - `run-on-emulator`: the smoke and instrumented tests on an emulator or through CI's emulator jobs, crash symbols,
   screenshots
 - `bump-qt`: moving to a new Qt, and with it the NDK, SDK levels or AGP
+- `review-own-change`: reviewing a change you wrote before its pull request: the review plugin, its findings
+  verified by running them, fixed, repeated
+- `open-pr`: publishing a branch and opening its pull request, with the title and body this repository uses
 
 ## Rules
 

@@ -125,7 +125,7 @@ def main():
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
                        map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
-                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
+                       clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, ire_mapper_areas, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
         checks = secure_offer
@@ -2182,6 +2182,15 @@ def seen_or_next(c, pred, seen, since, timeout=5.0, what=None):
         came = [masked(str(m))[:200] for m in seen[since:]]
         waited = f" ({what})" if what else ""
         raise TimeoutError(f"message not received{waited}; since the request: {came}") from None
+
+
+def lua_result(c, seen, tag, code, timeout=30):
+    """What code leaves in the global result, echoed to the main console after tag."""
+    since = len(seen)
+    c.send({"t": "runLua", "code": "result = nil\n" + code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
+    m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since,
+                     timeout=timeout, what=tag)
+    return m["text"][len(tag) + 1:]
 
 
 def script_windows():
@@ -4655,10 +4664,7 @@ def map_files():
     wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen, timeout=60)
 
     def lua(tag, code, timeout=60):
-        since = len(seen)
-        c.send({"t": "runLua", "code": code + f'\necho("{tag} " .. tostring(result) .. "\\n")'})
-        m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith(f"{tag} "), seen, since, timeout=timeout)
-        return m["text"][len(tag) + 1:]
+        return lua_result(c, seen, tag, code, timeout)
 
     def run(request, timeout=60):
         """The mapFile frames the request brings, up to its end, and any error."""
@@ -6491,6 +6497,71 @@ def own_ui_starter_ui():
         check("mudlet-base-ui" in names and own in names, f"{profile}'s first load installs the starter UI and {own}: {names}")
         code = stop_engine(proc)
         check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def ire_mapper_areas():
+    """The IRE mapper an Achaea profile gets knows the areas of a map loaded with loadMap() after it started, as the
+    crowdmap service's download is: goto with an area's full name, one with an apostrophe and brackets, walks there, and
+    so does goto with a name two areas share and the number of one in the list it gives, rather than saying "Invalid area
+    ID selected"."""
+    profile = "IRE Mapper Test"
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "achaea.com", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen, timeout=60)
+    names = [p["name"] for p in c.ask({"t": "packages"}, answers=("packages", "error"), collect=seen).get("packages", [])]
+    check("mudlet-mapper" in names, f"an Achaea profile gets the IRE mapper: {names}")
+
+    def lua(tag, code):
+        return lua_result(c, seen, tag, code)
+
+    def goto(tag, text):
+        lua(f"{tag}-from", "mmp.currentroom = 2 mmp.speedWalkPath = {} result = true")
+        since = len(seen)
+        c.send({"t": "send", "text": text})
+        walked = lua(tag, "result = table.concat(mmp.speedWalkPath, ',')")
+        return walked, [m["text"] for m in seen[since:]
+                        if m["t"] in ("line", "tail") and m["text"].startswith(("(mapper): ", "  "))]
+
+    old, new = (os.path.join(TMP, f"ire-mapper-{name}.dat") for name in ("old", "new"))
+    rooms = "\n".join([
+        "for id, name in ipairs({\"Tasur'ke (Port)\", \"Tasur'ke\"}) do",
+        "  addRoom(id)",
+        "  setRoomArea(id, addAreaName(name))",
+        "  setRoomCoordinates(id, id * 2, 0, 0)",
+        "end",
+        'setExit(1, 2, "e")',
+        'setExit(2, 1, "w")',
+    ])
+    cached = "mmp.areatabler[getAreaTable()[\"Tasur'ke (Port)\"]]"
+    # The first map loaded opens the map for scripts, which raises mapOpenEvent before it reads the file: the mapper's
+    # cache then holds the map in memory, here the same as the file's
+    first = lua("first", rooms + f"\nresult = saveMap([==[{old}]==]) and loadMap([==[{old}]==]) and {cached}")
+    check(first == "Tasur'ke (Port)", f"the mapper knows the areas of the map it opened with: {first}")
+    # The download's map: the same rooms, in areas under other ids. Loading a map starts Mudlet's new area ids from 1
+    # again, so Ashtan and Hashan take the two freed ones
+    made = lua("made", 'deleteArea("Tasur\'ke (Port)") deleteArea("Tasur\'ke") addAreaName("Ashtan") addAreaName("Hashan")\n'
+               + rooms
+               + f"\nresult = saveMap([==[{new}]==]) and {cached} == nil")
+    check(made == "true", f"a map with two areas the mapper does not know yet is saved: {made}")
+    loaded = lua("loaded", f"result = loadMap([==[{new}]==]) and {cached}")
+    check(loaded == "Tasur'ke (Port)", f"once loadMap() loads it, the mapper knows its areas: {loaded}")
+
+    walked, said = goto("walked", "goto tasur'ke (port)")
+    check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
+          f"goto tasur'ke (port) walks to that area's room: path {walked}, {said}")
+    walked, said = goto("listed", "goto tasur'ke")
+    port = next((text.split(")")[0].strip() for text in said if text.endswith(") Tasur'ke (Port)")), None)
+    check("(mapper): Which area would you like to go to?" in said and port is not None,
+          f"goto tasur'ke asks which of the two areas: {said}")
+    walked, said = goto("picked", f"goto tasur'ke {port}")
+    check(walked == "1" and "(mapper): Invalid area ID selected" not in said,
+          f"goto tasur'ke {port}, the port's number in that list, walks there: path {walked}, {said}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 
 def moved_modules():

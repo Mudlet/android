@@ -29,6 +29,7 @@ import org.mudlet.android.R
 import org.mudlet.android.data.PasswordStore
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
+import org.mudlet.android.ui.game.PadDiagonals
 
 /**
  * The editor's "Open offline", desktop's Offline: the game opens without connecting, with its stored password for when
@@ -122,6 +123,24 @@ class ProfileOfflineTest {
         val open = engine.receive("openProfile")
         assertFalse(open.getBoolean("connect"))
         engine.profiles(listOf(edited, BETA), open)
+        waitFor(hasTestTag(GAME_TITLE_TAG))
+    }
+
+    @Test
+    fun theMovementPadsDiagonalsTurnedOffAreSavedBeforeItOpens() {
+        listed(ALPHA, BETA)
+        activate(hasContentDescription(text(R.string.profile_edit, ALPHA.name)))
+        activate(hasText(text(R.string.profile_advanced_section)))
+        activate(hasText(text(R.string.profile_pad_diagonals)))
+        activate(hasText(text(R.string.profile_manage_section)))
+        activate(hasText(text(R.string.profile_open_offline)))
+        val save = engine.receive("saveProfile")
+        assertEquals("nothing else changed", ALPHA, GameLinkTest.profileOf(save))
+        engine.profiles(listOf(ALPHA, BETA), save)
+        // Asked for once the save's answer is handled, which keeps the choice
+        val open = engine.receive("openProfile")
+        compose.runOnIdle { assertFalse(PadDiagonals.on(compose.activity, ALPHA.name)) }
+        engine.profiles(listOf(ALPHA, BETA), open)
         waitFor(hasTestTag(GAME_TITLE_TAG))
     }
 

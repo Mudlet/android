@@ -101,20 +101,52 @@ class MovementKeysTest {
             (-100f to 0f) to MovementKey.WEST,
             (-100f to -100f) to MovementKey.NORTHWEST,
         )
-        for ((d, key) in ways) assertEquals("$d", key, MovementPadLayout.swipe(d.first, d.second, least))
+        for ((d, key) in ways) assertEquals("$d", key, MovementPadLayout.swipe(d.first, d.second, least, diagonals = true))
         // tan 22.5 degrees is about 0.414: a swipe a little under it from east is east, a little over north-east
-        assertEquals(MovementKey.EAST, MovementPadLayout.swipe(100f, -40f, least))
-        assertEquals(MovementKey.NORTHEAST, MovementPadLayout.swipe(100f, -43f, least))
-        assertEquals("just west of south", MovementKey.SOUTH, MovementPadLayout.swipe(-30f, 100f, least))
-        assertEquals("west the other side of the half turn", MovementKey.WEST, MovementPadLayout.swipe(-100f, 1f, least))
+        assertEquals(MovementKey.EAST, MovementPadLayout.swipe(100f, -40f, least, diagonals = true))
+        assertEquals(MovementKey.NORTHEAST, MovementPadLayout.swipe(100f, -43f, least, diagonals = true))
+        assertEquals("just west of south", MovementKey.SOUTH, MovementPadLayout.swipe(-30f, 100f, least, diagonals = true))
+        assertEquals("west the other side of the half turn", MovementKey.WEST, MovementPadLayout.swipe(-100f, 1f, least, diagonals = true))
+    }
+
+    @Test
+    fun withoutTheDiagonalsASwipeAtAnyAngleWalksTheNearestOfNorthEastSouthAndWest() {
+        val least = 24f
+        val ways = mapOf(
+            (0f to -100f) to MovementKey.NORTH,
+            (100f to 0f) to MovementKey.EAST,
+            (0f to 100f) to MovementKey.SOUTH,
+            (-100f to 0f) to MovementKey.WEST,
+            // Off the diagonals by a little either side: the straight way nearer
+            (100f to -90f) to MovementKey.EAST,
+            (90f to -100f) to MovementKey.NORTH,
+            (100f to 90f) to MovementKey.EAST,
+            (90f to 100f) to MovementKey.SOUTH,
+            (-100f to 90f) to MovementKey.WEST,
+            (-90f to 100f) to MovementKey.SOUTH,
+            (-100f to -90f) to MovementKey.WEST,
+            (-90f to -100f) to MovementKey.NORTH,
+            // What walks north-east with them
+            (100f to -43f) to MovementKey.EAST,
+            (43f to -100f) to MovementKey.NORTH,
+        )
+        for ((d, key) in ways) assertEquals("$d", key, MovementPadLayout.swipe(d.first, d.second, least, diagonals = false))
+        for (dx in -100..100 step 5) {
+            for (dy in -100..100 step 5) {
+                val way = MovementPadLayout.swipe(dx.toFloat(), dy.toFloat(), least, diagonals = false) ?: continue
+                assertFalse("($dx, $dy) walks $way", way.diagonal)
+            }
+        }
+        assertEquals("a tap still", null, MovementPadLayout.swipe(16f, -16f, least, diagonals = false))
+        assertEquals("with them, as before", MovementKey.NORTHEAST, MovementPadLayout.swipe(100f, -90f, least, diagonals = true))
     }
 
     @Test
     fun aSwipeShorterThanTheLeastIsATap() {
-        assertEquals(null, MovementPadLayout.swipe(0f, 0f, 24f))
-        assertEquals(null, MovementPadLayout.swipe(16f, -16f, 24f))
-        assertEquals(MovementKey.NORTHEAST, MovementPadLayout.swipe(17f, -17f, 24f))
-        assertEquals(MovementKey.NORTH, MovementPadLayout.swipe(0f, -24f, 24f))
+        assertEquals(null, MovementPadLayout.swipe(0f, 0f, 24f, diagonals = true))
+        assertEquals(null, MovementPadLayout.swipe(16f, -16f, 24f, diagonals = true))
+        assertEquals(MovementKey.NORTHEAST, MovementPadLayout.swipe(17f, -17f, 24f, diagonals = true))
+        assertEquals(MovementKey.NORTH, MovementPadLayout.swipe(0f, -24f, 24f, diagonals = true))
     }
 
     @Test
@@ -123,6 +155,13 @@ class MovementKeysTest {
         assertEquals(MovementKey.entries.size, listed.size)
         assertEquals(MovementKey.entries.toSet(), listed.toSet())
         assertEquals(listOf(MovementKey.UP, MovementKey.DOWN, MovementKey.IN, MovementKey.OUT), listed.take(4))
+    }
+
+    @Test
+    fun withoutTheDiagonalsTheSwipePadsListHasTheOtherEightInTheSameOrder() {
+        assertEquals(MovementPadLayout.listed, MovementPadLayout.listed(diagonals = true))
+        val eight = MovementPadLayout.listed(diagonals = false)
+        assertEquals(MovementPadLayout.listed.filter { it !in setOf(MovementKey.NORTHEAST, MovementKey.SOUTHEAST, MovementKey.SOUTHWEST, MovementKey.NORTHWEST) }, eight)
     }
 
     @Test

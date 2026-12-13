@@ -191,8 +191,12 @@
     <string name="profile_password_not_forgotten">The password could not be forgotten.</string>
     <!-- The profile editor's switch: connect to the game again by itself when the connection drops -->
     <string name="profile_auto_reconnect">Reconnect automatically</string>
-    <!-- The heading of the profile editor's folded section with Reconnect automatically and the proxy, which most
-         players leave as they are -->
+    <!-- The profile editor's switch, under "Advanced": whether the movement pad below the game's text has north-east,
+         south-east, south-west and north-west for this game, which some games have no exits for. The same switch as
+         the movement pad's own "Diagonal directions" -->
+    <string name="profile_pad_diagonals">Diagonal directions on the movement pad</string>
+    <!-- The heading of the profile editor's folded section with Reconnect automatically, the proxy and the movement
+         pad's diagonal directions, which most players leave as they are -->
     <string name="profile_advanced_section">Advanced</string>
     <!-- Under the folded "Advanced" heading: Reconnect automatically is on -->
     <string name="profile_advanced_reconnect_on">Reconnects automatically</string>
@@ -1817,20 +1821,31 @@
          will walk the last way again, and does nothing yet -->
     <string name="movement_again_none">Walk the last way again</string>
     <!-- On the "Swipe" movement pad, the strip a player swipes across to walk: what it does. A screen reader reads it as
-         the strip's name too. A tap on it lists all twelve directions, up, down, in and out first -->
+         the strip's name too. A tap on it lists all twelve directions (eight with "Diagonal directions" off), up, down, in
+         and out first -->
     <string name="movement_swipe">Swipe to walk. Tap for up, down, in and out.</string>
-    <!-- What a tap on the "Swipe" movement pad's strip does: it lists the twelve directions to walk. Spoken by TalkBack
-         as "double tap to list the directions" -->
+    <!-- What a tap on the "Swipe" movement pad's strip does: it lists the directions to walk (twelve, or eight with
+         "Diagonal directions" off). Spoken by TalkBack as "double tap to list the directions" -->
     <string name="movement_swipe_list">list the directions</string>
     <!-- A button of the "Room exits" movement pad, as a screen reader reads it: it shows a button for each of the
          twelve directions, not only the ways out of the room the map knows -->
     <string name="movement_exits_all">Show all twelve directions</string>
-    <!-- A button of the "Room exits" movement pad, as a screen reader reads it, while it shows all twelve directions:
-         it shows only the ways out of the room the map knows again -->
+    <!-- A button of the "Room exits" movement pad, as a screen reader reads it, in a game whose "Diagonal directions"
+         are off: it shows a button for each of the eight directions left (north, east, south, west, up, down, in and
+         out), not only the ways out of the room the map knows -->
+    <string name="movement_exits_all_eight">Show all eight directions</string>
+    <!-- A button of the "Room exits" movement pad, as a screen reader reads it, while it shows all the directions
+         (twelve, or eight with "Diagonal directions" off): it shows only the ways out of the room the map knows again -->
     <string name="movement_exits_room">Show only this room\'s exits</string>
     <!-- On the "Room exits" movement pad, where the map knows the player's room but has none of the twelve directions
          out of it (a game may still have other ways out) -->
     <string name="movement_exits_none">The map has no way out of this room</string>
+    <!-- A switch under the movement pad's designs, in the list its "Movement pad design" button opens, kept for each
+         game: whether the pad has north-east, south-east, south-west and north-west, which some games have no exits
+         for. Off, a swipe walks the nearest of north, east, south and west -->
+    <string name="movement_pad_diagonals">Diagonal directions</string>
+    <!-- Under the "Diagonal directions" switch: that it is kept for the game open now, and what turning it off does -->
+    <string name="movement_pad_diagonals_hint">For this game only. Off, the pad has no north-east, south-east, south-west or north-west, and a swipe walks the nearest of north, east, south and west.</string>
     <!-- The command history: a sheet over the game screen, opened by the input line's History button or Ctrl+R, that searches
          the commands the player sent; each row puts its command on the input line, and has buttons that send, pin
          or unpin, and forget it; %1$s is the command -->

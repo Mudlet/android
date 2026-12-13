@@ -35,7 +35,8 @@ import org.mudlet.android.protocol.Profile
 
 /**
  * The proxy section of a profile's editor (ProfilesTest) in the debug build's pseudo-locales, as PseudoLocaleTest checks
- * the screens: none of its text is cut short or runs past its lines, closed and open, and its heading starts its line.
+ * the screens: none of its text, nor the movement pad's diagonals switch above it as the section first opens, is cut
+ * short or runs past its lines, closed and open, and its heading starts its line.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -68,7 +69,7 @@ class ProxyPseudoLocaleTest(private val locale: String) {
         waitFor(note)
         compose.onNode(note).performScrollTo().assertIsDisplayed()
         compose.onRoot().tryPerformAccessibilityChecks()
-        assertFits(R.string.profile_proxy_title, R.string.profile_proxy_while_open)
+        assertFits(R.string.profile_pad_diagonals, R.string.profile_proxy_title, R.string.profile_proxy_while_open)
         activate(hasContentDescription(string(R.string.navigate_back)))
 
         activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))

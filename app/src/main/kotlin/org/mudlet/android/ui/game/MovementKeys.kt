@@ -26,6 +26,8 @@ internal enum class MovementKey(val command: String, val numpad: Char?) {
     OUT("out", null),
     ;
 
+    val diagonal: Boolean get() = this == NORTHEAST || this == SOUTHEAST || this == SOUTHWEST || this == NORTHWEST
+
     /**
      * What a tap does in a profile with the key [bindings]: the binding on this way's number pad key runs where the
      * profile has one, as that key does for a desktop player, so that the profile's own walking is used; else
@@ -128,7 +130,11 @@ internal object MovementPadLayout {
      * The way a swipe of [dx] right and [dy] down goes, as on a map with north up; null for one shorter than [least], a
      * tap. Each compass way takes the eighth of the turn about it.
      */
-    fun swipe(dx: Float, dy: Float, least: Float): MovementKey? {
+    @Suppress("UNUSED_PARAMETER")
+    fun listed(diagonals: Boolean): List<MovementKey> = listed
+
+    @Suppress("UNUSED_PARAMETER")
+    fun swipe(dx: Float, dy: Float, least: Float, diagonals: Boolean = true): MovementKey? {
         if (hypot(dx, dy) < least) return null
         val eighths = (atan2(-dy, dx) / (Math.PI / 4)).roundToInt()
         return swipeWays[Math.floorMod(eighths, swipeWays.size)]

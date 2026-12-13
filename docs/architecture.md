@@ -469,8 +469,8 @@ side, with the one that moves it to the other corner in every design; the side i
   `ui/game/SeeThrough.kt`), at an opacity of its own, 0.7, as at the jump's the pad's ink would fall under 4.5:1 over
   white or black text. Its keys and strip have no
   fill of their own over the text, only the pad's, and everything on it is drawn in the theme's `onSurface` on its
-  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps at least 5.35:1 in the dark
-  colours and 7.75:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
+  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps at least 5.41:1 in the dark
+  colours and 7.79:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
 - It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
   under the input line as without the setting.

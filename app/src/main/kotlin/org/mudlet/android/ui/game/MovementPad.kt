@@ -136,7 +136,8 @@ internal fun MovementPad(
     modifier: Modifier = Modifier,
     overText: Boolean = false,
 ) {
-    val pad = @Composable { padModifier: Modifier ->
+    // One call path either way, so a design keeps what it remembers as the pad goes over the text and back
+    PadOverText(modifier, overText) { padModifier ->
         when (design) {
             Settings.MovementPadDesign.CURRENT -> CurrentPad(onPress, onHide, padModifier)
             Settings.MovementPadDesign.THUMB -> ThumbPad(onPress, onFold, padModifier)
@@ -144,28 +145,30 @@ internal fun MovementPad(
             Settings.MovementPadDesign.EXITS -> ExitsPad(exits, onPress, onHide, padModifier)
         }
     }
-    if (overText) PadOverText(modifier) { pad(Modifier) } else pad(modifier)
 }
 
 /** Whether the pad drawn is the one over the game's text, whose keys have no fill of their own. */
 private val LocalOverText = staticCompositionLocalOf { false }
 
 /**
- * The pad over the game's text: [content] on a fill that lets the text show through at rest, opaque while a finger is on
+ * The pad, [content] laid out with the modifier it is given: [modifier] itself under the input line, and with
+ * [overText] the pad over the game's text, [content] on a fill that lets the text show through at rest, opaque while a finger is on
  * it, a mouse over it, the keyboard's or the remote's focus in it, or TalkBack on, as the jump to the newest line is
  * ([seeThroughAlpha]). Everything drawn on it is [PadOverTextColours.ink] at full strength. TalkBack reads it where
  * it reads the pad under the input line.
  */
 @Composable
-private fun PadOverText(modifier: Modifier, content: @Composable () -> Unit) {
+private fun PadOverText(modifier: Modifier, overText: Boolean, content: @Composable (Modifier) -> Unit) {
     var touched by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val alpha = seeThroughAlpha(touched || hovered || focused, PAD_OVER_TEXT_RESTING_ALPHA)
     val colours = PadOverTextColours.of(MaterialTheme.colorScheme)
     val shape = MaterialTheme.shapes.large
-    Box(
-        modifier
+    val panel = if (!overText) {
+        Modifier
+    } else {
+        Modifier
             .semantics {
                 isTraversalGroup = true
                 traversalIndex = PAD_OVER_TEXT_TRAVERSAL_INDEX
@@ -186,9 +189,13 @@ private fun PadOverText(modifier: Modifier, content: @Composable () -> Unit) {
             }
             .background(colours.fill.copy(alpha = alpha), shape)
             .border(PAD_OVER_TEXT_OUTLINE, colours.ink, shape)
-            .padding(PAD_OVER_TEXT_OUTLINE),
-    ) {
-        CompositionLocalProvider(LocalContentColor provides colours.ink, LocalOverText provides true) { content() }
+            .padding(PAD_OVER_TEXT_OUTLINE)
+    }
+    // Under the input line the design takes the modifier, as its row is the whole width
+    Box(if (overText) modifier.then(panel) else Modifier) {
+        CompositionLocalProvider(LocalContentColor provides if (overText) colours.ink else LocalContentColor.current, LocalOverText provides overText) {
+            content(if (overText) Modifier else modifier)
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package org.mudlet.android.ui
 
+import android.content.res.Configuration
 import android.view.View
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -18,7 +19,7 @@ import kotlin.math.abs
 
 /**
  * The console as the screen shows it with the jump-to-newest button over it, [button] its bounds in [image], and
- * [spot] the colour near the button's end, clear of its label, halo and outline.
+ * [spot] the colour near the button's end, clear of its label's plate and its outline.
  */
 internal class JumpShot(val image: PixelMap, val button: Rect, val spot: Color)
 
@@ -53,6 +54,16 @@ internal fun AndroidComposeTestRule<*, *>.jumpOver(session: FakeEngine.Session, 
     }
     return checkNotNull(settled)
 }
+
+/** The bounds of the button's label once [jumpLabel] shows, its line of text alone, in the [console]'s own coordinates, as [JumpShot.image]'s. */
+internal fun AndroidComposeTestRule<*, *>.jumpLabelBounds(console: SemanticsMatcher): Rect {
+    val area = onNode(console).fetchSemanticsNode().boundsInRoot
+    return onNode(hasText(jumpLabel()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.translate(-area.left, -area.top)
+}
+
+/** Whether the activity is in the dark theme, as MudletTheme takes it from the system. */
+internal val AndroidComposeTestRule<*, *>.darkTheme: Boolean
+    get() = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
 /** The button's label once [JUMP_NEW] lines have come while the player is scrolled back. */
 internal fun AndroidComposeTestRule<*, *>.jumpLabel(): String = activity.resources.getQuantityString(R.plurals.console_jump_new_lines, JUMP_NEW, JUMP_NEW)

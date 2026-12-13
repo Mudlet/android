@@ -2,6 +2,8 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,7 +21,6 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import org.junit.After
@@ -35,13 +36,14 @@ import org.mudlet.android.data.Settings
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
+import org.mudlet.android.ui.theme.mudletColorScheme
 import kotlin.math.roundToInt
 
 /**
  * The button back to the newest line, shown while the player is scrolled back: at rest the console's background shows
- * through its fill, though not through the halo round its label; pressed, under a mouse, or while TalkBack is on, it
- * does not show through at all. Its label is read once. Each is read off the screen over a black background, then a
- * white one.
+ * through its fill, though not through the plate its label sits on, whose contrast with the label is at least WCAG's 4.5:1;
+ * pressed, under a mouse, or while TalkBack is on, it does not show through at all. Its label is read once. Each is
+ * read off the screen over a black background, then a white one.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -95,31 +97,30 @@ class JumpToNewestTest {
     }
 
     @Test
-    fun theLabelKeepsAHaloAtRest() {
+    fun theLabelSitsOnAnOpaquePlateAtRest() {
         val jump = scrollBack()
         val black = compose.jumpOver(session, console, jump, BLACK)
         val white = compose.jumpOver(session, console, jump, WHITE)
         assertTrue("at rest the console's background does not show through the button: ${black.spot} over black, ${white.spot} over white", colourDistance(black.spot, white.spot) > SHOWS_THROUGH)
 
-        // Inside the outline, the pixels the background does not reach: the label's and the icon's ink, and the halo
-        val (margin, reach) = with(compose.density) { HALO_CHECK_MARGIN.roundToPx() to 1.dp.roundToPx().coerceAtLeast(1) }
-        val left = black.button.left.roundToInt() + margin
-        val top = black.button.top.roundToInt() + margin
-        val width = black.button.width.roundToInt() - 2 * margin
-        val height = black.button.height.roundToInt() - 2 * margin
-        val covered = Array(height) { y -> BooleanArray(width) { x -> colourDistance(black.image[left + x, top + y], white.image[left + x, top + y]) <= JUMP_OPAQUE } }
-        // Ink alone is thinner than two dp, the icon's and the label's; with the halo round it, much of it lies a dp or
-        // more from the nearest pixel the background reaches
-        var all = 0
-        var deep = 0
-        for (y in reach until height - reach) {
-            for (x in reach until width - reach) {
-                if (!covered[y][x]) continue
-                all++
-                if ((y - reach..y + reach).all { yy -> (x - reach..x + reach).all { xx -> covered[yy][xx] } }) deep++
+        // Nowhere on the label's line, between or round its letters, does the console's background show through
+        val label = compose.jumpLabelBounds(console)
+        val xs = label.left.roundToInt() + 1 until label.right.roundToInt() - 1
+        val ys = label.top.roundToInt() + 1 until label.bottom.roundToInt() - 1
+        val through = ys.sumOf { y -> xs.count { x -> colourDistance(black.image[x, y], white.image[x, y]) > JUMP_OPAQUE } }
+        assertEquals("the console's background shows through $through pixels of the label's ${xs.count() * ys.count()}", 0, through)
+
+        // The label's ink, as JumpToNewest takes it from the theme, against what is round its letters at the corners of its
+        // line, over each background
+        val ink = compose.runOnIdle { mudletColorScheme(compose.activity, compose.darkTheme, Settings.wallpaperColours.value) }.onPrimaryContainer
+        for ((name, shot) in listOf(BLACK to black, WHITE to white)) {
+            for (x in listOf(xs.first, xs.last)) {
+                for (y in listOf(ys.first, ys.last)) {
+                    val ratio = contrast(ink, shot.image[x, y])
+                    assertTrue("over $name the label's contrast at ($x, $y) is $ratio:1, ${shot.image[x, y]} round $ink", ratio >= WCAG_TEXT)
+                }
             }
         }
-        assertTrue("the label has no halo: of the $all pixels the background does not reach, $deep are a dp from any it does", deep > all * HALO_SHARE)
     }
 
     @Test
@@ -157,6 +158,11 @@ class JumpToNewestTest {
 
     private fun scrollBack() = compose.scrollBackForJump(session, console)
 
+    private fun contrast(a: Color, b: Color): Float {
+        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+
     private fun activate(label: SemanticsMatcher) {
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(label and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(label and hasClickAction()).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
@@ -172,9 +178,8 @@ class JumpToNewestTest {
         const val SHOWS_THROUGH = 0.2f
         const val FILL_SHOWS = 0.8f
 
-        // Past the outline; and the share of the covered pixels a dp deep in them, near none without a halo
-        val HALO_CHECK_MARGIN = 2.dp
-        const val HALO_SHARE = 0.25f
+        // WCAG's least contrast for normal text
+        const val WCAG_TEXT = 4.5f
         const val WAIT_MS = 10_000L
 
         // Below the per-test timeout native/tests/android_instrumented.py gives the runner, so this one reports first

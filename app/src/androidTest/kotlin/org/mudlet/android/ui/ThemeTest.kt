@@ -1,7 +1,6 @@
 package org.mudlet.android.ui
 
 import android.Manifest
-import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -68,7 +67,7 @@ class ThemeTest {
 
     @Test
     fun theWallpaperSettingSwitchesBetweenTheWallpapersColoursAndMudlets() {
-        val dark = compose.activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val dark = compose.darkTheme
         val mudlet = (if (dark) MudletDarkColors else MudletLightColors).surfaceContainer
         activate(hasContentDescription(string(R.string.settings_title)))
         compose.scrollSettingsHubTo(hasText(string(R.string.settings_appearance)))

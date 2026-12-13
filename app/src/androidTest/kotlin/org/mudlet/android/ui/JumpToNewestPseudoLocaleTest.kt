@@ -31,7 +31,7 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
 
 /**
  * The button back to the newest line, with its count, in the debug build's pseudo-locales, as PseudoLocaleTest checks
- * the screens: shown whole, its label not cut short and its halo not a second text.
+ * the screens: shown whole, its label laid out once and not cut short.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -63,7 +63,6 @@ class JumpToNewestPseudoLocaleTest(private val locale: String) {
         val label = compose.jumpLabel()
         compose.onRoot().tryPerformAccessibilityChecks()
 
-        // One node: the halo drawn behind the label is no text of its own
         val layouts = ArrayList<TextLayoutResult>()
         compose.onNode(hasText(label), useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         val layout = layouts.singleOrNull() ?: throw AssertionError("$locale: no layout for \"$label\"")

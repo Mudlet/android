@@ -19,7 +19,7 @@ nobody to ask. Either way the branch must be finished first, because every push 
 emulator jobs included:
 
 - `scripts/lint.sh` passes, and the tests for what changed have run (the "Commands" in `CLAUDE.md`).
-- A new test has been seen to fail on `main` without the fix: the "Bite" line in step 4 records it.
+- A new test has been seen to fail on `main` without the fix.
 - Formatting-only changes are in a commit of their own.
 - A protocol change touches `docs/protocol.md`, the bridge, `Protocol.kt` and `protocol_client.py` together, and docs
   have changed with the code they describe.
@@ -79,9 +79,6 @@ emulator jobs included:
    - Motivation: what the player saw, or what failed, before. A sentence or two.
    - Other info, each as a bullet where it applies:
      - `Fixes #<n>` for an issue here, or `Part of Mudlet/Mudlet#<n>`.
-     - `Checked:` what ran and what it printed: `scripts/lint.sh`, which tests, and what could not run here and why.
-     - `Bite:` how the new test failed without the fix, on `main` or in a CI run (a link to the run).
-     - `Device-only:` what only the emulator jobs test (`CLAUDE.md`, "Traps"), or "none".
      - An upstream Mudlet/Mudlet PR this depends on or carries, and when the carried patch can go.
 
    Keep it terse, about one screen; a reviewer reads the diff for the rest. Write in the plain style of the repo's

@@ -18,6 +18,7 @@ Agents opening a pull request at the end of their own task use this too; steps 5
 nobody to ask. Either way the branch must be finished first, because every push after the PR opens re-runs CI,
 emulator jobs included:
 
+- It has been through the `review-own-change` loop, and the last round found nothing left to fix.
 - `scripts/lint.sh` passes, and the tests for what changed have run (the "Commands" in `CLAUDE.md`).
 - A new test has been seen to fail on `main` without the fix.
 - Formatting-only changes are in a commit of their own.

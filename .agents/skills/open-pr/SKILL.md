@@ -141,6 +141,13 @@ emulator jobs included:
    only test of the engine on Android. A failed job is fixed with a new commit on the branch, never by skipping or
    disabling a test.
 
+10. **Ask a person to test it by hand.** This is the step that matters most: CI and the emulator jobs prove the code
+    does what its tests say, not that a player can use it. Ask the human to install the APK on a phone, tablet or TV
+    (the `mudlet-debug-apk` artifact on the PR's `libmudlet` run, or `scripts/build-apk.sh`), go through what the PR
+    changes the way a player would, and, for anything on screen, once more with TalkBack. Give them the exact steps:
+    what to open, what to type, what they should see. Never fake that test, and never call the change finished
+    without it; unattended, end the report by saying it is still owed.
+
 ## Notes
 
 - Never force-push without `--force-with-lease`, and never to a branch you did not open.

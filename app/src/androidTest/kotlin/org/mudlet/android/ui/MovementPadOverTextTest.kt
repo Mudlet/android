@@ -3,7 +3,6 @@ package org.mudlet.android.ui
 import android.Manifest
 import android.os.Build
 import androidx.annotation.StringRes
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -229,8 +228,6 @@ class MovementPadOverTextTest {
         }
         return checkNotNull(settled)
     }
-
-    private fun Rect.overlaps(other: Rect) = left < other.right && other.left < right && top < other.bottom && other.top < bottom
 
     private fun key(@StringRes name: Int, vararg args: Any) = hasContentDescription(string(name, *args)) and hasClickAction()
 

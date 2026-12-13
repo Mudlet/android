@@ -605,10 +605,11 @@ private fun ProfileGameScreen(
                         val corner = if (Settings.movementPadSide.value == Settings.MovementPadSide.LEFT) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight
                         // Over the console alone: the script's bars, borders and window switcher round it stay in reach
                         val inset = with(density) {
+                            fun gap(px: Float) = px.coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN
                             Modifier.absolutePadding(
-                                left = (consoleArea.left - textArea.left).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
-                                right = (textArea.right - consoleArea.right).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
-                                bottom = (textArea.bottom - consoleArea.bottom).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
+                                left = gap(consoleArea.left - textArea.left),
+                                right = gap(textArea.right - consoleArea.right),
+                                bottom = gap(textArea.bottom - consoleArea.bottom),
                             )
                         }
                         pad(Modifier.align(corner).then(inset).onSizeChanged { padOverTextHeight = it.height }, true)

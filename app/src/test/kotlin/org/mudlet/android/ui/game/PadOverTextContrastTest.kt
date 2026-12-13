@@ -25,23 +25,11 @@ class PadOverTextContrastTest {
         for ((name, scheme) in SCHEMES) {
             val colours = PadOverTextColours.of(scheme)
             val fill = colours.fill.copy(alpha = PAD_OVER_TEXT_RESTING_ALPHA)
-            var worst = Double.MAX_VALUE
-            var worstUnder = Color.Unspecified
-            for (r in STEPS) {
-                for (g in STEPS) {
-                    for (b in STEPS) {
-                        val under = Color(r, g, b)
-                        val ratio = contrast(colours.ink, fill.compositeOver(under))
-                        if (ratio < worst) {
-                            worst = ratio
-                            worstUnder = under
-                        }
-                    }
-                }
-            }
+            val (worstUnder, worst) = STEPS.flatMap { r -> STEPS.flatMap { g -> STEPS.map { b -> Color(r, g, b) } } }
+                .map { it to contrast(colours.ink, fill.compositeOver(it)) }
+                .minBy { it.second }
             println("$name: the ink over the fill at rest, at worst over ${hex(worstUnder)}: ${"%.2f".format(worst)}:1")
             assertTrue("$name: ${"%.2f".format(worst)}:1 over ${hex(worstUnder)}, under the 4.5:1 text needs", worst >= TEXT_CONTRAST)
-            assertTrue("$name: ${"%.2f".format(worst)}:1 over ${hex(worstUnder)}, under the 3:1 glyphs need", worst >= GLYPH_CONTRAST)
         }
     }
 
@@ -64,7 +52,6 @@ class PadOverTextContrastTest {
         val STEPS = (0..255 step 17).toList()
 
         const val TEXT_CONTRAST = 4.5
-        const val GLYPH_CONTRAST = 3.0
 
         // WCAG 2's contrast ratio, from each colour's relative luminance
         fun contrast(a: Color, b: Color): Double {

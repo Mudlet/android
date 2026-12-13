@@ -221,14 +221,14 @@ private val PAD_OVER_TEXT_OUTLINE = 1.dp
 @Composable
 private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
     if (LocalOverText.current) {
-        val buttons = @Composable {
+        val side = Settings.movementPadSide.value
+        SideRow(side, modifier, { KeyGrid(onPress) }) {
             Column {
                 HideButton(onHide)
-                SideButton(Settings.movementPadSide.value)
+                SideButton(side)
                 DesignButton()
             }
         }
-        SideRow(Settings.movementPadSide.value, modifier, { KeyGrid(onPress) }, buttons)
         return
     }
     Row(modifier.testTag(MOVEMENT_PAD_TAG)) {

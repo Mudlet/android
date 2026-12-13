@@ -461,8 +461,8 @@ fresh install has; `ScreenshotTest` saves each design.
 ### The movement pad over the text
 Under the input line the pad takes a band of a phone's height from the game's text. Settings' Experimental section
 has "Movement pad over the text" (`Settings.movementPadOverText`, off by default): with it on, the pad, in whichever
-design, is drawn over the bottom corner of the game's text on the side "Movement pad side" names, and the text takes
-the whole height the band had (`PadOverText` in `ui/game/MovementPad.kt`). The pad keeps its buttons on the inner
+design, is drawn over the bottom corner of the main console on the side "Movement pad side" names, inside the
+script's bars, borders and window switcher, and the text takes the whole height the band had (`PadOverText` in `ui/game/MovementPad.kt`). The pad keeps its buttons on the inner
 side, with the one that moves it to the other corner in every design; the side is remembered as the setting is.
 - At rest its fill lets the text show through, opaque while a finger is on it, a mouse over it, the keyboard's or
   the remote's focus in it, or TalkBack on: the jump to the newest line's way (`seeThroughAlpha` in
@@ -473,7 +473,8 @@ side, with the one that moves it to the other corner in every design; the side i
   colours and over 7:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
 - It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
-  under the input line as without the setting.
+  under the input line as without the setting; the pad is movable content, so it keeps its last walk, its twelve keys
+  and an open list of designs across the move.
 - TalkBack reads it where it reads the pad under the input line: after the input line's Send button, its buttons
   together and its keys together, left to right, and before the script windows.
 

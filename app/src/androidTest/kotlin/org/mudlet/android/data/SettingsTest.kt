@@ -78,6 +78,15 @@ class SettingsTest {
         prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, false) }
         Settings.movementPadOverText.load(prefs)
         assertFalse(Settings.movementPadOverText.value)
+
+        // The switch stores it under that name, in the app's own settings
+        val app = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
+        // No activity has started here to load the settings
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Settings.init(context) }
+        Settings.movementPadOverText.set(true)
+        assertTrue(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, false))
+        Settings.movementPadOverText.set(false)
+        assertFalse(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, true))
     }
 
     @Test

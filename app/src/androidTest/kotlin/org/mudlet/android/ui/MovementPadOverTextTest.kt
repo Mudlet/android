@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -36,6 +37,8 @@ import org.mudlet.android.data.Settings
 import org.mudlet.android.data.Settings.MovementPadDesign
 import org.mudlet.android.data.Settings.MovementPadSide
 import org.mudlet.android.protocol.Profile
+import org.mudlet.android.ui.EngineMessages.bar
+import org.mudlet.android.ui.EngineMessages.button
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.HardwareKeyboard
 import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
@@ -45,7 +48,8 @@ import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
  * with the setting the text takes the height of the band the pad had under the input line, and the pad is drawn over
  * its bottom corner, clear of the input line and of the jump to the newest line; at rest the console's background shows
  * through it, read off the screen over black and then white, and a finger on it or TalkBack makes it opaque; its button
- * moves it to the other corner.
+ * moves it to the other corner. It is over the console alone, clear of a script's bottom bar, and keeps the Thumb pad's
+ * last walk as the map in front sends it under the input line and back.
  */
 @RunWith(AndroidJUnit4::class)
 class MovementPadOverTextTest {
@@ -115,6 +119,40 @@ class MovementPadOverTextTest {
     }
 
     @Test
+    fun itIsOverTheConsoleAloneNotTheScriptsBottomBar() {
+        // Many buttons, so the bar reaches across the pad's corner
+        session.buttonBars(bar(1, "Moves", "bottom", (1..BAR_BUTTONS).map { button(it, "Gate $it") }))
+        val last = hasText("Gate $BAR_BUTTONS") and hasClickAction()
+        waitFor(last)
+        overText()
+        val over = bounds(pad)
+        val text = bounds(console)
+        assertTrue("the pad $over is over the console $text", over.bottom <= text.bottom && over.right <= text.right)
+        for (n in 1..BAR_BUTTONS) {
+            val button = bounds(hasText("Gate $n") and hasClickAction())
+            assertTrue("the pad $over is clear of the bar's button $n at $button", !button.overlaps(over))
+        }
+        compose.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    @Test
+    fun theThumbPadsLastWalkStaysAsTheMapComesInFrontAndGoes() {
+        compose.runOnIdle { Settings.movementPadDesign.set(MovementPadDesign.THUMB) }
+        overText()
+        activate(key(R.string.movement_east))
+        assertEquals("e", session.receive("send").getString("text"))
+        val again = key(R.string.movement_again, string(R.string.movement_east))
+        waitFor(again)
+
+        activate(hasContentDescription(string(R.string.app_map_show)))
+        compose.waitUntil(WAIT_MS) { bounds(pad).top >= bounds(input).bottom }
+        compose.onNode(again).assertExists()
+        activate(hasContentDescription(string(R.string.app_map_show)))
+        compose.waitUntil(WAIT_MS) { bounds(pad).bottom <= bounds(input).top }
+        compose.onNode(again).assertExists()
+    }
+
+    @Test
     fun atRestTheTextShowsThroughAndAFingerOnItMakesItOpaque() {
         overText()
         val atRest = colourDistance(gapOver(BLACK), gapOver(WHITE))
@@ -125,6 +163,9 @@ class MovementPadOverTextTest {
         assertOpaque("with a finger on a key")
         // Cancelled, the press walks nowhere
         compose.onNode(key(R.string.movement_east)).performTouchInput { cancel() }
+        // A tap on a key over the text walks, and once it is done the text shows through again
+        compose.onNode(key(R.string.movement_east)).performTouchInput { click(center) }
+        assertEquals("e", session.receive("send").getString("text"))
         val again = colourDistance(gapOver(BLACK), gapOver(WHITE))
         assertTrue("once the finger is off the console's background does not show through again: $again", again > SHOWS_THROUGH)
     }
@@ -191,7 +232,7 @@ class MovementPadOverTextTest {
 
     private fun Rect.overlaps(other: Rect) = left < other.right && other.left < right && top < other.bottom && other.top < bottom
 
-    private fun key(@StringRes name: Int) = hasContentDescription(string(name)) and hasClickAction()
+    private fun key(@StringRes name: Int, vararg args: Any) = hasContentDescription(string(name, *args)) and hasClickAction()
 
     private fun bounds(matcher: SemanticsMatcher) = compose.onNode(matcher).fetchSemanticsNode().boundsInRoot
 
@@ -212,6 +253,7 @@ class MovementPadOverTextTest {
         const val CONSOLE_LINE = "You stand at a crossroads."
         const val BLACK = "#000000"
         const val WHITE = "#ffffff"
+        const val BAR_BUTTONS = 12
 
         // At rest the fill lets 0.3 of the background through: one that lets through less than two thirds of that fails,
         // and so does one so faint that the pad hardly shows

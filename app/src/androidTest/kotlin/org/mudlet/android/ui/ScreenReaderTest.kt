@@ -64,6 +64,7 @@ import org.mudlet.android.protocol.ServerEncodings
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import org.mudlet.android.ui.game.HardwareKeyboard
+import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
 import org.mudlet.android.ui.settings.encodingLabels
 
 /**
@@ -385,6 +386,9 @@ class ScreenReaderTest {
                 compose.onNode(control).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             }
             assertEquals("$design: each has a name of its own", controls.size, controls.map { string(it) }.toSet().size)
+            // Over the text, not under the input line, where the Thumb pad has the same controls
+            val padBounds = compose.onNode(hasTestTag(MOVEMENT_PAD_TAG)).fetchSemanticsNode().boundsInRoot
+            assertTrue("$design: the pad $padBounds is over the text", padBounds.bottom <= compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.top)
             compose.onRoot().tryPerformAccessibilityChecks()
         }
         val strip = hasText(string(R.string.movement_swipe)) and hasClickAction()

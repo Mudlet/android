@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +53,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -61,6 +64,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -260,6 +264,8 @@ private fun ProfileGameScreen(
     var inputHeight by remember { mutableIntStateOf(0) }
     var underInputHeight by remember { mutableIntStateOf(0) }
     var padOverTextHeight by remember { mutableIntStateOf(0) }
+    var textArea by remember { mutableStateOf(Rect.Zero) }
+    var consoleArea by remember { mutableStateOf(Rect.Zero) }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
     val consoleCopy = remember { ConsoleCopy() }
@@ -373,6 +379,14 @@ private fun ProfileGameScreen(
                 duration = SnackbarDuration.Long,
             )
             if (undone == SnackbarResult.ActionPerformed) Settings.movementPad.set(true)
+        }
+    }
+
+    // Movable, as it goes between over the text and under the input line as the map comes and goes, and would lose
+    // the walk the Thumb pad repeats, the Room exits pad's twelve keys and an open list of designs at each move
+    val pad = remember(c) {
+        movableContentOf { modifier: Modifier, overText: Boolean ->
+            MovementPad(Settings.movementPadDesign.value, onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, overText = overText)
         }
     }
 
@@ -510,9 +524,6 @@ private fun ProfileGameScreen(
             // Under the input line as without the setting while the map is in front, whose own controls are at the
             // bottom, and on a half-open foldable, where the text is above the fold and the thumb below it
             val padOverText = padDrawn && Settings.movementPadOverText.value && !mapOpen && fold == null
-            val pad = @Composable { modifier: Modifier ->
-                MovementPad(padDesign, onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, overText = padOverText)
-            }
             val upper = if (textAndInput == null) Modifier.weight(1f) else Modifier.height(with(density) { textAndInput.toDp() })
             Column(upper.fillMaxWidth().graphicsLayer { translationX = swipe.offset * size.width }) {
                 ConnectionBanner(state, name, onReconnect = onReconnect, onStop = if (c.name.isNotEmpty()) ::disconnect else null, Modifier.fillMaxWidth())
@@ -534,7 +545,7 @@ private fun ProfileGameScreen(
                         },
                     )
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { textArea = it.boundsInWindow() }) {
                     val textSizeSp = Settings.textSize.value
                     val colors = ConsoleColors.of(c.status["consoleColors"])
                     // One map on the screen: none behind the text while it is beside it
@@ -567,7 +578,7 @@ private fun ProfileGameScreen(
                             onTextSize = Settings.textSize::set,
                             onScreenSize = EngineClient::setGameConsoleSize,
                             onToCommandLine = { picked = it },
-                            consoleModifier.tourTarget(TourTarget.CONSOLE),
+                            consoleModifier.onGloballyPositioned { consoleArea = it.boundsInWindow() }.tourTarget(TourTarget.CONSOLE),
                             links = c.links,
                             onMakeTrigger = onMakeTrigger,
                             searchQuery = if (searching) search.query else "",
@@ -592,7 +603,15 @@ private fun ProfileGameScreen(
                     }
                     if (padOverText) {
                         val corner = if (Settings.movementPadSide.value == Settings.MovementPadSide.LEFT) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight
-                        pad(Modifier.align(corner).padding(PAD_OVER_TEXT_MARGIN).onSizeChanged { padOverTextHeight = it.height })
+                        // Over the console alone: the script's bars, borders and window switcher round it stay in reach
+                        val inset = with(density) {
+                            Modifier.absolutePadding(
+                                left = (consoleArea.left - textArea.left).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
+                                right = (textArea.right - consoleArea.right).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
+                                bottom = (textArea.bottom - consoleArea.bottom).coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN,
+                            )
+                        }
+                        pad(Modifier.align(corner).then(inset).onSizeChanged { padOverTextHeight = it.height }, true)
                     }
                     // The map in front and the map beside the text show the download in their own bar
                     Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -644,7 +663,7 @@ private fun ProfileGameScreen(
                         SoundButton(sounds.scriptsMuted && sounds.gameMuted, onToggle = { c.toggleAllSoundsMuted() })
                     }
                 }
-                if (padDrawn && !padOverText) pad(Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                if (padDrawn && !padOverText) pad(Modifier.fillMaxWidth().padding(horizontal = 8.dp), false)
             }
             if (padDrawn && padDesign == Settings.MovementPadDesign.EXITS) {
                 DisposableEffect(c) {

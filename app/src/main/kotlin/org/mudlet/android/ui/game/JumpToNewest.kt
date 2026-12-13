@@ -1,6 +1,5 @@
 package org.mudlet.android.ui.game
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -28,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.R
-import org.mudlet.android.ui.theme.MudletMotion
 
 /**
  * The button back to the newest line, over the game's text while the player is scrolled back, with the count of
@@ -42,10 +40,7 @@ internal fun JumpToNewest(newLines: Int, onClick: () -> Unit, modifier: Modifier
     val pressed by interactions.collectIsPressedAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    // Compose has no state for TalkBack's own focus, so the button is opaque all the while TalkBack is on
-    val opaque = pressed || hovered || focused || Announcer.touchExploration
-    // A spring, which "Remove animations" (the animator duration scale) ends at once, as Compose scales every animation
-    val alpha by animateFloatAsState(if (opaque) 1f else JUMP_RESTING_ALPHA, MudletMotion.effects())
+    val alpha = seeThroughAlpha(pressed || hovered || focused, JUMP_RESTING_ALPHA)
     val fill = MaterialTheme.colorScheme.primaryContainer
     val ink = MaterialTheme.colorScheme.onPrimaryContainer
     val shape = FloatingActionButtonDefaults.extendedFabShape

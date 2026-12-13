@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -139,8 +140,10 @@ import kotlin.reflect.KClass
  *
  * Below the row is the movement pad ([MovementPad]), in the design the player picked, unless the player has put it away,
  * a keyboard is in use, the game hides input or the screen is too small ([movementPadShown]); the Thumb pad folds into
- * a button at the row's start. A tap on a key walks that way ([MovementKey.press]). On a foldable half open as a laptop
- * is, the game's text is above the fold and the input line, the row and the pad below it ([TabletopFold]).
+ * a button at the row's start. A tap on a key walks that way ([MovementKey.press]). With [Settings.movementPadOverText]
+ * the pad is over the bottom corner of the game's text instead, and the jump to the newest line above it, but while the
+ * map is in front or the screen is folded. On a foldable half open as a laptop is, the game's text is above the fold and
+ * the input line, the row and the pad below it ([TabletopFold]).
  */
 @Composable
 fun GameScreen(
@@ -256,6 +259,7 @@ private fun ProfileGameScreen(
     var columnBottom by remember { mutableIntStateOf(0) }
     var inputHeight by remember { mutableIntStateOf(0) }
     var underInputHeight by remember { mutableIntStateOf(0) }
+    var padOverTextHeight by remember { mutableIntStateOf(0) }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
     val consoleCopy = remember { ConsoleCopy() }
@@ -498,6 +502,17 @@ private fun ProfileGameScreen(
             val fold = tabletopFold()
             val textAndInput = fold?.textAndInputHeight(columnTop, columnBottom, inputHeight, underInputHeight)
             val density = LocalDensity.current
+            val padShown = movementPadShown(hidden, screen)
+            val padDesign = Settings.movementPadDesign.value
+            // Only the Thumb pad folds; another design shows whole, and the Thumb pad is folded again on a switch back
+            val padFoldedAway = padFolded && padDesign == Settings.MovementPadDesign.THUMB
+            val padDrawn = padShown && !padFoldedAway
+            // Under the input line as without the setting while the map is in front, whose own controls are at the
+            // bottom, and on a half-open foldable, where the text is above the fold and the thumb below it
+            val padOverText = padDrawn && Settings.movementPadOverText.value && !mapOpen && fold == null
+            val pad = @Composable { modifier: Modifier ->
+                MovementPad(padDesign, onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, overText = padOverText)
+            }
             val upper = if (textAndInput == null) Modifier.weight(1f) else Modifier.height(with(density) { textAndInput.toDp() })
             Column(upper.fillMaxWidth().graphicsLayer { translationX = swipe.offset * size.width }) {
                 ConnectionBanner(state, name, onReconnect = onReconnect, onStop = if (c.name.isNotEmpty()) ::disconnect else null, Modifier.fillMaxWidth())
@@ -564,6 +579,7 @@ private fun ProfileGameScreen(
                             onCaretLeft = ::leaveCaret,
                             obscured = mapOpen,
                             copy = consoleCopy,
+                            jumpClearance = if (padOverText) with(density) { padOverTextHeight.toDp() + PAD_OVER_TEXT_MARGIN } else 0.dp,
                         )
                     }
                     if (mapOpen) {
@@ -573,6 +589,10 @@ private fun ProfileGameScreen(
                             onBackProgress = { backProgress = it },
                             Modifier.fillMaxSize(),
                         )
+                    }
+                    if (padOverText) {
+                        val corner = if (Settings.movementPadSide.value == Settings.MovementPadSide.LEFT) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight
+                        pad(Modifier.align(corner).padding(PAD_OVER_TEXT_MARGIN).onSizeChanged { padOverTextHeight = it.height })
                     }
                     // The map in front and the map beside the text show the download in their own bar
                     Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -615,10 +635,6 @@ private fun ProfileGameScreen(
                 if (c.replay.playing) {
                     ReplayBar(c.replay, onPaused = c::setReplayPaused, onFaster = c::changeReplaySpeed, onStop = c::stopReplay, Modifier.fillMaxWidth())
                 }
-                val padShown = movementPadShown(hidden, screen)
-                val padDesign = Settings.movementPadDesign.value
-                // Only the Thumb pad folds; another design shows whole, and the Thumb pad is folded again on a switch back
-                val padFoldedAway = padFolded && padDesign == Settings.MovementPadDesign.THUMB
                 QuickBar(if (hidden) emptyList() else suggestions.pinned, onSend = ::sendNow, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                     if (padShown && padFoldedAway) {
                         HoverTip(stringResource(R.string.movement_pad_unfold)) { IconButton({ padFolded = false }) { Icon(painterResource(R.drawable.ic_directions_walk), it) } }
@@ -628,21 +644,12 @@ private fun ProfileGameScreen(
                         SoundButton(sounds.scriptsMuted && sounds.gameMuted, onToggle = { c.toggleAllSoundsMuted() })
                     }
                 }
-                if (padShown && !padFoldedAway) {
-                    MovementPad(
-                        padDesign,
-                        onPress = ::walk,
-                        onHide = ::hideMovementPad,
-                        onFold = { padFolded = true },
-                        exits = c.roomExits,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    )
-                    if (padDesign == Settings.MovementPadDesign.EXITS) {
-                        DisposableEffect(c) {
-                            c.playerExits.watch(true)
-                            onDispose { c.playerExits.watch(false) }
-                        }
-                    }
+                if (padDrawn && !padOverText) pad(Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+            }
+            if (padDrawn && padDesign == Settings.MovementPadDesign.EXITS) {
+                DisposableEffect(c) {
+                    c.playerExits.watch(true)
+                    onDispose { c.playerExits.watch(false) }
                 }
             }
         }
@@ -765,6 +772,9 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     down += native.keyCode
     return true
 }
+
+// Round the pad over the text, from the text area's edges and from the jump to the newest line above it
+private val PAD_OVER_TEXT_MARGIN = 8.dp
 
 /** [native] as Qt names it, as the key bindings do; null for a remote's D-pad, which moves the focus. */
 private fun qtKey(native: android.view.KeyEvent): KeyBinding? = if (fromRemote(native)) null else HardwareKeys.of(native.keyCode, native.metaState, native.getUnicodeChar(native.metaState and android.view.KeyEvent.META_SHIFT_MASK))

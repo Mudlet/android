@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +23,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,10 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +67,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -113,7 +123,8 @@ internal fun movementPadShown(hiddenInput: Boolean, screen: IntSize): Boolean {
  * The movement pad in the player's [design] (docs/architecture.md, "The movement pad's designs"). [onPress] is a walk
  * the pad's way, [onHide] puts the pad away for good, [onFold] folds the Thumb pad into the button the game screen
  * shows for it, and [exits] are the ways out of the player's room the map has, for the Room exits pad. Each design has
- * the button that picks the design ([DesignButton]).
+ * the button that picks the design ([DesignButton]). [overText] draws it as the pad over the game's text
+ * ([PadOverText]), with the button that moves it to the other corner in every design.
  */
 @Composable
 internal fun MovementPad(
@@ -123,21 +134,103 @@ internal fun MovementPad(
     onFold: () -> Unit,
     exits: Set<MovementKey>?,
     modifier: Modifier = Modifier,
+    overText: Boolean = false,
 ) {
-    when (design) {
-        Settings.MovementPadDesign.CURRENT -> CurrentPad(onPress, onHide, modifier)
-        Settings.MovementPadDesign.THUMB -> ThumbPad(onPress, onFold, modifier)
-        Settings.MovementPadDesign.SWIPE -> SwipePad(onPress, onHide, modifier)
-        Settings.MovementPadDesign.EXITS -> ExitsPad(exits, onPress, onHide, modifier)
+    val pad = @Composable { padModifier: Modifier ->
+        when (design) {
+            Settings.MovementPadDesign.CURRENT -> CurrentPad(onPress, onHide, padModifier)
+            Settings.MovementPadDesign.THUMB -> ThumbPad(onPress, onFold, padModifier)
+            Settings.MovementPadDesign.SWIPE -> SwipePad(onPress, onHide, padModifier)
+            Settings.MovementPadDesign.EXITS -> ExitsPad(exits, onPress, onHide, padModifier)
+        }
+    }
+    if (overText) PadOverText(modifier) { pad(Modifier) } else pad(modifier)
+}
+
+/** Whether the pad drawn is the one over the game's text, whose keys have no fill of their own. */
+private val LocalOverText = staticCompositionLocalOf { false }
+
+/**
+ * The pad over the game's text: [content] on a fill that lets the text show through at rest, opaque while a finger is on
+ * it, a mouse over it, the keyboard's or the remote's focus in it, or TalkBack on, as the jump to the newest line is
+ * ([seeThroughAlpha]). Everything drawn on it is [PadOverTextColours.ink] at full strength. TalkBack reads it where
+ * it reads the pad under the input line.
+ */
+@Composable
+private fun PadOverText(modifier: Modifier, content: @Composable () -> Unit) {
+    var touched by remember { mutableStateOf(false) }
+    var hovered by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val alpha = seeThroughAlpha(touched || hovered || focused, PAD_OVER_TEXT_RESTING_ALPHA)
+    val colours = PadOverTextColours.of(MaterialTheme.colorScheme)
+    val shape = MaterialTheme.shapes.large
+    Box(
+        modifier
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = PAD_OVER_TEXT_TRAVERSAL_INDEX
+            }
+            .onFocusChanged { focused = it.hasFocus }
+            // The Initial pass sees each finger on the way to the key under it, which takes it; nothing is consumed here
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        touched = event.changes.any { it.pressed }
+                        when (event.type) {
+                            PointerEventType.Enter -> hovered = true
+                            PointerEventType.Exit -> hovered = false
+                        }
+                    }
+                }
+            }
+            .background(colours.fill.copy(alpha = alpha), shape)
+            .border(PAD_OVER_TEXT_OUTLINE, colours.ink, shape)
+            .padding(PAD_OVER_TEXT_OUTLINE),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colours.ink, LocalOverText provides true) { content() }
+    }
+}
+
+/** The pad over the text's [fill], and its [ink], for its glyphs, text and outlines, in [ColorScheme] terms. */
+internal class PadOverTextColours(val fill: Color, val ink: Color) {
+    companion object {
+        // The scheme's extremes, the darkest and the lightest it has, leave the most contrast over the game's colours
+        fun of(scheme: ColorScheme) = PadOverTextColours(scheme.surface, scheme.onSurface)
     }
 }
 
 /**
+ * The fill's opacity at rest: three tenths of the game's text under it comes through, less than through the jump to the
+ * newest line, as at four tenths the ink would fall under 4.5:1 over white or black text; at this it keeps it
+ * (PadOverTextContrastTest).
+ */
+internal const val PAD_OVER_TEXT_RESTING_ALPHA = 0.7f
+
+// After the input line and the screen's buttons, at 0, and before the script windows, as the pad under the input line
+private const val PAD_OVER_TEXT_TRAVERSAL_INDEX = WINDOWS_TRAVERSAL_INDEX / 2
+
+private val PAD_OVER_TEXT_OUTLINE = 1.dp
+
+/**
  * The current pad: a key for each of [MovementPadLayout.rows] at the row's end, where the thumb of the hand that holds
- * the phone is, and at its start the button that puts the pad away ([onHide]) over the one that picks its design.
+ * the phone is, and at its start the button that puts the pad away ([onHide]) over the one that picks its design. Over
+ * the text it keeps to the player's side as the Thumb pad does, with the button that moves it between them.
  */
 @Composable
 private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
+    // Over the text the pad is in a corner, not across the screen, so it keeps to the side as the others do
+    if (LocalOverText.current) {
+        val buttons = @Composable {
+            Column {
+                HideButton(onHide)
+                SideButton(Settings.movementPadSide.value)
+                DesignButton()
+            }
+        }
+        SideRow(Settings.movementPadSide.value, modifier, { KeyGrid(onPress) }, buttons)
+        return
+    }
     Row(modifier.testTag(MOVEMENT_PAD_TAG)) {
         Column(ReadTogether) {
             HideButton(onHide)
@@ -174,7 +267,8 @@ private fun ThumbPad(onPress: (MovementKey) -> Unit, onFold: () -> Unit, modifie
 
 /**
  * The Swipe pad: one strip at the edge of the player's side that a swipe across walks the swipe's way, and a tap lists
- * the twelve ways ([SwipeStrip]); beside it the buttons that put the pad away ([onHide]) and pick the design.
+ * the twelve ways ([SwipeStrip]); beside it the buttons that put the pad away ([onHide]) and pick the design, and over
+ * the text the one that moves it to the other side.
  */
 @Composable
 private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
@@ -189,6 +283,7 @@ private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifie
     val buttons = @Composable {
         Column {
             HideButton(onHide)
+            if (LocalOverText.current) SideButton(side)
             DesignButton()
         }
     }
@@ -198,8 +293,8 @@ private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifie
 /**
  * The Room exits pad: the current pad's keys for [exits], the ways out of the player's room the map has, each where it
  * is on the current pad, at the edge of the player's side; beside them the buttons that put the pad away ([onHide]),
- * pick the design and show all twelve keys. While the map does not know the room ([exits] null), or the player asked
- * for them, it has all twelve.
+ * pick the design and show all twelve keys, and over the text the one that moves it to the other side. While the map
+ * does not know the room ([exits] null), or the player asked for them, it has all twelve.
  */
 @Composable
 private fun ExitsPad(exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
@@ -216,6 +311,7 @@ private fun ExitsPad(exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, o
     val buttons = @Composable {
         Column {
             HideButton(onHide)
+            if (LocalOverText.current) SideButton(side)
             DesignButton()
             if (exits != null) {
                 if (all) {
@@ -231,7 +327,7 @@ private fun ExitsPad(exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, o
 
 /**
  * A pad's [pad] at the edge of [side], left or right whatever the language's direction, with its [buttons] beside it on
- * the inner side. [pad] takes what room the buttons leave, and no more.
+ * the inner side. [pad] takes what room the buttons leave, and no more; over the text the row is only as wide as the two.
  */
 @Composable
 private fun SideRow(
@@ -242,16 +338,19 @@ private fun SideRow(
 ) {
     // Absolute: the children go left to right as given, and to the side's edge, in a language written from the right too
     val left = side == Settings.MovementPadSide.LEFT
+    val overText = LocalOverText.current
     Row(
         modifier.testTag(MOVEMENT_PAD_TAG),
         horizontalArrangement = if (left) Arrangement.Absolute.Left else Arrangement.Absolute.Right,
     ) {
+        // A weight would stretch the row across the text it is over
+        val padBox = if (overText) Modifier else Modifier.weight(1f, fill = false)
         if (left) {
-            Box(Modifier.weight(1f, fill = false).then(ReadTogether)) { pad() }
+            Box(padBox.then(ReadTogether)) { pad() }
             Box(ReadTogether) { buttons() }
         } else {
             Box(ReadTogether) { buttons() }
-            Box(Modifier.weight(1f, fill = false).then(ReadTogether)) { pad() }
+            Box(padBox.then(ReadTogether)) { pad() }
         }
     }
 }
@@ -295,7 +394,13 @@ private fun KeyCell(content: @Composable () -> Unit) {
 private fun PadKey(key: MovementKey, onPress: (MovementKey) -> Unit) {
     val look = key.look()
     HoverTip(stringResource(look.name)) {
-        FilledTonalIconButton({ onPress(key) }) { Icon(painterResource(look.icon), it, Modifier.rotate(look.turn)) }
+        // Over the text a key's fill would hide the text the pad lets through; its glyph is the key
+        val colours = if (LocalOverText.current) {
+            IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Transparent, contentColor = LocalContentColor.current)
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        }
+        FilledTonalIconButton({ onPress(key) }, colors = colours) { Icon(painterResource(look.icon), it, Modifier.rotate(look.turn)) }
     }
 }
 
@@ -372,11 +477,16 @@ private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
             true
         }
     }
+    // Over the text an outline marks the strip, as a fill would hide the text the pad lets through
+    val overText = LocalOverText.current
+    val ink = if (overText) LocalContentColor.current else MaterialTheme.colorScheme.onSecondaryContainer
+    val shape = MaterialTheme.shapes.large
+    val ground = if (overText) Modifier.border(PAD_OVER_TEXT_OUTLINE, ink, shape) else Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
     Box {
         Box(
             Modifier.width(SWIPE_WIDTH_DP.dp).heightIn(min = SWIPE_HEIGHT_DP.dp)
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clip(shape)
+                .then(ground)
                 .pointerInput(Unit) {
                     val least = SWIPE_LEAST_DP.dp.toPx()
                     awaitEachGesture {
@@ -410,9 +520,9 @@ private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (last != null) {
                     val look = last.look()
-                    Icon(painterResource(look.icon), null, Modifier.rotate(look.turn), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Icon(painterResource(look.icon), null, Modifier.rotate(look.turn), tint = ink)
                 }
-                Text(stringResource(R.string.movement_swipe), color = MaterialTheme.colorScheme.onSecondaryContainer, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.movement_swipe), color = ink, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             }
         }
         DropdownMenu(listing, { listing = false }) {

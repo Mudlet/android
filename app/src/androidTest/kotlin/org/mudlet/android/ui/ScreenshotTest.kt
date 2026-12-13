@@ -139,6 +139,13 @@ class ScreenshotTest {
         // The pad a player has from the start, Swipe
         waitFor(hasText(string(R.string.movement_swipe)) and hasClickAction())
         save("game-movement-pad-$mode")
+        // The same pad over the text, with the setting: the text takes the band it had under the input line
+        compose.runOnIdle { Settings.movementPadOverText.set(true) }
+        waitFor(hasContentDescription(string(R.string.movement_pad_to_left)))
+        compose.waitForIdle()
+        save("game-movement-pad-over-text-$mode")
+        compose.runOnIdle { Settings.movementPadOverText.reset() }
+        compose.waitForIdle()
         // Its other designs: Classic, Thumb having walked east, and Room exits in a room the map has five ways out of
         compose.runOnIdle { Settings.movementPadDesign.set(Settings.MovementPadDesign.CURRENT) }
         waitFor(hasContentDescription(string(R.string.movement_in)))

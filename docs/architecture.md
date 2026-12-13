@@ -458,6 +458,30 @@ and keeps, on the JVM; `MovementPadDesignsTest`, `MovementPadDesignsPseudoLocale
 fresh install has; `ScreenshotTest` saves each design.
 `MovementPadLanguagesTest` shows the pad in each language Mudlet ships (`docs/translations.md`).
 
+### The movement pad over the text
+Under the input line the pad takes a band of a phone's height from the game's text. Settings' Experimental section
+has "Movement pad over the text" (`Settings.movementPadOverText`, off by default): with it on, the pad, in whichever
+design, is drawn over the bottom corner of the game's text on the side "Movement pad side" names, and the text takes
+the whole height the band had (`PadOverText` in `ui/game/MovementPad.kt`). The pad keeps its buttons on the inner
+side, with the one that moves it to the other corner in every design; the side is remembered as the setting is.
+- At rest its fill lets the text show through, opaque while a finger is on it, a mouse over it, the keyboard's or
+  the remote's focus in it, or TalkBack on: the jump to the newest line's way (`seeThroughAlpha` in
+  `ui/game/SeeThrough.kt`), at an opacity of its own, 0.7, as at the jump's the pad's ink would fall under 4.5:1 over
+  white or black text. Its keys and strip have no
+  fill of their own over the text, only the pad's, and everything on it is drawn in the theme's `onSurface` on its
+  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps at least 5.35:1 in the dark
+  colours and 7.75:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
+- It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it.
+  With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
+  under the input line as without the setting.
+- TalkBack reads it where it reads the pad under the input line: after the input line's Send button, its buttons
+  together, then its keys, and before the script windows.
+
+`MovementPadOverTextTest` tries on the game screen that the text grows by the band's height, the pad is over it and
+clear of the input line and the jump to the newest line, see-through at rest and opaque under a finger or with
+TalkBack, and that its button moves it; `MovementPadOverTextPseudoLocaleTest` the pad and the switch in the
+pseudo-locales, `TalkBackOrderTest` its order, `SettingsTest` and `SettingsCatalogueTest` the setting.
+
 ### How the app looks
 The app's own screens are Material 3 (`ui/theme/`), light or dark as the system is set, in Material's type and shape
 scales; text sizes are in sp, so the system font size scales them.
@@ -2693,6 +2717,12 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       figure below the input line that brings it back. Swipe: a swipe up the strip walks north, a tap lists up, down, in
       and out, and with TalkBack the strip's actions walk each way. Room exits, in a game with a map: only the room's
       ways show, and change as you walk. Each with TalkBack alone, and in Arabic (or ar-XB).
+    - The movement pad over the text: turn on "Movement pad over the text" in Settings, Experimental. The pad is over the
+      bottom right-hand corner of the game's text, which now reaches the input line; the text under the pad can be read
+      through it, in the light and the dark themes and over a game's white and coloured text, and the pad turns solid
+      while a finger is on it. Its arrows button takes it to the left corner, where it still is after the app is closed
+      from the recent apps and reopened. Scroll up: "Jump to the bottom" is above the pad, not under it. With TalkBack:
+      it reads the pad after the input line's Send button, the pad solid all the while.
     - Scroll up while the game sends text: the console stays put and "Jump to the bottom: N new lines" counts up; the
       button goes back to the newest line, which the console then follows again. Rotate the phone while scrolled up,
       and again with a half-typed line: both stay. The same in split screen.

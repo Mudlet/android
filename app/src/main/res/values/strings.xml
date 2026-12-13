@@ -1683,7 +1683,8 @@
     <!-- Under "Room exits": what that design is like -->
     <string name="settings_movement_pad_exits_hint">Only the ways out of your room the map knows, or all twelve where it does not know the room</string>
     <!-- A setting on the "Experimental" page: which edge of the screen the movement pad keeps to, for a player who
-         holds the phone in the left or the right hand. Only the "Thumb pad", "Swipe" and "Room exits" designs follow it -->
+         holds the phone in the left or the right hand. The "Thumb pad", "Swipe" and "Room exits" designs follow it, and
+         every design while "Movement pad over the text" is on -->
     <string name="settings_movement_pad_side">Movement pad side</string>
     <!-- Words a player might search the settings for to find "Movement pad side", besides the words of its name and
          its choices, separated by commas. Use the words a player of your language would search for. -->
@@ -1692,6 +1693,15 @@
     <string name="settings_movement_pad_left">Left</string>
     <!-- A choice of "Movement pad side": the right edge of the screen, whatever the language's direction -->
     <string name="settings_movement_pad_right">Right</string>
+    <!-- A switch on the "Experimental" page: with it on, the movement pad is drawn over the bottom of the game's text,
+         in the corner of "Movement pad side", and lets the text show through it, rather than taking a band of the screen
+         of its own under the input line -->
+    <string name="settings_movement_pad_over_text">Movement pad over the text</string>
+    <!-- The line under "Movement pad over the text" -->
+    <string name="settings_movement_pad_over_text_hint">The game\'s text keeps the whole height and shows through the pad, which turns solid as you touch it</string>
+    <!-- Words a player might search the settings for to find "Movement pad over the text", besides the words of its
+         name, separated by commas. Use the words a player of your language would search for. -->
+    <string name="settings_movement_pad_over_text_keywords">float, floating, overlay, see-through, transparent, walk, space</string>
 
     <!-- Asked once, the first time the app runs with TalkBack on -->
     <string name="screen_reader_offer_title">Tell games you use a screen reader?</string>

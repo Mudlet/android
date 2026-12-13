@@ -80,6 +80,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -177,6 +178,7 @@ private const val EDGE_SCROLL_FRAME_MS = 16L
  *
  * A two-finger pinch hands [onTextSize] a new size. [onScreenSize] gets the columns and rows that fit, once they have
  * held for a moment. [behindText] draws between the background and the text: the map, when it is behind the text.
+ * The jump to the newest line keeps [jumpClearance] above the console's bottom, clear of what is drawn over it there.
  *
  * With [caret], desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last at first, which TalkBack
  * reads: Up and Down move it a line, Page Up and Page Down a screen, Ctrl+Home and Ctrl+End to the first and the last.
@@ -207,6 +209,7 @@ fun Console(
     onCaretLeft: (typed: String?) -> Unit = {},
     obscured: Boolean = false,
     copy: ConsoleCopy? = null,
+    jumpClearance: Dp = 0.dp,
 ) {
     val listState = rememberLazyListState()
     val measurer = rememberTextMeasurer()
@@ -647,7 +650,7 @@ fun Console(
         LineSelectionShown(selectionState, { latestCountOf(it) }, selectionActions, toolbar = !obscured, selectionSpan, onClose = { selectionState.value = null })
         if (!following) {
             val newLines = (linesAdded - seenUpTo).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-            JumpToNewest(newLines, { following = true }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+            JumpToNewest(newLines, { following = true }, Modifier.align(Alignment.BottomEnd).padding(12.dp).padding(bottom = jumpClearance))
         }
     }
 }

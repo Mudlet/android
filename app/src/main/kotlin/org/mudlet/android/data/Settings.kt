@@ -261,6 +261,9 @@ object Settings {
     /** "Movement pad side": the edge the Thumb, Swipe and Room exits pads keep to. Stored by the constant's name, as above. */
     val movementPadSide = EnumSetting("movementPadSide", MovementPadSide.RIGHT, MovementPadSide.entries) { it.name }
 
+    // The bite run's stub: the setting alone, which nothing on the game screen reads
+    val movementPadOverText = BoolSetting("movementPadOverText", default = false)
+
     /** "Map beside the text": on an expanded screen, the profile's map beside the game's text, as desktop's docked mapper. */
     val mapBesideText = BoolSetting("mapBesideText", default = true)
 
@@ -348,6 +351,7 @@ object Settings {
         movementPad,
         movementPadDesign,
         movementPadSide,
+        movementPadOverText,
         mapBesideText,
         wallpaperColours,
         gameTextInNotifications,

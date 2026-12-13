@@ -49,7 +49,7 @@ class SettingsCatalogueTest {
     }
 
     @Test
-    fun theMovementPadsDesignIsAnExperimentalChoiceOfFour_SwipeByDefault_withTheSideStraightAfter() {
+    fun theMovementPadsDesignIsAnExperimentalChoiceOfFour_SwipeByDefault_withTheSideAndOverTheTextStraightAfter() {
         val design = settingsCatalogue.single { it.key == Settings.movementPadDesign.key } as SettingEntry.Choice<*>
         assertEquals(SettingsCategory.EXPERIMENTAL, design.category)
         assertEquals(4, design.choiceLabels().distinct().size)
@@ -57,9 +57,17 @@ class SettingsCatalogueTest {
         assertEquals(Settings.MovementPadDesign.SWIPE, Settings.movementPadDesign.default)
         assertEquals(Settings.MovementPadSide.RIGHT, Settings.movementPadSide.default)
         assertEquals(
-            listOf(Settings.scriptEditorDesign.key, design.key, Settings.movementPadSide.key),
+            listOf(Settings.scriptEditorDesign.key, design.key, Settings.movementPadSide.key, Settings.movementPadOverText.key),
             shown(SettingsCategory.EXPERIMENTAL),
         )
+    }
+
+    @Test
+    fun theMovementPadOverTheTextIsAnExperimentalSwitch_offByDefault() {
+        val switch = settingsCatalogue.single { it.key == Settings.movementPadOverText.key }
+        assertTrue(switch is SettingEntry.Switch)
+        assertEquals(SettingsCategory.EXPERIMENTAL, switch.category)
+        assertFalse("the pad stays under the input line unless the player chose otherwise", Settings.movementPadOverText.default)
     }
 
     @Test

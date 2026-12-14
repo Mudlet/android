@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -56,6 +57,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -77,6 +79,7 @@ import org.mudlet.android.R
 import org.mudlet.android.data.Settings
 import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.overscanInsets
+import org.mudlet.android.ui.profiles.SwitchRow
 import org.mudlet.android.ui.settings.AppSettings
 import org.mudlet.android.ui.settings.ChoiceButtons
 import org.mudlet.android.ui.settings.SettingEntry
@@ -123,13 +126,16 @@ internal fun movementPadShown(hiddenInput: Boolean, screen: IntSize): Boolean {
 /**
  * The movement pad in the player's [design] (docs/architecture.md, "The movement pad's designs"). [onPress] is a walk
  * the pad's way, [onHide] puts the pad away for good, [onFold] folds the Thumb pad into the button the game screen
- * shows for it, and [exits] are the ways out of the player's room the map has, for the Room exits pad. Each design has
- * the button that picks the design ([DesignButton]). [overText] draws it as the pad over the game's text
- * ([PadOverText]), with the button that moves it to the other corner in every design.
+ * shows for it, and [exits] are the ways out of the player's room the map has, for the Room exits pad. [diagonals] is
+ * the game's "Diagonal directions": without them no design has or walks north-east, south-east, south-west or
+ * north-west. Each design has the button that picks the design and, for a game, turns the diagonals on and off
+ * ([DesignButton]). [overText] draws it as the pad over the game's text ([PadOverText]), with the button that moves it
+ * to the other corner in every design.
  */
 @Composable
 internal fun MovementPad(
     design: Settings.MovementPadDesign,
+    diagonals: PadDiagonals.Choice,
     onPress: (MovementKey) -> Unit,
     onHide: () -> Unit,
     onFold: () -> Unit,
@@ -140,10 +146,10 @@ internal fun MovementPad(
     // One call path either way, so a design keeps what it remembers as the pad goes over the text and back
     PadOverText(modifier, overText) { padModifier ->
         when (design) {
-            Settings.MovementPadDesign.CURRENT -> CurrentPad(onPress, onHide, padModifier)
-            Settings.MovementPadDesign.THUMB -> ThumbPad(onPress, onFold, padModifier)
-            Settings.MovementPadDesign.SWIPE -> SwipePad(onPress, onHide, padModifier)
-            Settings.MovementPadDesign.EXITS -> ExitsPad(exits, onPress, onHide, padModifier)
+            Settings.MovementPadDesign.CURRENT -> CurrentPad(diagonals, onPress, onHide, padModifier)
+            Settings.MovementPadDesign.THUMB -> ThumbPad(diagonals, onPress, onFold, padModifier)
+            Settings.MovementPadDesign.SWIPE -> SwipePad(diagonals, onPress, onHide, padModifier)
+            Settings.MovementPadDesign.EXITS -> ExitsPad(diagonals, exits, onPress, onHide, padModifier)
         }
     }
 }
@@ -227,26 +233,26 @@ private val PAD_OVER_TEXT_OUTLINE = 1.dp
  * the text it keeps to the player's side as the Thumb pad does, with the button that moves it between them.
  */
 @Composable
-private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
+private fun CurrentPad(diagonals: PadDiagonals.Choice, onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
     // Above the two layouts, so an open list of designs stays open as the pad goes over the text and back
     val picking = rememberSaveable { mutableStateOf(false) }
     if (LocalOverText.current) {
         val side = Settings.movementPadSide.value
-        SideRow(side, modifier, { KeyGrid(onPress) }) {
+        SideRow(side, modifier, { KeyGrid(onPress, diagonals) }) {
             Column {
                 HideButton(onHide)
                 SideButton(side)
-                DesignButton(picking)
+                DesignButton(diagonals, picking)
             }
         }
     } else {
         Row(modifier.testTag(MOVEMENT_PAD_TAG)) {
             Column(ReadTogether) {
                 HideButton(onHide)
-                DesignButton(picking)
+                DesignButton(diagonals, picking)
             }
             Spacer(Modifier.weight(1f))
-            KeyGrid(onPress)
+            KeyGrid(onPress, diagonals)
         }
     }
 }
@@ -257,19 +263,19 @@ private fun CurrentPad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modif
  * the design.
  */
 @Composable
-private fun ThumbPad(onPress: (MovementKey) -> Unit, onFold: () -> Unit, modifier: Modifier) {
+private fun ThumbPad(diagonals: PadDiagonals.Choice, onPress: (MovementKey) -> Unit, onFold: () -> Unit, modifier: Modifier) {
     val side = Settings.movementPadSide.value
     var last by rememberSaveable { mutableStateOf<MovementKey?>(null) }
     val walk = { key: MovementKey ->
         last = key
         onPress(key)
     }
-    val keys = @Composable { KeyGrid(walk) { AgainKey(last, walk) } }
+    val keys = @Composable { KeyGrid(walk, diagonals) { AgainKey(diagonals.kept(last), walk) } }
     val buttons = @Composable {
         Column {
             HoverTip(stringResource(R.string.movement_pad_fold)) { IconButton(onFold) { Icon(painterResource(R.drawable.ic_expand_more), it) } }
             SideButton(side)
-            DesignButton()
+            DesignButton(diagonals)
         }
     }
     SideRow(side, modifier, keys, buttons)
@@ -277,15 +283,15 @@ private fun ThumbPad(onPress: (MovementKey) -> Unit, onFold: () -> Unit, modifie
 
 /**
  * The Swipe pad: one strip at the edge of the player's side that a swipe across walks the swipe's way, and a tap lists
- * the twelve ways ([SwipeStrip]); beside it the buttons that put the pad away ([onHide]) and pick the design, and over
+ * the ways ([SwipeStrip]); beside it the buttons that put the pad away ([onHide]) and pick the design, and over
  * the text the one that moves it to the other side.
  */
 @Composable
-private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
+private fun SwipePad(diagonals: PadDiagonals.Choice, onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
     val side = Settings.movementPadSide.value
     var last by rememberSaveable { mutableStateOf<MovementKey?>(null) }
     val strip = @Composable {
-        SwipeStrip(last) { key ->
+        SwipeStrip(diagonals.kept(last), diagonals.on) { key ->
             last = key
             onPress(key)
         }
@@ -294,7 +300,7 @@ private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifie
         Column {
             HideButton(onHide)
             if (LocalOverText.current) SideButton(side)
-            DesignButton()
+            DesignButton(diagonals)
         }
     }
     SideRow(side, modifier, strip, buttons)
@@ -303,31 +309,35 @@ private fun SwipePad(onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifie
 /**
  * The Room exits pad: the current pad's keys for [exits], the ways out of the player's room the map has, each where it
  * is on the current pad, at the edge of the player's side; beside them the buttons that put the pad away ([onHide]),
- * pick the design and show all twelve keys, and over the text the one that moves it to the other side. While the map
- * does not know the room ([exits] null), or the player asked for them, it has all twelve.
+ * pick the design and show all the keys, and over the text the one that moves it to the other side. While the map
+ * does not know the room ([exits] null), or the player asked for them, it has all twelve. Without the diagonals
+ * ([diagonals]) it leaves them out of the room's ways, and all is eight; a room the map knows only diagonal ways out of
+ * then has all eight, as it has some way out still.
  */
 @Composable
-private fun ExitsPad(exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
+private fun ExitsPad(diagonals: PadDiagonals.Choice, exits: Set<MovementKey>?, onPress: (MovementKey) -> Unit, onHide: () -> Unit, modifier: Modifier) {
     val side = Settings.movementPadSide.value
     var all by rememberSaveable { mutableStateOf(false) }
-    val shown = if (all) null else exits
+    // Null for a room the map knows only diagonal ways out of, which the pad lacks: it then has all it may, with no button
+    val room = exits?.takeUnless { it.isNotEmpty() && it.none(diagonals::has) }
+    val shown = if (all) null else room
     val keys = @Composable {
         if (shown?.isEmpty() == true) {
             Text(stringResource(R.string.movement_exits_none), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium)
         } else {
-            KeyGrid(onPress, shown)
+            KeyGrid(onPress, diagonals, shown)
         }
     }
     val buttons = @Composable {
         Column {
             HideButton(onHide)
             if (LocalOverText.current) SideButton(side)
-            DesignButton()
-            if (exits != null) {
+            DesignButton(diagonals)
+            if (room != null) {
                 if (all) {
                     HoverTip(stringResource(R.string.movement_exits_room)) { IconButton({ all = false }) { Icon(painterResource(R.drawable.ic_expand_less), it) } }
                 } else {
-                    HoverTip(stringResource(R.string.movement_exits_all)) { IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand_more), it) } }
+                    HoverTip(stringResource(if (diagonals.on) R.string.movement_exits_all else R.string.movement_exits_all_eight)) { IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand_more), it) } }
                 }
             }
         }
@@ -367,10 +377,11 @@ private fun SideRow(
 
 /**
  * The keys of [MovementPadLayout.rows], west on the left in every language as on a map, [middle] in their middle gap,
- * and only those of [shown] when not null, the others left as gaps so that each key stays where the thumb knows it.
+ * and only those of [shown] when not null and those [diagonals] has, the others left as gaps so that each key stays
+ * where the thumb knows it.
  */
 @Composable
-private fun KeyGrid(onPress: (MovementKey) -> Unit, shown: Set<MovementKey>? = null, middle: (@Composable () -> Unit)? = null) {
+private fun KeyGrid(onPress: (MovementKey) -> Unit, diagonals: PadDiagonals.Choice, shown: Set<MovementKey>? = null, middle: (@Composable () -> Unit)? = null) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(ReadTogether) {
             MovementPadLayout.rows.forEachIndexed { r, row ->
@@ -379,7 +390,7 @@ private fun KeyGrid(onPress: (MovementKey) -> Unit, shown: Set<MovementKey>? = n
                         // A gap is a cell too
                         KeyCell {
                             if (key != null) {
-                                if (shown == null || key in shown) PadKey(key, onPress)
+                                if (diagonals.has(key) && (shown == null || key in shown)) PadKey(key, onPress)
                             } else if (middle != null && r == MovementPadLayout.MIDDLE_ROW && c == MovementPadLayout.MIDDLE_COLUMN) {
                                 middle()
                             }
@@ -448,10 +459,12 @@ private val designChoice by lazy {
 
 /**
  * The button that lists the pad's designs as Settings > Experimental's "Movement pad design" does, marked experimental;
- * a pick changes the setting, which the game screen follows at once. [open] is whether the list is open.
+ * a pick changes the setting, which the game screen follows at once. Under them is the game's "Diagonal directions"
+ * where [diagonals] can change it, which changes at once too and leaves the list open. [open] is whether the list is
+ * open.
  */
 @Composable
-private fun DesignButton(open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
+private fun DesignButton(diagonals: PadDiagonals.Choice, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
     var picking by open
     HoverTip(stringResource(designChoice.label)) { IconButton({ picking = true }) { Icon(painterResource(R.drawable.ic_auto_fix_high), it) } }
     if (!picking) return
@@ -467,21 +480,33 @@ private fun DesignButton(open: MutableState<Boolean> = rememberSaveable { mutabl
             }
         },
         // The designs' lines under them make the list taller than a phone on its side
-        text = { ChoiceButtons(designChoice, AppSettings, Modifier.verticalScroll(rememberScrollState()), inset = 0.dp) { picking = false } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ChoiceButtons(designChoice, AppSettings, inset = 0.dp) { picking = false }
+                val game = diagonals.game ?: return@Column
+                val context = LocalContext.current
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                SwitchRow(stringResource(R.string.movement_pad_diagonals), diagonals.on, stringResource(R.string.movement_pad_diagonals_hint)) {
+                    PadDiagonals.set(context, game, it)
+                }
+            }
+        },
     )
 }
 
 /**
  * The Swipe pad's strip: a swipe across it walks the swipe's way with [onWalk] ([MovementPadLayout.swipe]), and a tap,
  * or TalkBack's double tap, lists the twelve ways, up, down, in and out first, which no swipe gives. TalkBack's actions
- * have the twelve ways too, as TalkBack takes swipes for itself. The way walked [last] shows in it.
+ * have the twelve ways too, as TalkBack takes swipes for itself. Without [diagonals] the swipes have north, east, south
+ * and west, and the list and the actions the eight left. The way walked [last] shows in it.
  */
 @Composable
-private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
+private fun SwipeStrip(last: MovementKey?, diagonals: Boolean, onWalk: (MovementKey) -> Unit) {
     var listing by remember { mutableStateOf(false) }
     val walk by rememberUpdatedState(onWalk)
     val listLabel = stringResource(R.string.movement_swipe_list)
-    val actions = MovementPadLayout.listed.map { key ->
+    val ways = MovementPadLayout.listed(diagonals)
+    val actions = ways.map { key ->
         CustomAccessibilityAction(stringResource(key.look().name)) {
             walk(key)
             true
@@ -497,7 +522,7 @@ private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
             Modifier.width(SWIPE_WIDTH_DP.dp).heightIn(min = SWIPE_HEIGHT_DP.dp)
                 .clip(shape)
                 .then(ground)
-                .pointerInput(Unit) {
+                .pointerInput(diagonals) {
                     val least = SWIPE_LEAST_DP.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -512,7 +537,7 @@ private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
                         }
                         // A gesture taken from the strip, as by a scroll around it, does nothing
                         if (!lifted) return@awaitEachGesture
-                        val way = MovementPadLayout.swipe(end.x - down.position.x, end.y - down.position.y, least)
+                        val way = MovementPadLayout.swipe(end.x - down.position.x, end.y - down.position.y, least, diagonals)
                         if (way != null) walk(way) else listing = true
                     }
                 }
@@ -536,7 +561,7 @@ private fun SwipeStrip(last: MovementKey?, onWalk: (MovementKey) -> Unit) {
             }
         }
         DropdownMenu(listing, { listing = false }) {
-            for (key in MovementPadLayout.listed) {
+            for (key in ways) {
                 val look = key.look()
                 DropdownMenuItem(
                     text = { Text(stringResource(look.name)) },

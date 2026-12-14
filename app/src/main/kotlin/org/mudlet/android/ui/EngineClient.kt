@@ -41,6 +41,7 @@ import org.mudlet.android.protocol.StartSizes
 import org.mudlet.android.protocol.Transport
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.CommandSuggestions
+import org.mudlet.android.ui.game.PadDiagonals
 import org.mudlet.android.ui.game.ScriptWebPages
 import java.io.IOException
 import java.io.InputStream
@@ -409,6 +410,7 @@ object EngineClient {
         Settings.setAwaitsInputClear(name, false)
         AppMapClient.forgetAutoDownload(app, name)
         ScriptWindowsClient.forgetShownAnyway(app, name)
+        PadDiagonals.forget(app, name)
         ProfileSession.forgetAddress(prefs(), name)
         ConsoleZoomClient.forget(prefs(), name)
         CommandSuggestions.forget(app, name)

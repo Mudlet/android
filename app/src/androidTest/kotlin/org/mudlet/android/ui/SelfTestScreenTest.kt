@@ -38,6 +38,7 @@ import org.mudlet.android.protocol.RUN_REVERSE
 import org.mudlet.android.protocol.RUN_RGB
 import org.mudlet.android.protocol.RUN_UNDERLINE
 import org.mudlet.android.ui.game.GameTourShown
+import org.mudlet.android.ui.game.PadDiagonals
 import java.io.IOException
 
 /**
@@ -219,6 +220,7 @@ class FakeEngineRule(private val open: List<String> = emptyList()) : ExternalRes
             Settings.movementPadDesign.reset()
             Settings.movementPadSide.reset()
             Settings.movementPadOverText.reset()
+            PadDiagonals.forgetAll(instrumentation.targetContext)
             // As a player who has seen every callout; FeatureCalloutTest shows them itself
             FeatureCallouts.reset(instrumentation.targetContext, dismissed = true)
         }

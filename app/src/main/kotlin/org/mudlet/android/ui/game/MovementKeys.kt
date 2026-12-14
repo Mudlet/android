@@ -26,6 +26,9 @@ internal enum class MovementKey(val command: String, val numpad: Char?) {
     OUT("out", null),
     ;
 
+    /** Whether it is one of the four ways between north, east, south and west, which a game may have no exits for. */
+    val diagonal: Boolean get() = this == NORTHEAST || this == SOUTHEAST || this == SOUTHWEST || this == NORTHWEST
+
     /**
      * What a tap does in a profile with the key [bindings]: the binding on this way's number pad key runs where the
      * profile has one, as that key does for a desktop player, so that the profile's own walking is used; else
@@ -112,6 +115,11 @@ internal object MovementPadLayout {
         MovementKey.NORTHWEST,
     )
 
+    /** [listed], less the diagonals unless [diagonals]. */
+    fun listed(diagonals: Boolean): List<MovementKey> = if (diagonals) listed else listedStraight
+
+    private val listedStraight = listed.filterNot { it.diagonal }
+
     // A swipe's way by its angle, anticlockwise from east, each an eighth of the turn about it
     private val swipeWays = listOf(
         MovementKey.EAST,
@@ -123,14 +131,17 @@ internal object MovementPadLayout {
         MovementKey.SOUTH,
         MovementKey.SOUTHEAST,
     )
+    private val straightWays = swipeWays.filterNot { it.diagonal }
 
     /**
      * The way a swipe of [dx] right and [dy] down goes, as on a map with north up; null for one shorter than [least], a
-     * tap. Each compass way takes the eighth of the turn about it.
+     * tap. Each compass way takes the eighth of the turn about it, or, without [diagonals], north, east, south and west
+     * each take the quarter of the turn about it, so that a swipe at any angle walks.
      */
-    fun swipe(dx: Float, dy: Float, least: Float): MovementKey? {
+    fun swipe(dx: Float, dy: Float, least: Float, diagonals: Boolean): MovementKey? {
         if (hypot(dx, dy) < least) return null
-        val eighths = (atan2(-dy, dx) / (Math.PI / 4)).roundToInt()
-        return swipeWays[Math.floorMod(eighths, swipeWays.size)]
+        val ways = if (diagonals) swipeWays else straightWays
+        val parts = (atan2(-dy, dx) / (2 * Math.PI / ways.size)).roundToInt()
+        return ways[Math.floorMod(parts, ways.size)]
     }
 }

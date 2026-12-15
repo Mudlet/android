@@ -234,7 +234,7 @@ class MovementPadDesignsPseudoLocaleTest(private val locale: String) {
             R.string.settings_movement_pad_exits_hint,
             R.string.movement_pad_diagonals,
             R.string.movement_pad_diagonals_hint,
-            R.string.settings_choice_cancel,
+            R.string.movement_pad_designs_done,
         )
 
         const val FRAME_W = 200

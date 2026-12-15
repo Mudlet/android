@@ -106,9 +106,16 @@ class MovementPadDiagonalsTest {
         activate(diagonals)
         compose.onNode(diagonals).assertIsOff()
         compose.runOnIdle { assertFalse("kept by the game's name, ignoring case", enginePrefs().getBoolean(STORED, true)) }
-        // The list stays open for another choice; Cancel leaves the design as it was
-        cancelDesigns()
+        // The list stays open for another choice; its button is Done, not a Cancel that would read as undoing the switch,
+        // and leaves the design as it was and the switch as flipped
+        compose.onNode(hasText(string(R.string.settings_choice_cancel))).assertDoesNotExist()
+        closeDesigns()
         compose.runOnIdle { assertEquals(MovementPadDesign.SWIPE, Settings.movementPadDesign.value) }
+        compose.runOnIdle { assertFalse(enginePrefs().getBoolean(STORED, true)) }
+        activate(key(R.string.settings_movement_pad_design))
+        waitFor(diagonals)
+        compose.onNode(diagonals).performScrollTo().assertIsOff()
+        closeDesigns()
 
         // TalkBack's actions here and the list below have north, east, south, west, up, down, in and out; the swipes the
         // first four
@@ -173,7 +180,7 @@ class MovementPadDiagonalsTest {
         activate(diagonals)
         compose.onNode(diagonals).assertIsOn()
         compose.runOnIdle { assertFalse(enginePrefs().contains(STORED)) }
-        cancelDesigns()
+        closeDesigns()
         // All twelve, as all is still shown, and the button that shows the room's own way out, south-west, again
         for (name in KEYS) waitFor(key(name))
         activate(roomOnly)
@@ -195,7 +202,7 @@ class MovementPadDiagonalsTest {
         activate(key(R.string.settings_movement_pad_design))
         waitFor(diagonals)
         activate(diagonals)
-        cancelDesigns()
+        closeDesigns()
         waitForNo(again)
         waitFor(hasContentDescription(string(R.string.movement_again_none)))
         compose.onNode(hasContentDescription(string(R.string.movement_again_none))).assertIsNotEnabled()
@@ -210,9 +217,9 @@ class MovementPadDiagonalsTest {
         checkAccessibility()
     }
 
-    /** Closes the list of designs the pad's button opened with Cancel, which leaves the design as it was. */
-    private fun cancelDesigns() {
-        activate(hasText(string(R.string.settings_choice_cancel)))
+    /** Closes the list of designs the pad's button opened with Done, which leaves the design as it was. */
+    private fun closeDesigns() {
+        activate(hasText(string(R.string.movement_pad_designs_done)))
         waitForNo(isDialog())
     }
 

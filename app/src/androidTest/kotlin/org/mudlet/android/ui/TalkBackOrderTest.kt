@@ -263,7 +263,7 @@ class TalkBackOrderTest {
             "the input line" to hasSetTextAction(),
             "the input line's Send button" to (hasContentDescription(string(R.string.input_send)) and hasClickAction()),
             key(R.string.movement_pad_hide),
-            key(R.string.movement_pad_to_left),
+            key(R.string.movement_pad_move),
             key(R.string.settings_movement_pad_design),
             key(R.string.movement_in),
             key(R.string.movement_northwest),

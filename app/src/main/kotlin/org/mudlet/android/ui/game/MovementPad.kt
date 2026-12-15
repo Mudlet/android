@@ -54,10 +54,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -498,17 +501,28 @@ private fun MoveButton() {
             true
         }
     }
+    // The button moves with the pad under the finger, so a drag's amount in its own coordinates leaves out how far it
+    // moved: the finger is followed in the root's instead
+    val placed = remember { PlacedAt() }
     Box {
         HoverTip(stringResource(R.string.movement_pad_move)) {
             IconButton(
                 { listing = true },
                 Modifier
                     .semantics { customActions = actions }
+                    .onPlaced { placed.coordinates = it }
                     // Past the touch slop the drag takes the pointer, and the button's own press is cancelled
                     .pointerInput(mover) {
-                        detectDragGestures(onDragEnd = mover::drop, onDragCancel = mover::drop) { change, amount ->
+                        var last: Offset? = null
+                        detectDragGestures(
+                            onDragStart = { last = placed.inRoot(it) },
+                            onDragEnd = mover::drop,
+                            onDragCancel = mover::drop,
+                        ) { change, _ ->
                             change.consume()
-                            mover.drag(amount.x, amount.y)
+                            val at = placed.inRoot(change.position) ?: return@detectDragGestures
+                            last?.let { mover.drag(at.x - it.x, at.y - it.y) }
+                            last = at
                         }
                     },
             ) { Icon(painterResource(R.drawable.ic_open_with), it) }
@@ -528,6 +542,13 @@ private fun MoveButton() {
 }
 
 private fun percent(share: Float) = (share * 100).roundToInt()
+
+/** Where a node is laid out, as last placed, for a pointer's position in it in the root's coordinates. */
+private class PlacedAt {
+    var coordinates: LayoutCoordinates? = null
+
+    fun inRoot(local: Offset): Offset? = coordinates?.takeIf { it.isAttached }?.localToRoot(local)
+}
 
 /** The button that moves the pad from [side] to the other. */
 @Composable

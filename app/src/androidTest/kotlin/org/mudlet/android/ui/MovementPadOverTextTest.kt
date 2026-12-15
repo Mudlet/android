@@ -253,14 +253,19 @@ class MovementPadOverTextTest {
         assertEquals(0f, storedPlace().second)
         compose.onRoot().tryPerformAccessibilityChecks()
 
-        // A short drag down and right from there moves it as far
+        // A short drag down and right from there moves it as far, or as far as the room the pad has, as on a narrow
+        // phone where the Classic pad is nearly as wide as the text
         val before = bounds(pad)
+        val margin = with(compose.density) { 8.dp.toPx() }
+        val across = minOf(DRAG_PX, text.right - margin - before.right)
+        val down = minOf(DRAG_PX, text.bottom - margin - before.bottom)
+        assertTrue("the pad $before has room to move down in the text $text", down > DRAG_SLOP_PX)
         drag(DRAG_PX, DRAG_PX)
-        compose.waitUntil(WAIT_MS) { bounds(pad).left > before.left }
+        compose.waitUntil(WAIT_MS) { bounds(pad).top > before.top }
         val after = bounds(pad)
-        assertEquals("across", DRAG_PX, after.left - before.left, DRAG_SLOP_PX)
-        assertEquals("down", DRAG_PX, after.top - before.top, DRAG_SLOP_PX)
-        assertTrue("stored as a share of the room: ${storedPlace()}", storedPlace().first > 0f && storedPlace().second > 0f)
+        assertEquals("across, with room for $across", across, after.left - before.left, DRAG_SLOP_PX)
+        assertEquals("down, with room for $down", down, after.top - before.top, DRAG_SLOP_PX)
+        assertTrue("stored as a share of the room: ${storedPlace()}", storedPlace().second > 0f)
 
         // A new process reads it from the preferences
         drag(-text.width, -text.height)

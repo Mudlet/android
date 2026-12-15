@@ -81,6 +81,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -657,29 +658,37 @@ fun Console(
 }
 
 /**
- * The jump to the newest line, [jump], in the console's bottom end corner, or right above [clearOf] where it would be
- * under it; where there is no room above, at the bottom start corner, if that is clear.
+ * The jump to the newest line, [jump], where [jumpSpot] puts it in the console, clear of [clearOf].
  */
 @Composable
 private fun BoxScope.JumpPlace(clearOf: Rect?, jump: @Composable () -> Unit) {
     Layout(jump, Modifier.matchParentSize()) { measurables, constraints ->
         val margin = JUMP_MARGIN.roundToPx()
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val placeable = measurables.single().measure(Constraints(maxWidth = (width - 2 * margin).coerceAtLeast(0), maxHeight = (height - 2 * margin).coerceAtLeast(0)))
-        // Left to right, as clearOf is
-        val right = width - margin - placeable.width
-        val (end, start) = if (layoutDirection == LayoutDirection.Ltr) right to margin else margin to right
-        val bottom = height - margin - placeable.height
-        fun clear(x: Int, y: Int) = clearOf == null || !Rect(x.toFloat(), y.toFloat(), (x + placeable.width).toFloat(), (y + placeable.height).toFloat()).inflate(margin.toFloat()).overlaps(clearOf)
-        val above = clearOf?.let { (it.top - margin - placeable.height).roundToInt() }
-        val (x, y) = when {
-            clear(end, bottom) -> end to bottom
-            above != null && above >= margin -> end to above
-            clear(start, bottom) -> start to bottom
-            else -> end to (above ?: bottom).coerceAtLeast(0)
-        }
-        layout(width, height) { placeable.place(x, y) }
+        val area = IntSize(constraints.maxWidth, constraints.maxHeight)
+        val placeable = measurables.single().measure(Constraints(maxWidth = (area.width - 2 * margin).coerceAtLeast(0), maxHeight = (area.height - 2 * margin).coerceAtLeast(0)))
+        val spot = jumpSpot(area, IntSize(placeable.width, placeable.height), margin, layoutDirection == LayoutDirection.Ltr, clearOf)
+        layout(area.width, area.height) { placeable.place(spot) }
+    }
+}
+
+/**
+ * Where the jump to the newest line of [jump]'s size goes in a console of [area], [margin] in from its edges: its
+ * bottom end corner ([ltr] for the right), or right above [clearOf] where that would put it under it, else its
+ * bottom start corner. Where neither is clear and there is no room above, no place of its size is clear of a
+ * rectangle across both bottom corners: it is then as high as it goes above [clearOf], as little under it as it can
+ * be. Left to right, as [clearOf] is.
+ */
+internal fun jumpSpot(area: IntSize, jump: IntSize, margin: Int, ltr: Boolean, clearOf: Rect?): IntOffset {
+    val right = area.width - margin - jump.width
+    val (end, start) = if (ltr) right to margin else margin to right
+    val bottom = area.height - margin - jump.height
+    val above = clearOf?.let { (it.top - margin - jump.height).roundToInt() }
+    fun clear(x: Int, y: Int) = clearOf == null || !Rect(x.toFloat(), y.toFloat(), (x + jump.width).toFloat(), (y + jump.height).toFloat()).inflate(margin.toFloat()).overlaps(clearOf)
+    return when {
+        clear(end, bottom) -> IntOffset(end, bottom)
+        above != null && above >= margin -> IntOffset(end, above)
+        clear(start, bottom) -> IntOffset(start, bottom)
+        else -> IntOffset(end, (above ?: bottom).coerceAtLeast(0))
     }
 }
 

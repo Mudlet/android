@@ -268,8 +268,8 @@ object Settings {
     /**
      * "Movement pad over the text": the movement pad over the game's text, see-through, where the player drags it,
      * rather than in a band of its own under the input line (docs/architecture.md, "The movement pad over the text").
-     * On by default. A value is stored only once the switch changes it, so nothing stored is a player who never
-     * touched it and false one who turned it off, who keeps it off: the default changes without a migration.
+     * On by default. A value is stored only once the switch changes it: nothing stored is a player who never touched
+     * it, who has the default, and false one who turned it off.
      */
     val movementPadOverText = BoolSetting("movementPadOverText", default = true)
 

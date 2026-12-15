@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import org.junit.After
@@ -206,7 +207,12 @@ class MovementPadOverTextTest {
     @Test
     fun withNothingStoredItIsOverTheText() {
         assertTrue("under the input line as the test set it", bounds(pad).top >= bounds(input).bottom)
-        compose.runOnIdle { Settings.movementPadOverText.reset() }
+        // Read as the app starts with the switch never touched
+        compose.runOnIdle {
+            val prefs = compose.activity.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            prefs.edit(commit = true) { remove(STORED_OVER_TEXT) }
+            Settings.movementPadOverText.load(prefs)
+        }
         compose.waitUntil(WAIT_MS) { bounds(pad).bottom <= bounds(input).top }
         val over = bounds(pad)
         val text = bounds(console)
@@ -442,7 +448,8 @@ class MovementPadOverTextTest {
         const val SHOWS_THROUGH = 0.4f
         const val FILL_SHOWS = 0.5f
 
-        // The stored names of where the player put the pad: players' apps have them
+        // The stored names of the switch and of where the player put the pad: players' apps have them
+        const val STORED_OVER_TEXT = "movementPadOverText"
         const val STORED_X = "movementPadOverTextX"
         const val STORED_Y = "movementPadOverTextY"
 

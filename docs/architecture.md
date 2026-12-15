@@ -505,7 +505,8 @@ has nothing stored and gets it on, with no migration.
   pad's text (the Swipe strip's word, Room exits' "no ways out") has a ground of the fill under it that makes the two
   together 0.66 (`padTextGround`), at least 4.6:1 in the dark colours and 6.8:1 in the light (`PadOverTextContrastTest`).
 - It covers neither the input line nor the jump to the newest line, which rises above it where it would be under it, or
-  goes to the bottom's other corner when there is no room above (`JumpPlace` in `Console.kt`); snackbars show over it.
+  goes to the bottom's other corner when there is no room above, and as high as it goes above the pad in a console too
+  short for both (`jumpSpot` in `Console.kt`, `JumpSpotTest`); snackbars show over it.
   A script's docked windows, borders and bars make the console smaller, so the pad keeps clear of them; a floating
   window, or the map in the corner, is under it where the player puts it there.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is

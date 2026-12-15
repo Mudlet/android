@@ -1188,8 +1188,8 @@
          Also on the script editor's "Script editor design" row, which opens the list of designs. Spoken by TalkBack
          as "double tap to choose" -->
     <string name="settings_choose">choose</string>
-    <!-- Closes the list of the server data encodings, of the script editor's designs or of the movement pad's designs,
-         without changing any -->
+    <!-- Closes the list of the server data encodings, of the script editor's designs or of the movement pad's designs
+         (with no game open), without changing any -->
     <string name="settings_choice_cancel">Cancel</string>
     <!-- One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked
          a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European) -->
@@ -1856,6 +1856,9 @@
     <string name="movement_pad_diagonals">Diagonal directions</string>
     <!-- Under the "Diagonal directions" switch: that it is kept for the game open now, and what turning it off does -->
     <string name="movement_pad_diagonals_hint">For this game only. Off, the pad has no north-east, south-east, south-west or north-west, and a swipe walks the nearest of north, east, south and west.</string>
+    <!-- The button that closes the list the movement pad's "Movement pad design" button opens, while it shows the
+         "Diagonal directions" switch: the switch has changed as it was flipped, and this keeps it so -->
+    <string name="movement_pad_designs_done">Done</string>
     <!-- The command history: a sheet over the game screen, opened by the input line's History button or Ctrl+R, that searches
          the commands the player sent; each row puts its command on the input line, and has buttons that send, pin
          or unpin, and forget it; %1$s is the command -->

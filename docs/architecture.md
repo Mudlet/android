@@ -444,7 +444,8 @@ Settings' Experimental section has "Movement pad design" (`Settings.movementPadD
 from the start, Classic, the pad above, and two more designs to try beside them, each better on another count. The pad's
 own button lists the same four, marked experimental, with the game's "Diagonal directions" under them, as the script
 editor's library lists its designs (`DesignButton` in `MovementPad.kt`); the game screen reads the setting as it
-composes, so a pick shows at once. `CURRENT` (Classic, the pad before Swipe was the default), `THUMB`, `SWIPE` and
+composes, so a pick shows at once. The switch takes effect as it is flipped, so the list's button is Done beside it;
+with no game, and so no switch, it is Cancel, as in Settings. `CURRENT` (Classic, the pad before Swipe was the default), `THUMB`, `SWIPE` and
 `EXITS` are stored names. Every design fits the 320 dp window the pad shows in, with 48 dp targets and west on the left;
 all but Classic sit at the edge of the side "Movement pad side" (`Settings.movementPadSide`, right by default) names,
 left or right in a language written from the right too, with their buttons on the inner side. TalkBack reads a pad's

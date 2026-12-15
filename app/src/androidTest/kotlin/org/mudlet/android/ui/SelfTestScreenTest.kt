@@ -39,6 +39,7 @@ import org.mudlet.android.protocol.RUN_RGB
 import org.mudlet.android.protocol.RUN_UNDERLINE
 import org.mudlet.android.ui.game.GameTourShown
 import org.mudlet.android.ui.game.PadDiagonals
+import org.mudlet.android.ui.game.PadPlaces
 import java.io.IOException
 
 /**
@@ -219,7 +220,9 @@ class FakeEngineRule(private val open: List<String> = emptyList()) : ExternalRes
             // A design test that stopped short leaves its design stored, which the pad's other tests do not expect
             Settings.movementPadDesign.reset()
             Settings.movementPadSide.reset()
-            Settings.movementPadOverText.reset()
+            // Under the input line for the pad's tests that do not put it over the text, whose layout is the band's
+            Settings.movementPadOverText.set(false)
+            PadPlaces.forget(instrumentation.targetContext)
             PadDiagonals.forgetAll(instrumentation.targetContext)
             // As a player who has seen every callout; FeatureCalloutTest shows them itself
             FeatureCallouts.reset(instrumentation.targetContext, dismissed = true)
@@ -236,6 +239,7 @@ class FakeEngineRule(private val open: List<String> = emptyList()) : ExternalRes
             Settings.movementPadDesign.reset()
             Settings.movementPadSide.reset()
             Settings.movementPadOverText.reset()
+            PadPlaces.forget(InstrumentationRegistry.getInstrumentation().targetContext)
         }
         engine.close()
     }

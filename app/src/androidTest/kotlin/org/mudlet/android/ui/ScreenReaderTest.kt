@@ -371,12 +371,12 @@ class ScreenReaderTest {
             R.string.movement_in,
             R.string.movement_out,
         )
-        // Over the text each design has the button that moves it to the other corner
+        // Over the text each design has the button that moves it
         val designs = listOf(
-            Settings.MovementPadDesign.CURRENT to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
-            Settings.MovementPadDesign.THUMB to listOf(R.string.movement_pad_fold, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
-            Settings.MovementPadDesign.SWIPE to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design),
-            Settings.MovementPadDesign.EXITS to listOf(R.string.movement_pad_hide, R.string.movement_pad_to_left, R.string.settings_movement_pad_design) + ways,
+            Settings.MovementPadDesign.CURRENT to listOf(R.string.movement_pad_hide, R.string.movement_pad_move, R.string.settings_movement_pad_design) + ways,
+            Settings.MovementPadDesign.THUMB to listOf(R.string.movement_pad_fold, R.string.movement_pad_move, R.string.settings_movement_pad_design) + ways,
+            Settings.MovementPadDesign.SWIPE to listOf(R.string.movement_pad_hide, R.string.movement_pad_move, R.string.settings_movement_pad_design),
+            Settings.MovementPadDesign.EXITS to listOf(R.string.movement_pad_hide, R.string.movement_pad_move, R.string.settings_movement_pad_design) + ways,
         )
         for ((design, controls) in designs) {
             compose.runOnIdle { Settings.movementPadDesign.set(design) }

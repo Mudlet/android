@@ -72,6 +72,8 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
     player shows though it is made for larger screens (`ScriptWindowsClient.shownAnyway`);
   - `movementPadDiagonals:` before a profile's lowercased name in `engine`, false while the player has turned the
     movement pad's "Diagonal directions" off for that game, absent while on (`PadDiagonals`);
+  - `movementPadOverTextX` and `movementPadOverTextY` in `ui`: where the player put the movement pad over the text, as
+    shares of the room the console leaves it from 0 to 1, absent until it is moved (`PadPlaces`);
   - the feature callouts' ids, `Feature`'s `id`s in `ui/FeatureCallout.kt`, such as `gameSwitching`;
   - the values the enum settings in `settings` store, their constants' names, such as `scriptEditorDesign`'s `CURRENT`,
     `WORKBENCH`, `ONE_PAGE` and `RECIPES`;

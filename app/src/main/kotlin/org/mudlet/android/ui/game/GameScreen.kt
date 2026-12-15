@@ -49,7 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -146,8 +145,8 @@ import kotlin.reflect.KClass
  * Below the row is the movement pad ([MovementPad]), in the design the player picked, unless the player has put it away,
  * a keyboard is in use, the game hides input or the screen is too small ([movementPadShown]); the Thumb pad folds into
  * a button at the row's start. A tap on a key walks that way ([MovementKey.press]). With [Settings.movementPadOverText]
- * the pad is over the bottom corner of the game's text instead, and the jump to the newest line above it, except
- * while the map is in front or the screen is folded. On a foldable half open as a laptop is, the game's text is above
+ * the pad is over the game's text instead, where the player moved it ([PadMover]), and the jump to the newest line
+ * above it where it would be under it, except while the map is in front or the screen is folded. On a foldable half open as a laptop is, the game's text is above
  * the fold and the input line, the row and the pad below it ([TabletopFold]).
  */
 @Composable
@@ -228,7 +227,12 @@ fun GameScreen(
 private class ConsoleInText {
     var text: LayoutCoordinates? by Delegates.observable(null) { _, _, _ -> measure() }
     var console: LayoutCoordinates? by Delegates.observable(null) { _, _, _ -> measure() }
+    var pad: LayoutCoordinates? by Delegates.observable(null) { _, _, _ -> measure() }
     var gaps by mutableStateOf(Rect.Zero)
+        private set
+
+    /** The pad over the text, in the console's own coordinates; null while it is not over the text. */
+    var padInConsole by mutableStateOf<Rect?>(null)
         private set
 
     // One within the other, not each in the window, whose bounds a swipe between games cuts at the window's edge
@@ -237,6 +241,7 @@ private class ConsoleInText {
         val console = console?.takeIf { it.isAttached } ?: return
         val inside = text.localBoundingBoxOf(console, clipBounds = false)
         gaps = Rect(inside.left, inside.top, text.size.width - inside.right, text.size.height - inside.bottom)
+        padInConsole = pad?.takeIf { it.isAttached }?.let { console.localBoundingBoxOf(it, clipBounds = false) }
     }
 }
 
@@ -283,7 +288,7 @@ private fun ProfileGameScreen(
     var columnBottom by remember { mutableIntStateOf(0) }
     var inputHeight by remember { mutableIntStateOf(0) }
     var underInputHeight by remember { mutableIntStateOf(0) }
-    var padOverTextHeight by remember { mutableIntStateOf(0) }
+    val padMover = remember { PadMover(context.applicationContext) }
     val consoleInText = remember { ConsoleInText() }
     var caret by rememberSaveable { mutableStateOf(false) }
     var typedInCaret by remember { mutableStateOf<String?>(null) }
@@ -404,8 +409,8 @@ private fun ProfileGameScreen(
     // Movable, as it goes between over the text and under the input line as the map comes and goes, and would lose
     // the walk the Thumb pad repeats, the Room exits pad's choice of all its keys and an open list of designs at each move
     val pad = remember(c) {
-        movableContentOf { modifier: Modifier, overText: Boolean ->
-            MovementPad(Settings.movementPadDesign.value, PadDiagonals.choice(context, c.name), onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, overText = overText)
+        movableContentOf { modifier: Modifier, mover: PadMover? ->
+            MovementPad(Settings.movementPadDesign.value, PadDiagonals.choice(context, c.name), onPress = ::walk, onHide = ::hideMovementPad, onFold = { padFolded = true }, exits = c.roomExits, modifier = modifier, mover = mover)
         }
     }
 
@@ -609,7 +614,7 @@ private fun ProfileGameScreen(
                             onCaretLeft = ::leaveCaret,
                             obscured = mapOpen,
                             copy = consoleCopy,
-                            jumpClearance = if (padOverText) with(density) { padOverTextHeight.toDp() + PAD_OVER_TEXT_MARGIN } else 0.dp,
+                            jumpClearOf = if (padOverText) consoleInText.padInConsole else null,
                         )
                     }
                     if (mapOpen) {
@@ -621,17 +626,19 @@ private fun ProfileGameScreen(
                         )
                     }
                     if (padOverText) {
-                        val corner = if (Settings.movementPadSide.value == Settings.MovementPadSide.LEFT) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight
                         // Over the console alone: the script's bars, borders and window switcher round it stay in reach
                         val inset = with(density) {
                             fun gap(px: Float) = px.coerceAtLeast(0f).toDp() + PAD_OVER_TEXT_MARGIN
                             Modifier.absolutePadding(
                                 left = gap(consoleInText.gaps.left),
+                                top = gap(consoleInText.gaps.top),
                                 right = gap(consoleInText.gaps.right),
                                 bottom = gap(consoleInText.gaps.bottom),
                             )
                         }
-                        pad(Modifier.align(corner).then(inset).onSizeChanged { padOverTextHeight = it.height }, true)
+                        PadOverTextArea(padMover, Modifier.matchParentSize().then(inset)) {
+                            pad(Modifier.onSizeChanged { padMover.pad = it }.onGloballyPositioned { consoleInText.pad = it }, padMover)
+                        }
                     }
                     // The map in front and the map beside the text show the download in their own bar
                     Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -683,7 +690,7 @@ private fun ProfileGameScreen(
                         SoundButton(sounds.scriptsMuted && sounds.gameMuted, onToggle = { c.toggleAllSoundsMuted() })
                     }
                 }
-                if (padDrawn && !padOverText) pad(Modifier.fillMaxWidth().padding(horizontal = 8.dp), false)
+                if (padDrawn && !padOverText) pad(Modifier.fillMaxWidth().padding(horizontal = 8.dp), null)
             }
             if (padDrawn && padDesign == Settings.MovementPadDesign.EXITS) {
                 DisposableEffect(c) {
@@ -812,7 +819,7 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     return true
 }
 
-// Round the pad over the text, from the text area's edges and from the jump to the newest line above it
+// Round the pad over the text, from the text area's edges
 private val PAD_OVER_TEXT_MARGIN = 8.dp
 
 /** [native] as Qt names it, as the key bindings do; null for a remote's D-pad, which moves the focus. */

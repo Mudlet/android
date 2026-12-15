@@ -49,6 +49,7 @@ import org.mudlet.android.ui.game.GAME_SHEET_TAG
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import org.mudlet.android.ui.game.HardwareKeyboard
 import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
+import org.mudlet.android.ui.game.PadPlaces
 import org.mudlet.android.ui.scripts.LUA_EDITOR_TAG
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -141,10 +142,21 @@ class ScreenshotTest {
         save("game-movement-pad-$mode")
         // The same pad over the text, with the setting: the text takes the band it had under the input line
         compose.runOnIdle { Settings.movementPadOverText.set(true) }
-        waitFor(hasContentDescription(string(R.string.movement_pad_to_left)))
+        val move = hasContentDescription(string(R.string.movement_pad_move)) and hasClickAction()
+        waitFor(move)
         compose.waitForIdle()
         save("game-movement-pad-over-text-$mode")
-        compose.runOnIdle { Settings.movementPadOverText.reset() }
+        // Moved to the text's top left corner by its move button's action
+        val corner = string(R.string.movement_pad_move_top_left)
+        val toCorner = compose.onNode(move).fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == corner }
+        compose.runOnIdle { toCorner.action() }
+        compose.waitForIdle()
+        save("game-movement-pad-moved-$mode")
+        compose.runOnIdle {
+            PadPlaces.forget(compose.activity)
+            Settings.movementPadSide.reset()
+            Settings.movementPadOverText.set(false)
+        }
         compose.waitForIdle()
         // Its other designs: Classic, Thumb having walked east, and Room exits in a room the map has five ways out of
         compose.runOnIdle { Settings.movementPadDesign.set(Settings.MovementPadDesign.CURRENT) }

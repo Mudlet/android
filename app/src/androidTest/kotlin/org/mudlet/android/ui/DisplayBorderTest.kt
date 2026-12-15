@@ -191,7 +191,8 @@ class DisplayBorderTest {
         waitFor(field(R.string.settings_border_left))
     }
 
-    private fun top(matcher: SemanticsMatcher) = compose.onNode(matcher).fetchSemanticsNode().boundsInRoot.top
+    // Unclipped: the bounds of a row below the screen's edge are clipped to nothing at the top
+    private fun top(matcher: SemanticsMatcher) = compose.onNode(matcher).fetchSemanticsNode().positionInRoot.y
 
     private fun values(request: JSONObject): Map<String, Any> = request.getJSONObject("values").let { v -> v.keys().asSequence().associateWith { v.get(it) } }
 

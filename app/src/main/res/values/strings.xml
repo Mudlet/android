@@ -630,8 +630,9 @@
     <string name="settings_display">Display &amp; text</string>
     <!-- Under "Display & text" in the list of settings pages, what that page holds, in its order: how many lines the
          game's text keeps to scroll back through, the links a game puts in its text, a notification of the game's new
-         text while the app is in the background, and undoing the wrapping a game does itself -->
-    <string name="settings_display_summary">Scrollback, the game\'s links, new text notifications and its own wrapping</string>
+         text while the app is in the background, the space kept free around the game's text (desktop Mudlet's
+         "Display Border"), and undoing the wrapping a game does itself -->
+    <string name="settings_display_summary">Scrollback, the game\'s links, new text notifications, borders and its own wrapping</string>
     <!-- A page of each game's own settings: the colours the game's text is shown in, as desktop Mudlet's "Color view" -->
     <string name="settings_colours">Colours</string>
     <!-- Under "Colours" in the list of settings pages, what that page holds -->
@@ -1066,6 +1067,38 @@
     <!-- Words a player might search the settings for to find "Notify on new text in the background", besides the words
          of its name and description, separated by commas. Use the words a player of your language would search for. -->
     <string name="settings_alert_on_new_data_keywords">alert, notification, background, unread, new data, away</string>
+    <!-- A number typed in on a game's Display & text page, desktop Mudlet's "Top border height" (Preferences, Main
+         display, "Display Border"): the space kept free above the game's text, which the game's scripts can also set -->
+    <string name="settings_border_top">Top border height</string>
+    <!-- Under "Top border height", what it is (desktop Mudlet's description). A pixel here is one of Mudlet's, as the
+         game's scripts count them, which the app scales to the screen. -->
+    <string name="settings_border_top_hint">Extra space above the game\'s text, in pixels. Below 0 moves the text up beyond the screen.</string>
+    <!-- A number typed in on a game's Display & text page, desktop Mudlet's "Left border width" (Preferences, Main
+         display, "Display Border"): the space kept free left of the game's text -->
+    <string name="settings_border_left">Left border width</string>
+    <!-- Under "Left border width", what it is (desktop Mudlet's description), in pixels as for "Top border height" -->
+    <string name="settings_border_left_hint">Extra space left of the game\'s text, in pixels. Below 0 moves the text left beyond the screen.</string>
+    <!-- A number typed in on a game's Display & text page, desktop Mudlet's "Bottom border height" (Preferences, Main
+         display, "Display Border"): the space kept free below the game's text -->
+    <string name="settings_border_bottom">Bottom border height</string>
+    <!-- Under "Bottom border height", what it is (desktop Mudlet's description), in pixels as for "Top border height" -->
+    <string name="settings_border_bottom_hint">Extra space below the game\'s text, in pixels. Below 0 moves the text down beyond the screen.</string>
+    <!-- A number typed in on a game's Display & text page, desktop Mudlet's "Right border width" (Preferences, Main
+         display, "Display Border"): the space kept free right of the game's text -->
+    <string name="settings_border_right">Right border width</string>
+    <!-- Under "Right border width", what it is (desktop Mudlet's description), in pixels as for "Top border height" -->
+    <string name="settings_border_right_hint">Extra space right of the game\'s text, in pixels. Below 0 moves the text right beyond the screen.</string>
+    <!-- Words a player might search the settings for to find the four border sizes, and the row that clears them,
+         besides the words of their names and descriptions, separated by commas. Use the words a player of your
+         language would search for. -->
+    <string name="settings_borders_keywords">border, display border, margin, space, narrow, column, squeezed</string>
+    <!-- A row on a game's Display & text page, after the four border sizes: sets all four back to 0 at once -->
+    <string name="settings_borders_clear">No borders</string>
+    <!-- Under "No borders", what it does -->
+    <string name="settings_borders_clear_hint">Sets the four border sizes back to 0, so the game\'s text has its whole area again. A script can set them again.</string>
+    <!-- At the end of the "No borders" row: what tapping the row does. TalkBack reads it as what the row does, after
+         "double tap to". -->
+    <string name="settings_borders_clear_button">Clear</string>
     <!-- A setting on a game's Display & text page, under "Undo the game's own wrapping": the column the game wraps
          its lines at -->
     <string name="settings_undo_wrap_width">The game wraps at</string>
@@ -1564,6 +1597,9 @@
     <!-- Under "Log name" in place of its description, when the name typed has a / or \, which would put the log in
          another folder; the name is not taken -->
     <string name="settings_log_file_name_refused">A log name cannot have / or \\ in it.</string>
+    <!-- Under a number typed in on a settings page, such as "Top border height", in place of what it is, while what is
+         typed is not a whole number from %1$d to %2$d, the least and the most it can be. Such a number is not kept. -->
+    <string name="settings_whole_number_refused">A whole number from %1$d to %2$d</string>
     <!-- A page of the app's own settings, the same for every game: on how the app looks (its colours, the size of the
          game's text, the map behind the text, the movement pad). The game's own colours never change with them. -->
     <string name="settings_appearance">Appearance</string>

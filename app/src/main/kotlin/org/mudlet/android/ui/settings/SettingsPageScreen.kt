@@ -200,6 +200,7 @@ private fun EntryRows(entry: SettingEntry, owner: SettingsOwner, game: String?, 
         is SettingEntry.Number -> NumberRows(entry, owner)
         is SettingEntry.Pick -> PickRow(entry, owner)
         is SettingEntry.Typed -> TypedRow(entry, owner)
+        is SettingEntry.TypedNumber -> Unit
         is SettingEntry.Colour -> ColourRow(entry, owner)
         is SettingEntry.Language -> LanguageRow(entry)
     }

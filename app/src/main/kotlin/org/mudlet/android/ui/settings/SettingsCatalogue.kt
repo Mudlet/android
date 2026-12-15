@@ -177,6 +177,9 @@ sealed class SettingEntry(
         shownWhen: (SettingsOwner) -> Boolean = { true },
     ) : Value(category, label, hint, keywords, shownWhen)
 
+    // Bite stub: no page lists one
+    class TypedNumber(category: SettingsCategory, override val setting: Settings.IntSetting, label: Int, hint: Int, keywords: Int) : Value(category, label, hint, keywords)
+
     /** A colour: its swatch and "#rrggbb" in a row, which opens a dialog to change it. */
     class Colour(
         category: SettingsCategory,
@@ -231,6 +234,9 @@ sealed class SettingEntry(
 
 /** The key of desktop Mudlet's "Clear stored media", which is no setting's. */
 const val CLEAR_MEDIA_KEY = "clearStoredMedia"
+
+// Bite stub
+const val CLEAR_BORDERS_KEY = "clearBorders"
 
 /** The key of the app's language, which is no setting's. */
 const val LANGUAGE_KEY = "appLanguage"

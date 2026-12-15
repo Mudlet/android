@@ -59,6 +59,13 @@ object Settings {
     /** The column a game wraps its lines at, for [undoWrap]. */
     val undoWrapWidth = IntSetting("undoServerWrapWidth", default = 80, range = 20..500, mudlet = true)
 
+    // Bite stubs: the borders as main has them, which is none on any page
+    val borderTop = IntSetting("borderTop", default = 0, range = 0..0)
+    val borderLeft = IntSetting("borderLeft", default = 0, range = 0..0)
+    val borderBottom = IntSetting("borderBottom", default = 0, range = 0..0)
+    val borderRight = IntSetting("borderRight", default = 0, range = 0..0)
+    val borders = listOf(borderTop, borderLeft, borderBottom, borderRight)
+
     /**
      * The lines of the game's text the profile's main console keeps, which its scripts read, desktop Mudlet's "Main
      * display size". The app gives a game it adds a tenth of Mudlet's (docs/divergences.md). Its most is what this

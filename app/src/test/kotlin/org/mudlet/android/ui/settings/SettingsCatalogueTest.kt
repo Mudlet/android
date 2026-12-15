@@ -28,6 +28,22 @@ class SettingsCatalogueTest {
     }
 
     @Test
+    fun aGamesDisplayPageHasTheFourBordersAsDesktopListsThem_typedInDesktopsRange_thenTheirClearing_andNewGamesNone() {
+        val game = settingsCatalogue.filter { it.category == SettingsCategory.DISPLAY && it.shownFor("Game") }.map { it.key }
+        val borders = listOf("borderTop", "borderLeft", "borderBottom", "borderRight")
+        assertEquals(borders + CLEAR_BORDERS_KEY, game.drop(game.indexOf(Settings.alertOnNewData.key) + 1).take(5))
+        assertEquals(borders, Settings.borders.map { it.key })
+        Settings.borders.forEach { border ->
+            val entry = settingsCatalogue.single { it.key == border.key }
+            assertTrue("${border.key} is typed in, as a slider cannot span its range", entry is SettingEntry.TypedNumber)
+            assertEquals(-1_000_000..1_000_000, border.range)
+            assertEquals(0, border.mudletDefault)
+            assertTrue("each game keeps its own, in Mudlet", border.mudlet)
+        }
+        assertTrue("\"New games\" has no borders a script set", shown(SettingsCategory.DISPLAY).none { it in borders + CLEAR_BORDERS_KEY })
+    }
+
+    @Test
     fun theWidthShowsOnlyWhileTheGamesWrappingIsUndone_andIsKeptWhileHidden() {
         Settings.undoWrapWidth.set(100)
         assertFalse("no width while off", Settings.undoWrapWidth.key in shown(SettingsCategory.DISPLAY))

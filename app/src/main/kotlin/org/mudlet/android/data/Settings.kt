@@ -28,6 +28,8 @@ object Settings {
     // Where the engine keeps each profile, in a directory of its name under the app's files (docs/architecture.md)
     private const val PROFILES_DIR = "mudlet/profiles"
 
+    private const val MAX_BORDER = 1_000_000
+
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
 
@@ -58,6 +60,16 @@ object Settings {
 
     /** The column a game wraps its lines at, for [undoWrap]. */
     val undoWrapWidth = IntSetting("undoServerWrapWidth", default = 80, range = 20..500, mudlet = true)
+
+    // Desktop Mudlet's "Display Border": the room kept free around the main console, which setBorderTop() and the like
+    // set, in Mudlet's pixels and in Mudlet's range (Host::scmMaxBorderSize). Only a game's page has them
+    val borderTop = IntSetting("borderTop", default = 0, range = -MAX_BORDER..MAX_BORDER, mudlet = true)
+    val borderBottom = IntSetting("borderBottom", default = 0, range = -MAX_BORDER..MAX_BORDER, mudlet = true)
+    val borderLeft = IntSetting("borderLeft", default = 0, range = -MAX_BORDER..MAX_BORDER, mudlet = true)
+    val borderRight = IntSetting("borderRight", default = 0, range = -MAX_BORDER..MAX_BORDER, mudlet = true)
+
+    /** The four borders, in the order desktop Mudlet's preferences list them and move through them. */
+    val borders = listOf(borderTop, borderBottom, borderLeft, borderRight)
 
     /**
      * The lines of the game's text the profile's main console keeps, which its scripts read, desktop Mudlet's "Main
@@ -321,6 +333,10 @@ object Settings {
         blinkText,
         gameLinks,
         alertOnNewData,
+        borderTop,
+        borderBottom,
+        borderLeft,
+        borderRight,
         forceCompressionOff,
         forceGaOff,
         fixLinebreaks,

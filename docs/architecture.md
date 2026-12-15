@@ -220,10 +220,21 @@ page whose changes apply at once. `SettingsCatalogue.kt` lists every setting wit
   [`divergences.md`](divergences.md)), and its buttons step to the next thousand.
   It goes up to the most lines the device keeps (`EngineScrollback`), where "Keep as many lines as this device can",
   desktop Mudlet's "Use maximum lines possible" (`useMaxConsoleBufferSize`), holds it while on.
+- Display's four border sizes, desktop Mudlet's "Display Border" ("Top border height", "Bottom border height", "Left
+  border width", "Right border width", in the order desktop moves through them; `borderTop`, `borderBottom`,
+  `borderLeft`, `borderRight`), are the profile's live borders, the ones `setBorderTop()` and the like set, read and set
+  through `getConfig()` and `setConfig()` (carried as `scripts/mudlet-patches/0058-config-borders.patch`), so a change
+  re-lays out the game screen as a script's does ("Layout" in [`phase-f.md`](phase-f.md)), is no package's from then on
+  ("Packages' interfaces on a phone" below), and is saved with the profile. Each is a whole number typed in, in Mudlet's
+  pixels and in desktop's range of -1,000,000 to 1,000,000, as a slider could not span it; one outside it says so while
+  typed, is not sent, and goes back to the game's as the field is left, as desktop's spin box does. A number typed is
+  sent even when the page last read the same, as a script may have changed it since. "No borders" after them takes a
+  number being typed first, then sets all four back to 0 in one `setSettings`. Only a game's page has them, as "New
+  games" has no borders a script set to show.
 - Display's "Undo the game's own wrapping" (`undoServerWrap`) is last on its page and says it is experimental, as
   desktop Mudlet's checkbox does. "The game wraps at" (`undoServerWrapWidth`) shows under it only while it is on (an
   entry's `shownWhen`), where desktop Mudlet greys its box out, so a search lists the width only then too.
-- The game categories are Display (undoing the game's own wrapping and the width it wraps at), Accessibility (with
+- The game categories are Display (the borders, undoing the game's own wrapping and the width it wraps at), Accessibility (with
   what becomes of blank lines, and captions for sounds, as on desktop Mudlet's Accessibility page), Input (the
   commands the console shows, Unix line endings, the command separator, highlighting a command brought back from the
   history, and showing passwords as they are typed, each as on desktop Mudlet's Input line tab), Connection (the
@@ -1319,8 +1330,9 @@ from Mudlet's own record of the code that made each window or set a border, the 
 installed package (`docs/protocol.md`).
 - `protocol/PackageUi.kt` works out what is drawn: `ScriptWindows.drawn` leaves out a window whose packages all lack
   the declaration, and what it holds, unless it holds a mapper or a window drawn for a package of its own; a border set
-  by such packages gives its strip to the console unless a window drawn lies in it. The background image and style
-  sheets are not drawn by the app at all.
+  by such packages gives its strip to the console unless a window drawn lies in it. A border the player sets in the
+  game's Display settings is no package's, so it is drawn. The background image and style sheets are not drawn by the
+  app at all.
 - `ScriptWindowsArea` lays out twice: what the engine is told (`setMainWindowSize`, `setMainWindowDevice`,
   `placeUserWindow`) comes from every window, so scripts see the sizes and events they would if all were drawn; what is
   drawn, touched and read by TalkBack comes from `ScriptWindowsClient.drawn`. Fitted, a dock left out gives its room to

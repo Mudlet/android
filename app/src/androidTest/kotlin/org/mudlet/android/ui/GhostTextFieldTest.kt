@@ -149,7 +149,12 @@ class GhostTextFieldTest {
                     Log.i("GhostBite", "no editor: no composition")
                     break
                 }
-                compose.runOnUiThread { connection.setComposingRegion(0, typed.length) }
+                compose.runOnUiThread {
+                    connection.setComposingRegion(0, typed.length)
+                    // As Gboard does: the same text, with its own underline, which Compose draws on every API level
+                    val styled = android.text.SpannableString(typed).apply { setSpan(android.text.style.UnderlineSpan(), 0, typed.length, android.text.Spanned.SPAN_COMPOSING) }
+                    connection.setComposingText(styled, 1)
+                }
                 // The window shows a frame after the state has it
                 compose.waitForIdle()
                 Thread.sleep(50)

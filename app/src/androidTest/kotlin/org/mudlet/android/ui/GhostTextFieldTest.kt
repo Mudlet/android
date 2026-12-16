@@ -108,6 +108,7 @@ class GhostTextFieldTest {
         val rows = bare.height / 4 until bare.height * 3 / 4
         val typedAt = (inset until bare.width - inset).filter { x -> rows.any { bare[x, it] != background } }
         val ghostAt = (0 until bare.width).filter { x -> (0 until bare.height).any { bare[x, it] != ghosted[x, it] } }
+        Log.i("GhostBite", "$direction '$typed' '$ghost': typed ${typedAt.firstOrNull()}..${typedAt.lastOrNull()}, ghost ${ghostAt.firstOrNull()}..${ghostAt.lastOrNull()}")
         assertTrue("'$typed' in a $direction layout: the typed text is drawn", typedAt.isNotEmpty())
         assertTrue("'$typed' and its ghost '$ghost' in a $direction layout: the ghost is drawn", ghostAt.isNotEmpty())
         val typedInk = typedAt.minOf { x -> rows.minOf { bare[x, it].luminance() } }
@@ -149,6 +150,9 @@ class GhostTextFieldTest {
                     break
                 }
                 compose.runOnUiThread { connection.setComposingRegion(0, typed.length) }
+                // The window shows a frame after the state has it
+                compose.waitForIdle()
+                Thread.sleep(50)
                 val image = compose.onNodeWithTag(FIELD).captureToImage().toPixelMap()
                 val composed: Any? = compose.runOnUiThread<Any?> {
                     // Internal to Compose: the getter is name-mangled

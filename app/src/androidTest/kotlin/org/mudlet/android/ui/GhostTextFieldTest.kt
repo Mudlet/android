@@ -149,7 +149,10 @@ class GhostTextFieldTest {
                 val composed: Any? = compose.runOnUiThread<Any?> {
                     // Internal to Compose: the getter is name-mangled
                     val text = held?.text ?: return@runOnUiThread null
-                    text.javaClass.declaredMethods.first { it.name.startsWith("getComposition") }.apply { isAccessible = true }.invoke(text)
+                    val found = listOf(text, held!!).flatMap { o -> o.javaClass.declaredMethods.filter { it.parameterCount == 0 && it.name.contains("omposition") }.map { o to it } }
+                    Log.i("GhostBite", "accessors ${found.map { (o, m) -> "${o.javaClass.simpleName}.${m.name}: ${m.returnType}" }}")
+                    val (owner, method) = checkNotNull(found.firstOrNull()) { "no composition accessor" }
+                    method.apply { isAccessible = true }.invoke(owner)?.takeUnless { it is androidx.compose.ui.text.TextRange && it.collapsed }
                 }
                 Log.i("GhostBite", "attempt $attempt: composition $composed at the capture")
                 if (composed != null) return image

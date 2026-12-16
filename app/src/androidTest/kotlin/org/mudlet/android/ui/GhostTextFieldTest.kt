@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -118,7 +119,10 @@ class GhostTextFieldTest {
                                 state = remember(typed) { TextFieldState(typed) },
                                 ghost = ghost,
                                 errorMessage = "",
-                                modifier = Modifier.width(300.dp).testTag(FIELD),
+                                // Never focused: focused, it binds the keyboard, which can mark the word at the cursor as
+                                // a composition, drawn underlined, in one capture and not the other, and the underline
+                                // would count as ghost
+                                modifier = Modifier.width(300.dp).focusProperties { canFocus = false }.testTag(FIELD),
                                 lineLimits = TextFieldLineLimits.SingleLine,
                             )
                         }

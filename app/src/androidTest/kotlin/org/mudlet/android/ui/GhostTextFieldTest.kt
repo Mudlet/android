@@ -172,7 +172,9 @@ class GhostTextFieldTest {
                 Log.i("GhostBite", "attempt $attempt: composition $composed at the capture")
                 // Within the race's window: the focused field draws over the typed text, a cursor or a composition
                 val bare = checkNotNull(bareShot)
-                val inkColumns = (0 until bare.width).filter { x -> (0 until bare.height).any { bare[x, it] != bare[8, bare.height / 2] } }
+                val inset = with(compose.density) { 8.dp.roundToPx() }
+                val rows = bare.height / 4 until bare.height * 3 / 4
+                val inkColumns = (inset until bare.width - inset).filter { x -> rows.any { bare[x, it] != bare[inset, bare.height / 2] } }
                 val drawnOver = inkColumns.filter { x -> (0 until bare.height).any { bare[x, it] != image[x, it] } }
                 Log.i("GhostBite", "attempt $attempt: drawn over the typed text at ${drawnOver.firstOrNull()}..${drawnOver.lastOrNull()}")
                 if (composed != null && drawnOver.isNotEmpty()) return image

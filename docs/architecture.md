@@ -712,7 +712,7 @@ does: Mudlet loads the newest save and map by time, and a folder zipped by hand 
 `.zip` moves a profile between the three; a Mudlet Web export of several profiles is refused as such
 (`Refusal.SEVERAL_FOLDERS`), as an import makes one profile. A module the save lists by a path that is not there, Mudlet
 Web's place inside the profile (`modules/Combat.xml`) or another computer's path, loads from the profile's folder,
-where the `.zip` brought it (`Host::locateModuleFile()`, carried in `scripts/mudlet-patches/` from Mudlet/Mudlet#11411;
+where the `.zip` brought it (Mudlet's `Host::locateModuleFile()`, from Mudlet/Mudlet#11411;
 `moved_modules` in `native/tests/test_mudlet_engine.py`).
 
 A profile's proxy (desktop Mudlet's "Connect to the game via proxy", a SOCKS5 proxy) is Mudlet's setting, kept in the

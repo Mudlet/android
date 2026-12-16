@@ -1,5 +1,9 @@
 package org.mudlet.android.ui
 
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -17,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +42,8 @@ class GhostTextFieldTest {
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(FakeEngineRule()).around(compose)
+
+    private var held: TextFieldState? = null
 
     private val overlap get() = with(compose.density) { 1.dp.toPx() }
 
@@ -115,7 +122,7 @@ class GhostTextFieldTest {
                     Surface {
                         CompositionLocalProvider(LocalLayoutDirection provides direction) {
                             GhostTextField(
-                                state = remember(typed) { TextFieldState(typed) },
+                                state = remember(typed) { TextFieldState(typed).also { held = it } },
                                 ghost = ghost,
                                 errorMessage = "",
                                 modifier = Modifier.width(300.dp).testTag(FIELD),
@@ -126,8 +133,28 @@ class GhostTextFieldTest {
                 }
             }
         }
+        // BITE: before the ghosted capture only (the bare one keeps the same state), what Gboard does as it binds to a
+        // focused field; set again until the composition is still there after the capture, as Gboard may clear it first
+        if (ghost != null) {
+            compose.onNodeWithTag(FIELD).requestFocus()
+            compose.waitForIdle()
+            for (attempt in 1..50) {
+                val connection = compose.runOnUiThread { compose.activity.window.decorView.editor()?.onCreateInputConnection(EditorInfo()) }
+                if (connection == null) {
+                    Log.i("GhostBite", "no editor: no composition")
+                    break
+                }
+                compose.runOnUiThread { connection.setComposingRegion(0, typed.length) }
+                val image = compose.onNodeWithTag(FIELD).captureToImage().toPixelMap()
+                val composed = compose.runOnUiThread { held?.text?.composition }
+                Log.i("GhostBite", "attempt $attempt: composition $composed at the capture")
+                if (composed != null) return image
+            }
+        }
         return compose.onNodeWithTag(FIELD).captureToImage().toPixelMap()
     }
+
+    private fun View.editor(): View? = if (onCheckIsTextEditor()) this else (this as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { g.getChildAt(it).editor() } }
 
     private companion object {
         const val FIELD = "ghostTextField"

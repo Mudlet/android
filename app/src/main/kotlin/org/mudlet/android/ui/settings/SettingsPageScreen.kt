@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -200,6 +201,7 @@ private fun EntryRows(entry: SettingEntry, owner: SettingsOwner, game: String?, 
         is SettingEntry.Number -> NumberRows(entry, owner)
         is SettingEntry.Pick -> PickRow(entry, owner)
         is SettingEntry.Typed -> TypedRow(entry, owner)
+        is SettingEntry.TypedNumber -> TypedNumberRow(entry, owner)
         is SettingEntry.Colour -> ColourRow(entry, owner)
         is SettingEntry.Language -> LanguageRow(entry)
     }
@@ -235,9 +237,17 @@ internal fun SwitchRow(entry: SettingEntry.Switch, owner: SettingsOwner, overlin
  */
 @Composable
 internal fun ActionRow(entry: SettingEntry.Action, game: String, overline: String? = null) {
+    val focusManager = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(onClickLabel = stringResource(entry.button), role = Role.Button) { entry.run(game) }
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClickLabel = stringResource(entry.button), role = Role.Button) {
+                // A field being typed in takes its text first, so that what the action does is not undone by it after.
+                // Moved to by keys or the D-pad, the row has the focus already, which it keeps
+                if (!focused) focusManager.clearFocus()
+                entry.run(game)
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -319,6 +329,59 @@ private fun TypedRow(entry: SettingEntry.Typed, owner: SettingsOwner) {
         isError = refusal != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        readOnly = tv.readOnly,
+    )
+}
+
+/**
+ * A field for a whole number, as desktop Mudlet's spin box, which changes the setting as it loses the focus, as Done is
+ * pressed or as the page closes, once the player has typed in it. One that is not a whole number in the setting's range
+ * says so under the field while typed, and is not sent.
+ */
+@Composable
+private fun TypedNumberRow(entry: SettingEntry.TypedNumber, owner: SettingsOwner) {
+    val value = owner.value(entry.setting)
+    val range = entry.setting.range
+    fun parsed(text: String) = text.trim().toIntOrNull()?.takeIf { it in range }
+
+    // Not sent on each key, as TypedRow's text. Until typed in, the field shows the game's value, which "No borders"
+    // may set back to what it was before an edit; once typed, it is sent even if the page last read the same, as a
+    // script may have changed the game's since. Not saved with the instance: the page's going sends it already
+    var draft by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(false) }
+    val text = if (typed) draft else value.toString()
+    val refused = parsed(text) == null
+    val focusManager = LocalFocusManager.current
+    // Reads the draft as it is done with: the focus going and the page closing can both come before a recomposition.
+    // A refused one goes back to the game's value, as desktop's spin box does
+    val done by rememberUpdatedState {
+        if (typed) {
+            typed = false
+            parsed(draft)?.let { owner.change(entry.setting, it) }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { done() } }
+    val tv = keyboardOnCentre()
+    OutlinedTextField(
+        text,
+        {
+            draft = it
+            typed = true
+        },
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).onFocusChanged { if (!it.isFocused) done() }.then(tv.modifier),
+        label = { Text(stringResource(entry.label)) },
+        supportingText = {
+            Text(if (refused) stringResource(R.string.settings_whole_number_refused, range.first, range.last) else entry.hint?.let { stringResource(it) }.orEmpty())
+        },
+        isError = refused,
+        singleLine = true,
+        // A number keyboard has no minus where the IME heeds Android's signed flag, which Compose cannot set
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (range.first < 0) KeyboardType.Phone else KeyboardType.Number,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Done,
+        ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         readOnly = tv.readOnly,
     )

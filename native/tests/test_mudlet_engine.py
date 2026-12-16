@@ -124,7 +124,7 @@ def main():
         for checks in (bridge_refusals, builtin_lua_ready, input_line, console, client_name, screen_and_main_window, start_sizes, main_window_info, starter_ui_welcome,
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
-                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, script_items, variables, sounds,
+                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, profile_borders, script_items, variables, sounds,
                        clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
@@ -5003,6 +5003,100 @@ def profile_settings():
         saved = f.read()
     check("<consoleBufferSize>5000</consoleBufferSize>" in saved and "<useMaxConsoleBufferSize>yes</useMaxConsoleBufferSize>" in saved,
           f"and the save keeps the profile's size: {save}")
+
+
+def profile_borders():
+    """The borders around the main console by getConfig()'s keys (scripts/mudlet-patches/0058-config-borders.patch), as the
+    game's Display settings show and set them, desktop Mudlet's "Display Border": getSettings reads those a script set
+    with setBorderTop() and the like; a package that sets one with setConfig() named in mainArea's looks as for
+    setBorderLeft(), still named after a script's setConfig() that leaves the border as it is, but not once the player's
+    setSettings gives it that same size; setSettings changing them as setBorderLeft() does, so getBorderLeft() reads it
+    back, mainArea's text rectangle moves at once and the border is no package's; one outside Mudlet's range of -1000000
+    to 1000000 refused, with why; all four set back to 0 together; and the profile's save keeps them, as desktop
+    Mudlet's does."""
+    profile = "Borders Test"
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "setMainWindowSize", "w": 1000, "h": 800})
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    keys = ["borderTop", "borderLeft", "borderBottom", "borderRight"]
+
+    def borders():
+        since = len(seen)
+        c.send({"t": "runLua", "code": 'echo(string.format("Borders %d %d %d %d\\n", getBorderTop(), getBorderLeft(), '
+                                       'getBorderBottom(), getBorderRight()))'})
+        m = seen_or_next(c, lambda m: m["t"] in ("line", "tail") and m["text"].startswith("Borders "), seen, since)
+        return dict(zip(keys, map(int, m["text"].split()[1:])))
+
+    c.send({"t": "runLua", "code": "setBorderTop(30) setBorderLeft(120)"})
+    wait_status(c, "luaResult", lambda v: True, seen)
+    script = borders()
+    m = c.ask({"t": "getSettings", "keys": keys}, answers=("settings", "error"), collect=seen)
+    check(script["borderTop"] == 30 and script["borderLeft"] == 120 and m.get("values") == script and "refused" not in m,
+          f"getSettings reads the borders a script set: {m}, the script's {script}")
+
+    def left_setters(area):
+        return next((look.get("packages") for look in area.get("looks", []) if look.get("look") == "borderLeft"), None)
+
+    folder = os.path.join(TMP, "borders")
+    os.makedirs(folder, exist_ok=True)
+    since = len(seen)
+    c.send({"t": "installPackage", "path": package_file("Wide GUI", folder, {"title": "Wide"}, script='setConfig("borderLeft", 150)')})
+    m = seen_or_next(c, lambda m: m["t"] == "packageInstalled", seen, since, timeout=15)
+    check(m.get("result") == "installed", f"a package that sets its border with setConfig() installs: {m}")
+    area = seen_or_none(c, lambda m: m["t"] == "mainArea" and left_setters(m) == ["Wide GUI"], seen, since)
+    check(area is not None and area["textX"] == 150,
+          f"and mainArea names it as the left border's, as for setBorderLeft(), for the app to leave out on a phone: "
+          f"{[m for m in seen[since:] if m['t'] == 'mainArea'][-1:]}")
+    since = len(seen)
+    c.send({"t": "runLua", "code": 'setConfig("borderLeft", getConfig("borderLeft"))'})
+    wait_status(c, "luaResult", lambda v: True, seen)
+    taken = seen_or_none(c, lambda m: m["t"] == "mainArea" and left_setters(m) != ["Wide GUI"], seen, since, timeout=2)
+    check(taken is None, f"a setConfig() that leaves the border as it is, as a setConfig(getConfig()) restore does, leaves it the "
+                         f"package's: {taken}")
+
+    since = len(seen)
+    m = c.ask({"t": "setSettings", "values": {"borderLeft": 150}}, answers=("settings", "error"), collect=seen)
+    area = seen_or_none(c, lambda m: m["t"] == "mainArea" and m["textX"] == 150 and left_setters(m) is None, seen, since)
+    check(m.get("values") == {"borderLeft": 150} and area is not None,
+          f"the player setting the border to what the package left makes it the player's: {m}, "
+          f"{[m for m in seen[since:] if m['t'] == 'mainArea'][-1:]}")
+
+    since = len(seen)
+    m = c.ask({"t": "setSettings", "values": {"borderTop": 40, "borderLeft": 200}}, answers=("settings", "error"), collect=seen)
+    check(m.get("values") == {"borderTop": 40, "borderLeft": 200} and "refused" not in m, f"setSettings changes them: {m}")
+    read = borders()
+    check(read == dict(script, borderTop=40, borderLeft=200), f"as setBorderTop() and setBorderLeft() would, which getBorder*() read: {read}")
+    area = seen_or_next(c, lambda m: m["t"] == "mainArea" and m["textX"] == 200, seen, since, what="mainArea at the new left border")
+    check((area["w"], area["textX"], area["textY"], area["textW"]) == (1000, 200, 40, 800 - read["borderRight"]),
+          f"and the main console's text moves at once, as for a script's: {area}")
+    area = seen_or_none(c, lambda m: m["t"] == "mainArea" and m["textX"] == 200 and left_setters(m) is None, seen, since)
+    check(area is not None, f"the player's border is no package's, so the app draws it: "
+                            f"{[m for m in seen[since:] if m['t'] == 'mainArea'][-1:]}")
+
+    m = c.ask({"t": "setSettings", "values": {"borderTop": 1000001, "borderBottom": -20.5}}, answers=("settings", "error"), collect=seen)
+    check(m.get("values") == {"borderTop": 40, "borderBottom": -20} and list(m.get("refused", {})) == ["borderTop"]
+          and "-1000000 and 1000000" in m["refused"]["borderTop"],
+          f"a border outside Mudlet's range is refused, with why, and one below 0 is taken as a whole number: {m}")
+
+    m = c.ask({"t": "setSettings", "values": dict.fromkeys(keys, 0)}, answers=("settings", "error"), collect=seen)
+    read = borders()
+    check(m.get("values") == dict.fromkeys(keys, 0) and "refused" not in m and read == dict.fromkeys(keys, 0),
+          f"all four go back to none together: {m}, getBorder*() {read}")
+
+    m = c.ask({"t": "setSettings", "values": {"borderLeft": 250, "borderBottom": 60}}, answers=("settings", "error"), collect=seen)
+    check(m.get("values") == {"borderLeft": 250, "borderBottom": 60}, f"and change again: {m}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+    save = newest_save(profile)[0]
+    with open(save, errors="replace") if save else open(os.devnull) as f:
+        saved = f.read()
+    check("<borderLeftWidth>250</borderLeftWidth>" in saved and "<borderBottomHeight>60</borderBottomHeight>" in saved
+          and "<borderTopHeight>0</borderTopHeight>" in saved, f"the profile's save keeps them, as desktop Mudlet's does: {save}")
 
 
 def script_items():

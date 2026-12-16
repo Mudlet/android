@@ -156,8 +156,9 @@ everything at one scale `s` (screen pixels per Mudlet pixel):
 - `s` is the app console's character width over Mudlet's, which `mainArea` gives (`textW / columns`, from one whose
   grid is above Mudlet's 40-column floor, as the ratio depends only on the two fonts). The app sends
   `setMainWindowSize(areaPx / s)`, where `areaPx` is the game screen's area above the input line. Mudlet's grid is
-  then the columns and rows the app's console shows, and a border a script sets takes the same
-  share of the screen as of Mudlet's window. A font size change or rotation sends the size again.
+  then the columns and rows the app's console shows, and a border a script sets, or the player in the game's Display
+  settings (the same values, as desktop Mudlet's "Display Border"), takes the same share of the screen as of Mudlet's
+  window. A font size change or rotation sends the size again.
   The app also sends the last size, and the console's columns and rows, on the control socket before `openProfile`
   and as it attaches, for the profiles a restore opens (protocol 48), so the profile opened next reads them from its
   first script line rather than after it has loaded.

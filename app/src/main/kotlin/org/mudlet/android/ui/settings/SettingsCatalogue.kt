@@ -98,8 +98,11 @@ sealed class SettingEntry(
     /** What names it on its page, which search opens at. */
     abstract val key: String
 
+    /** Whether only a game's page has it, not "New games". */
+    open val gameOnly: Boolean get() = false
+
     /** Whether a page of [game]'s, or of "New games" for null, has it. */
-    fun shownFor(game: String?) = game != null || this !is Action
+    fun shownFor(game: String?) = game != null || !gameOnly
 
     /** Whether it shows with [owner]'s values of the others: some mean nothing until another asks for them. */
     fun shownWith(owner: SettingsOwner) = shownWhen(owner)
@@ -139,7 +142,9 @@ sealed class SettingEntry(
         keywords: Int,
         @StringRes val button: Int,
         val run: (game: String) -> Unit,
-    ) : SettingEntry(category, label, hint, keywords)
+    ) : SettingEntry(category, label, hint, keywords) {
+        override val gameOnly get() = true
+    }
 
     /** One of a few choices, a radio button each, with a line under it that says what it is where [choiceHint] gives one. */
     class Choice<E : Enum<E>>(
@@ -176,6 +181,19 @@ sealed class SettingEntry(
         val refusal: (String) -> Int? = { null },
         shownWhen: (SettingsOwner) -> Boolean = { true },
     ) : Value(category, label, hint, keywords, shownWhen)
+
+    /**
+     * A whole number typed in, as desktop Mudlet's spin boxes, for a range too long for a slider: it changes as the field
+     * is left or its Done key pressed, and one not in the range is not sent.
+     */
+    class TypedNumber(
+        category: SettingsCategory,
+        override val setting: Settings.IntSetting,
+        label: Int,
+        hint: Int,
+        keywords: Int,
+        override val gameOnly: Boolean = false,
+    ) : Value(category, label, hint, keywords)
 
     /** A colour: its swatch and "#rrggbb" in a row, which opens a dialog to change it. */
     class Colour(
@@ -232,6 +250,9 @@ sealed class SettingEntry(
 /** The key of desktop Mudlet's "Clear stored media", which is no setting's. */
 const val CLEAR_MEDIA_KEY = "clearStoredMedia"
 
+/** The key of the action that sets a game's four borders back to none, which is no setting's. */
+const val CLEAR_BORDERS_KEY = "clearBorders"
+
 /** The key of the app's language, which is no setting's. */
 const val LANGUAGE_KEY = "appLanguage"
 
@@ -253,6 +274,14 @@ internal val ANSI_COLOUR_LABELS = listOf(
     R.string.settings_colour_light_magenta,
     R.string.settings_colour_light_cyan,
     R.string.settings_colour_light_white,
+)
+
+// The labels and hints of the four borders, in the order of [Settings.borders]
+private val BORDER_TEXTS = listOf(
+    R.string.settings_border_top to R.string.settings_border_top_hint,
+    R.string.settings_border_bottom to R.string.settings_border_bottom_hint,
+    R.string.settings_border_left to R.string.settings_border_left_hint,
+    R.string.settings_border_right to R.string.settings_border_right_hint,
 )
 
 // The names of the map's own colours, in the order of [Settings.mapColours]
@@ -302,6 +331,17 @@ val settingsCatalogue: List<SettingEntry> by lazy {
             R.string.settings_alert_on_new_data_hint,
             R.string.settings_alert_on_new_data_keywords,
         ),
+        *Settings.borders.zip(BORDER_TEXTS) { setting, (label, hint) ->
+            SettingEntry.TypedNumber(SettingsCategory.DISPLAY, setting, label, hint, R.string.settings_borders_keywords, gameOnly = true)
+        }.toTypedArray(),
+        SettingEntry.Action(
+            SettingsCategory.DISPLAY,
+            CLEAR_BORDERS_KEY,
+            R.string.settings_borders_clear,
+            R.string.settings_borders_clear_hint,
+            R.string.settings_borders_keywords,
+            R.string.settings_borders_clear_button,
+        ) { game -> EngineClient.session(game)?.resetSettings(Settings.borders) },
         // Experimental, so last on its page; the width is read only while the switch is on, as on desktop Mudlet
         SettingEntry.Switch(
             SettingsCategory.DISPLAY,

@@ -150,7 +150,11 @@ class GhostTextFieldTest {
                 }
                 compose.runOnUiThread { connection.setComposingRegion(0, typed.length) }
                 val image = compose.onNodeWithTag(FIELD).captureToImage().toPixelMap()
-                val composed = compose.runOnUiThread { held?.text?.composition }
+                val composed: Any? = compose.runOnUiThread<Any?> {
+                    // Internal to Compose: the getter is name-mangled
+                    val text = held?.text ?: return@runOnUiThread null
+                    text.javaClass.declaredMethods.first { it.name.startsWith("getComposition") }.apply { isAccessible = true }.invoke(text)
+                }
                 Log.i("GhostBite", "attempt $attempt: composition $composed at the capture")
                 if (composed != null) return image
             }

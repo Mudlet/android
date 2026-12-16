@@ -45,6 +45,7 @@ class GhostTextFieldTest {
     val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(FakeEngineRule()).around(compose)
 
     private var held: TextFieldState? = null
+    private var bareShot: PixelMap? = null
 
     private val overlap get() = with(compose.density) { 1.dp.toPx() }
 
@@ -100,7 +101,7 @@ class GhostTextFieldTest {
     }
 
     private fun draw(direction: LayoutDirection, typed: String, ghost: String): Drawn {
-        val bare = field(direction, typed, null)
+        val bare = field(direction, typed, null).also { bareShot = it }
         val ghosted = field(direction, typed, ghost)
         // Inside the outline and clear of the text, which starts 16 dp in from either side
         val inset = with(compose.density) { 8.dp.roundToPx() }
@@ -154,6 +155,7 @@ class GhostTextFieldTest {
                     // As Gboard does: the same text, with its own underline, which Compose draws on every API level
                     val styled = android.text.SpannableString(typed).apply { setSpan(android.text.style.UnderlineSpan(), 0, typed.length, android.text.Spanned.SPAN_COMPOSING) }
                     connection.setComposingText(styled, 1)
+                    connection.setSelection(0, 0)
                 }
                 // The window shows a frame after the state has it
                 compose.waitForIdle()
@@ -168,7 +170,13 @@ class GhostTextFieldTest {
                     method.apply { isAccessible = true }.invoke(owner)?.takeUnless { it is androidx.compose.ui.text.TextRange && it.collapsed }
                 }
                 Log.i("GhostBite", "attempt $attempt: composition $composed at the capture")
-                if (composed != null) return image
+                // Within the race's window: the focused field draws over the typed text, a cursor or a composition
+                val bare = checkNotNull(bareShot)
+                val inkColumns = (0 until bare.width).filter { x -> (0 until bare.height).any { bare[x, it] != bare[8, bare.height / 2] } }
+                val drawnOver = inkColumns.filter { x -> (0 until bare.height).any { bare[x, it] != image[x, it] } }
+                Log.i("GhostBite", "attempt $attempt: drawn over the typed text at ${drawnOver.firstOrNull()}..${drawnOver.lastOrNull()}")
+                if (composed != null && drawnOver.isNotEmpty()) return image
+                Thread.sleep(100)
             }
         }
         return compose.onNodeWithTag(FIELD).captureToImage().toPixelMap()

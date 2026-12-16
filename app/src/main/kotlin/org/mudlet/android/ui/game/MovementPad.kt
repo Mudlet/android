@@ -572,8 +572,8 @@ private val designChoice by lazy {
 /**
  * The button that lists the pad's designs as Settings > Experimental's "Movement pad design" does, marked experimental;
  * a pick changes the setting, which the game screen follows at once. Under them is the game's "Diagonal directions"
- * where [diagonals] can change it, which changes at once too and leaves the list open. [open] is whether the list is
- * open.
+ * where [diagonals] can change it, which changes at once too and leaves the list open, and Done closes it; without the
+ * switch Cancel does. [open] is whether the list is open.
  */
 @Composable
 private fun DesignButton(diagonals: PadDiagonals.Choice, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
@@ -584,7 +584,12 @@ private fun DesignButton(diagonals: PadDiagonals.Choice, open: MutableState<Bool
         onDismissRequest = { picking = false },
         modifier = Modifier.windowInsetsPadding(overscanInsets()),
         confirmButton = {},
-        dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.settings_choice_cancel)) } },
+        // The switch takes effect as it is flipped, which Cancel would read as undoing
+        dismissButton = {
+            TextButton({ picking = false }) {
+                Text(stringResource(if (diagonals.game != null) R.string.movement_pad_designs_done else R.string.settings_choice_cancel))
+            }
+        },
         title = {
             Column {
                 Text(stringResource(designChoice.label))

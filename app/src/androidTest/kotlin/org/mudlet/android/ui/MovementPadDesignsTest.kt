@@ -106,7 +106,7 @@ class MovementPadDesignsTest {
     }
 
     @Test
-    fun thePadsButtonListsTheDesignsAsSettingsDoesAndCancelLeavesIt() {
+    fun thePadsButtonListsTheDesignsAsSettingsDoesAndDoneLeavesIt() {
         for ((from, to) in listOf(MovementPadDesign.SWIPE to MovementPadDesign.EXITS, MovementPadDesign.EXITS to MovementPadDesign.CURRENT, MovementPadDesign.CURRENT to MovementPadDesign.THUMB, MovementPadDesign.THUMB to MovementPadDesign.SWIPE)) {
             activate(key(R.string.settings_movement_pad_design))
             waitFor(listed(from))
@@ -126,7 +126,7 @@ class MovementPadDesignsTest {
         waitForNo(isDialog())
         activate(key(R.string.settings_movement_pad_design))
         waitFor(listed(MovementPadDesign.SWIPE))
-        activate(hasText(string(R.string.settings_choice_cancel)))
+        activate(hasText(string(R.string.movement_pad_designs_done)))
         waitForNo(isDialog())
         compose.runOnIdle { assertEquals(MovementPadDesign.SWIPE, Settings.movementPadDesign.value) }
     }

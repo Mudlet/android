@@ -776,7 +776,9 @@ class ProfileSession internal constructor(
                     disconnectAsked = false
                     moveTypedLine = false
                     tail = null
-                    if (lines.isNotEmpty()) addMarker(app.getString(R.string.marker_new_engine, hello.instance))
+                    Log.i(TAG, "attached to a new engine instance, ${hello.instance}")
+                    // Restored or not, the engine's status restore says next, in marker lines of its own
+                    if (lines.isNotEmpty()) addMarker(app.getString(R.string.marker_mudlet_restarted))
                 }
                 linkState = "attached (${if (sameInstance) "same engine, delta replay" else "new engine instance"})"
                 windows.onAttached(sameInstance, connection)
@@ -950,7 +952,7 @@ class ProfileSession internal constructor(
                     EngineClient.gapLines += message.skipped
                     synchronized(pendingLock) {
                         val skipped = message.skipped
-                        val text = app.resources.getQuantityString(R.plurals.marker_lines_skipped, skipped.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), skipped)
+                        val text = app.resources.getQuantityString(R.plurals.marker_lines_skipped_screen_behind, skipped.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), skipped)
                         pendingLines.add(UiLine(text, IntArray(0), false, true))
                         scheduleFlush()
                     }

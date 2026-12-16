@@ -2710,13 +2710,16 @@
     <!-- Shown when the engine could not close a game; %1$s is the reason, from the engine in English -->
     <string name="game_close_refused">Not closed: %1$s</string>
 
-    <!-- Lines the app adds to the console between the game's own. The dashes set them apart from the game's text. -->
-    <string name="marker_new_engine" tools:ignore="TypographyDashes">--- new engine instance %1$s ---</string>
-    <!-- A line the app adds to the game's text where it left out lines because the screen fell behind; %1$d is how
-         many. The dashes set it apart from the game's text. -->
-    <plurals name="marker_lines_skipped" tools:ignore="TypographyDashes">
-        <item quantity="one">--- %1$d line skipped while the UI lagged ---</item>
-        <item quantity="other">--- %1$d lines skipped while the UI lagged ---</item>
+    <!-- A line the app adds to the game's text where Mudlet's engine, which runs the game in the background, started
+         again after Android or a crash stopped it. Whether the game was connected again is told by the lines after it,
+         so it says nothing of that. The dashes set it apart from the game's text. -->
+    <string name="marker_mudlet_restarted" tools:ignore="TypographyDashes">--- Mudlet restarted ---</string>
+    <!-- A line the app adds to the game's text where it left out lines because the screen could not draw them as fast
+         as the game sent them (not a slow connection to the game); %1$d is how many. The dashes set it apart from the
+         game's text. -->
+    <plurals name="marker_lines_skipped_screen_behind" tools:ignore="TypographyDashes">
+        <item quantity="one">--- %1$d line skipped: the screen fell behind ---</item>
+        <item quantity="other">--- %1$d lines skipped: the screen fell behind ---</item>
     </plurals>
     <!-- The game screen's title bar button, read by a screen reader, that opens a profile's triggers, aliases and
          scripts; %1$s is the profile's name, such as "Achaea" -->

@@ -241,7 +241,7 @@ class ConsoleLinksTest {
         fake.engine.instance = "$INSTANCE-2"
         session.close()
         session = fake.engine.nextSession()
-        compose.waitUntil(WAIT_MS) { displayed(string(R.string.marker_new_engine, "$INSTANCE-2")) }
+        compose.waitUntil(WAIT_MS) { displayed(string(R.string.marker_mudlet_restarted)) }
         compose.waitForIdle()
         session.assertNoRequest("getLink", 1_000)
         assertEquals("only the line's own actions", listOf(makeTrigger(), copyLine(), selectFrom()), labels())

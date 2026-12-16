@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -127,7 +128,7 @@ class SelfTestScreenTest {
         second.engineStatus("restore", "reconnected 127.0.0.1:4000")
         second.synced(1)
         waitForText("--- Reconnected to 127.0.0.1:4000 after the engine restarted ---")
-        compose.onNodeWithText("--- new engine instance second ---").assertExists()
+        compose.onNodeWithText(RESTARTED).assertExists()
         compose.onNodeWithText("from the new engine").assertExists()
         compose.onNodeWithText("before the engine went away").assertExists()
         compose.runOnIdle {
@@ -143,8 +144,44 @@ class SelfTestScreenTest {
         third.line(2, "after a reattach to the same engine")
         third.synced(2)
         waitForText("after a reattach to the same engine")
-        assertEquals(1, compose.onAllNodesWithText("--- new engine instance second ---").fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithText(RESTARTED).fetchSemanticsNodes().size)
         compose.runOnIdle { assertTrue(EngineClient.linkState, EngineClient.linkState.contains("same engine")) }
+    }
+
+    @Test
+    fun aNewEngineThatRestoresNoConnectionSaysOnlyThatMudletRestarted() {
+        val first = fake.engine.nextSession()
+        first.clear()
+        first.line(1, "before Mudlet restarted")
+        first.synced(1)
+        waitForText("before Mudlet restarted")
+
+        // The game was not connected, so the new engine loads the profile and leaves it disconnected
+        fake.engine.instance = "restored-only"
+        first.close()
+        val second = fake.engine.nextSession()
+        second.line(1, "from the restarted engine")
+        second.engineStatus("restore", "restored Self-test")
+        second.synced(1)
+        waitForText("--- The engine restarted: profile Self-test restored, not connected as it was not before ---")
+        compose.onNodeWithText(RESTARTED).assertExists()
+        assertEquals(0, compose.onAllNodesWithText("reconnected", substring = true, ignoreCase = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("restored-only", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun linesLeftOutWhileTheScreenFellBehindAreCountedInPlainWords() {
+        val s = fake.engine.nextSession()
+        s.clear()
+        s.line(1, "the first line")
+        s.send(JSONObject().put("t", "gap").put("skipped", 1))
+        s.line(3, "after one left out")
+        s.send(JSONObject().put("t", "gap").put("skipped", 12))
+        s.line(16, "after twelve left out")
+        s.synced(16)
+        waitForText("after twelve left out")
+        compose.onNodeWithText("--- 1 line skipped: the screen fell behind ---").assertExists()
+        compose.onNodeWithText("--- 12 lines skipped: the screen fell behind ---").assertExists()
     }
 
     private fun waitForText(text: String) = compose.waitUntil(10_000) {
@@ -169,6 +206,8 @@ class SelfTestScreenTest {
     }
 
     private companion object {
+        // Written out rather than read from the resources, so that the wording itself is checked
+        const val RESTARTED = "--- Mudlet restarted ---"
         const val RED_GREEN = "Red bold normal green"
         const val STYLES = "rgb reverse under"
 

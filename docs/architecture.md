@@ -387,11 +387,12 @@ address the card shows the lag as desktop's latency box does (`N:… S:…`, or 
 fake engine, and `time_stamps` in the host test the engine against Mudlet.
 
 ### The movement pad
-Below the bottom row the game screen has a movement pad for walking with one thumb (`ui/game/MovementPad.kt`): the
+The game screen has a movement pad for walking with one thumb (`ui/game/MovementPad.kt`), over the game's text unless
+the player turns that off ("The movement pad over the text" below), and then below the bottom row: the
 eight compass directions around a gap, with in and out before them and up and down after, three rows of 48 dp keys at
 the row's end, where the thumb of the hand that holds the phone is. West is on the left in every language, as on a
-map. It is a block of the screen's column, not an overlay, so it covers neither the game's text nor the input line;
-the console is that much lower.
+map. Below the bottom row it is a block of the screen's column, not an overlay, so it covers neither the game's text
+nor the input line; the console is that much lower.
 
 A tap does what `MovementKey.press()` (`ui/game/MovementKeys.kt`) says. A compass key whose number pad digit, with
 Num Lock on, is among the profile's `keyBindings` presses that binding (`pressKey`), as the key does for a desktop
@@ -476,31 +477,52 @@ fresh install has; `ScreenshotTest` saves each design.
 `MovementPadLanguagesTest` shows the pad in each language Mudlet ships (`docs/translations.md`).
 
 ### The movement pad over the text
-Under the input line the pad takes a band of a phone's height from the game's text. Settings' Experimental section
-has "Movement pad over the text" (`Settings.movementPadOverText`, off by default): with it on, the pad, in whichever
-design, is drawn over the bottom corner of the main console on the side "Movement pad side" names, inside the
-script's bars, borders and window switcher, and the text takes the whole height the band had (`PadOverText` in `ui/game/MovementPad.kt`). The pad keeps its buttons on the inner
-side, with the one that moves it to the other corner in every design; the side is remembered as the setting is.
+Under the input line the pad takes a band of a phone's height from the game's text. Settings' Appearance page has
+"Movement pad over the text" (`Settings.movementPadOverText`, on by default), right after "Movement pad": on, the pad,
+in whichever design, is drawn over the main console where the player put it, at first its bottom corner on the side
+"Movement pad side" names, inside the script's bars, borders and window switcher, and the text takes the whole height
+the band had (`PadOverText` in `ui/game/MovementPad.kt`). The switch stores a value only once it changes it, so a
+player who turned it off while it was off by default has `false` stored and keeps it off, and one who never touched it
+has nothing stored and gets it on, with no migration.
+- Its button "Move the movement pad" (`MoveButton`), in every design over the text (the Thumb pad's button that moves
+  it to the other side is under the input line only), carries it: a drag on it moves the pad anywhere over the console, which
+  leaves the Swipe strip's swipes and the keys' taps their own, and a tap, Enter or TalkBack's double tap lists the
+  moves, a quarter of the room each way and the four corners, which TalkBack has as the button's actions too; after
+  one TalkBack says where the pad is, in per cent of the room across and down. The keys keep to the side the pad is
+  in: a drag or a move that ends across the middle sets "Movement pad side", which the Thumb, Swipe and Room exits
+  pads under the input line follow too, and a side picked in the settings mirrors the pad into its half.
+- Where it is (`PadPlace` in `ui/game/PadPlace.kt`) is a share of the room the console leaves it, across and down from
+  0 to 1, left to right in every language, so a rotation, the keyboard, a larger font or a smaller window keep it
+  inside the console at the same share; the area is the console less a margin of 8 dp, and a script's docked bars and
+  borders make it smaller. It is kept in the `ui` preferences as `movementPadOverTextX` and `movementPadOverTextY`,
+  stored names, once the player moves it (`PadPlaces`); with neither it is in the bottom corner of the side.
 - At rest its fill lets the text show through, opaque while a finger is on it, a mouse over it, the keyboard's or
   the remote's focus in it, or TalkBack on: the jump to the newest line's way (`seeThroughAlpha` in
-  `ui/game/SeeThrough.kt`), at an opacity of its own, 0.7, as at the jump's the dark colours' ink would fall under 4.5:1
-  over white text. Its keys and strip have no
-  fill of their own over the text, only the pad's, and everything on it is drawn in the theme's `onSurface` on its
-  `surface`: over that fill laid on any colour a game draws, from black to white, it keeps over 5:1 in the dark
-  colours and over 7:1 in the light, past WCAG's 4.5:1 for text and 3:1 for glyphs and outlines (`PadOverTextContrastTest`).
-- It covers neither the input line nor the jump to the newest line, which rises above it; snackbars show over it. A
-  script's docked windows, borders and bars make the console smaller, so the pad keeps clear of them; a floating window
-  in the console's bottom corner is under it, as under the jump to the newest line.
+  `ui/game/SeeThrough.kt`), at an opacity of its own, 0.55. Its keys and strip have no fill of their own over the text,
+  only the pad's, and everything on it is drawn in the theme's `onSurface` on its `surface`: over that fill laid on
+  any colour a game draws, from black to white, its glyphs and outlines keep over 3.1:1 in the dark colours and over
+  4.8:1 in the light, past WCAG's 3:1 for them. The 4.5:1 text needs would hold only down to about 0.655, so the
+  pad's text (the Swipe strip's word, Room exits' "no ways out") has a ground of the fill under it that makes the two
+  together 0.66 (`padTextGround`), at least 4.6:1 in the dark colours and 6.8:1 in the light (`PadOverTextContrastTest`).
+- It covers neither the input line nor the jump to the newest line, which rises above it where it would be under it, or
+  goes to the bottom's other corner when there is no room above, and as high as it goes above the pad in a console too
+  short for both (`jumpSpot` in `Console.kt`, `JumpSpotTest`); snackbars show over it.
+  A script's docked windows, borders and bars make the console smaller, so the pad keeps clear of them; a floating
+  window, or the map in the corner, is under it where the player puts it there.
   With the map in front, whose controls are at its bottom, and on a foldable half open as a laptop is, the pad is
   under the input line as without the setting; the pad is movable content, so it keeps its last walk, all its keys
   and an open list of designs across the move.
-- TalkBack reads it where it reads the pad under the input line: after the input line's Send button, its buttons
-  together and its keys together, left to right, and before the script windows.
+- TalkBack reads it where it reads the pad under the input line, wherever it is: after the input line's Send button,
+  its buttons together and its keys together, left to right, and before the script windows.
 
-`MovementPadOverTextTest` tries on the game screen that the text grows by the band's height, the pad is over it and
-clear of the input line and the jump to the newest line, see-through at rest and opaque under a finger or with
-TalkBack, and that its button moves it; `MovementPadOverTextPseudoLocaleTest` the pad and the switch in the
-pseudo-locales, `TalkBackOrderTest` its order, `SettingsTest` and `SettingsCatalogueTest` the setting.
+`PadPlaceTest` tries the place, the drag, the moves and a resize on the JVM; `MovementPadOverTextTest` on the game
+screen that it is over the text with nothing stored and the Appearance page's switch sends it under the input line,
+that the text grows by the band's height, the pad is over it and clear of the input line and the jump to the newest
+line, see-through at rest and opaque under a finger or with TalkBack, that a drag moves it and it stays there across a
+restart, that its list and actions move it and TalkBack says where, and that it stays inside the console as a script's
+bar takes the top of it; `MovementPadOverTextPseudoLocaleTest` the pad and the switch in the pseudo-locales,
+`TalkBackOrderTest` its order, `ScreenReaderTest` its buttons, `SettingsTest` and `SettingsCatalogueTest` the setting,
+and `ScreenshotTest` saves it in its corner and moved to the top left.
 
 ### How the app looks
 The app's own screens are Material 3 (`ui/theme/`), light or dark as the system is set, in Material's type and shape

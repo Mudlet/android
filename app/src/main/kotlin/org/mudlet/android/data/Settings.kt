@@ -259,16 +259,19 @@ object Settings {
     val movementPadDesign = EnumSetting("movementPadDesign", MovementPadDesign.SWIPE, MovementPadDesign.entries) { it.name }
 
     /**
-     * "Movement pad side": the edge the Thumb, Swipe and Room exits pads keep to, and every design over the text
-     * ([movementPadOverText]). Stored by the constant's name, as above.
+     * "Movement pad side": the edge the Thumb, Swipe and Room exits pads keep to, and the side every design over the text
+     * ([movementPadOverText]) keeps its keys to, which a drag of it across the middle changes. Stored by the
+     * constant's name, as above.
      */
     val movementPadSide = EnumSetting("movementPadSide", MovementPadSide.RIGHT, MovementPadSide.entries) { it.name }
 
     /**
-     * "Movement pad over the text": the movement pad in a corner of the game's text, see-through, rather than in a band
-     * of its own under the input line (docs/architecture.md, "The movement pad over the text"). Off by default.
+     * "Movement pad over the text": the movement pad over the game's text, see-through, where the player drags it,
+     * rather than in a band of its own under the input line (docs/architecture.md, "The movement pad over the text").
+     * On by default. A value is stored only once the switch changes it: nothing stored is a player who never touched
+     * it, who has the default, and false one who turned it off.
      */
-    val movementPadOverText = BoolSetting("movementPadOverText", default = false)
+    val movementPadOverText = BoolSetting("movementPadOverText", default = true)
 
     /** "Map beside the text": on an expanded screen, the profile's map beside the game's text, as desktop's docked mapper. */
     val mapBesideText = BoolSetting("mapBesideText", default = true)

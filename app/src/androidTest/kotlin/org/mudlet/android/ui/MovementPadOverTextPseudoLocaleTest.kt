@@ -72,7 +72,7 @@ class MovementPadOverTextPseudoLocaleTest(private val locale: String) {
         assertOverTheTextsRightCorner()
         compose.onRoot().tryPerformAccessibilityChecks()
         assertFits(string(R.string.movement_swipe))
-        assertTrue("$locale: the strip is right of its buttons", bounds(strip).left >= bounds(key(R.string.movement_pad_to_left)).right)
+        assertTrue("$locale: the strip is right of its buttons", bounds(strip).left >= bounds(key(R.string.movement_pad_move)).right)
 
         compose.runOnIdle { Settings.movementPadDesign.set(MovementPadDesign.CURRENT) }
         waitFor(key(R.string.movement_in))
@@ -85,12 +85,12 @@ class MovementPadOverTextPseudoLocaleTest(private val locale: String) {
     }
 
     @Test
-    fun theSwitchOnTheExperimentalPageShowsWhole() {
+    fun theSwitchOnTheAppearancePageShowsWhole() {
         activate(hasContentDescription(string(R.string.settings_title)))
-        val page = hasText(string(R.string.settings_experimental_page)) and hasClickAction()
+        val page = hasText(string(R.string.settings_appearance)) and hasClickAction()
         compose.scrollSettingsHubTo(page)
         activate(page)
-        waitFor(hasText(string(R.string.settings_movement_pad_side)))
+        waitFor(hasText(string(R.string.settings_movement_pad)))
         compose.onNode(hasText(string(R.string.settings_movement_pad_over_text)), useUnmergedTree = true).performScrollTo()
         compose.onRoot().tryPerformAccessibilityChecks()
         assertFits(string(R.string.settings_movement_pad_over_text))

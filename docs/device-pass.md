@@ -92,11 +92,13 @@ Multi-Users in Middle-earth (MUME) in the list let you make a character in a few
    still easy to read over that text; while your finger is on it, it is solid.
 7. Turn the phone sideways and back: nothing is lost or shown twice, and a half-typed command stays.
 8. Pinch the game's text with two fingers: it grows and shrinks.
-9. Walk with the strip below the input line: swipe across it the way you want to go, one room per swipe, or tap it
+9. Walk with the strip over the game's text: swipe across it the way you want to go, one room per swipe, or tap it
    for a list of every way. **Write down** whether your thumb reaches it, whether it is in the way, and what the game
-   answered if a swipe did not walk. The close button beside it puts it away; "Movement pad" in the app's settings,
-   under Appearance, brings it back. The wand button beside it lists other designs to try, Classic's arrow buttons
-   among them. **Write down** which you would keep, and why.
+   answered if a swipe did not walk. Drag the four-way arrow button beside it to move the pad anywhere over the text;
+   close the app and open it again: the pad is where you left it. The close button beside it puts it away;
+   "Movement pad" in the app's settings, under Appearance, brings it back, and "Movement pad over the text" there puts
+   it below the input line instead. The wand button beside it lists other designs to try, Classic's arrow buttons
+   among them. **Write down** which you would keep, where you put it, and why.
 10. Play for ten minutes as you normally would. **Write down** anything slow, odd or hard to do.
 
 ## Part 4. Leave and come back

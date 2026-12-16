@@ -707,6 +707,13 @@ val settingsCatalogue: List<SettingEntry> by lazy {
         ),
         SettingEntry.Switch(
             SettingsCategory.APPEARANCE,
+            Settings.movementPadOverText,
+            R.string.settings_movement_pad_over_text,
+            R.string.settings_movement_pad_over_text_hint,
+            R.string.settings_movement_pad_over_text_keywords,
+        ),
+        SettingEntry.Switch(
+            SettingsCategory.APPEARANCE,
             Settings.mapBehindText,
             R.string.settings_map_behind_text,
             R.string.settings_map_behind_text_hint,
@@ -800,13 +807,6 @@ val settingsCatalogue: List<SettingEntry> by lazy {
                 Settings.MovementPadSide.RIGHT -> R.string.settings_movement_pad_right
             }
         },
-        SettingEntry.Switch(
-            SettingsCategory.EXPERIMENTAL,
-            Settings.movementPadOverText,
-            R.string.settings_movement_pad_over_text,
-            R.string.settings_movement_pad_over_text_hint,
-            R.string.settings_movement_pad_over_text_keywords,
-        ),
     ).also { entries ->
         // A game's page changes the game's settings in Mudlet, which only Mudlet's own settings can be
         check(entries.all { it.category.forGame == ((it as? SettingEntry.Value)?.setting?.mudlet ?: (it is SettingEntry.Action)) }) {

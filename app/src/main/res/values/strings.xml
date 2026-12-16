@@ -1587,11 +1587,21 @@
     <string name="settings_wallpaper_colours">Colours from my wallpaper</string>
     <!-- Under "Colours from my wallpaper", what the switch does -->
     <string name="settings_wallpaper_colours_hint">The app\'s screens take their colours from your wallpaper. Off, they use Mudlet\'s own. The game\'s text keeps the game\'s colours.</string>
-    <!-- A switch on the Appearance page: on, the game screen shows the movement pad, twelve buttons below the input
-         line for walking with one thumb -->
+    <!-- A switch on the Appearance page: on, the game screen shows the movement pad, buttons over the game's text or
+         below the input line for walking with one thumb -->
     <string name="settings_movement_pad">Movement pad</string>
     <!-- Under "Movement pad", what the switch does -->
-    <string name="settings_movement_pad_hint">Buttons below the game\'s text for walking with one thumb: the eight compass directions, up, down, in and out. They make way for a keyboard, and need a screen tall enough for them.</string>
+    <string name="settings_movement_pad_hint">Buttons for walking with one thumb: the eight compass directions, up, down, in and out. They make way for a keyboard, and need a screen tall enough for them.</string>
+    <!-- A switch on the Appearance page, under "Movement pad": with it on, as it is unless the player turns it off,
+         the movement pad is drawn over the game's text, where the player drags it, and lets the text show through it,
+         rather than taking a band of the screen of its own under the input line -->
+    <string name="settings_movement_pad_over_text">Movement pad over the text</string>
+    <!-- The line under "Movement pad over the text". "Move the movement pad" is the name of the pad's button that drags
+         it: use its translation -->
+    <string name="settings_movement_pad_over_text_hint">The game\'s text keeps the whole height and shows through the pad, which turns solid as you touch it. Drag its "Move the movement pad" button to put it anywhere over the text.</string>
+    <!-- Words a player might search the settings for to find "Movement pad over the text", besides the words of its
+         name, separated by commas. Use the words a player of your language would search for. -->
+    <string name="settings_movement_pad_over_text_keywords">float, floating, overlay, see-through, transparent, walk, space, drag, move</string>
     <!-- A page of the app's own settings, the same for every game: how the app works with the screen reader -->
     <string name="settings_screen_reader">Screen reader</string>
     <!-- Under "Screen reader" in the list of settings pages, what that page holds. "TalkBack" is the name of Android's
@@ -1672,7 +1682,7 @@
     <!-- The first choice of "Movement pad design": the pad as it was before Swipe became the default -->
     <string name="settings_movement_pad_current">Classic</string>
     <!-- Under "Classic" of "Movement pad design": what that design is like -->
-    <string name="settings_movement_pad_current_hint">Twelve buttons in three rows below the input line</string>
+    <string name="settings_movement_pad_current_hint">Twelve buttons in three rows</string>
     <!-- The second choice of "Movement pad design": a pad for the thumb of the hand that holds the phone -->
     <string name="settings_movement_pad_thumb">Thumb pad</string>
     <!-- Under "Thumb pad": what that design is like. "Fold" puts it away into one button until tapped again -->
@@ -1697,15 +1707,6 @@
     <string name="settings_movement_pad_left">Left</string>
     <!-- A choice of "Movement pad side": the right edge of the screen, whatever the language's direction -->
     <string name="settings_movement_pad_right">Right</string>
-    <!-- A switch on the "Experimental" page: with it on, the movement pad is drawn over the bottom of the game's text,
-         in the corner of "Movement pad side", and lets the text show through it, rather than taking a band of the screen
-         of its own under the input line -->
-    <string name="settings_movement_pad_over_text">Movement pad over the text</string>
-    <!-- The line under "Movement pad over the text" -->
-    <string name="settings_movement_pad_over_text_hint">The game\'s text keeps the whole height and shows through the pad, which turns solid as you touch it</string>
-    <!-- Words a player might search the settings for to find "Movement pad over the text", besides the words of its
-         name, separated by commas. Use the words a player of your language would search for. -->
-    <string name="settings_movement_pad_over_text_keywords">float, floating, overlay, see-through, transparent, walk, space</string>
 
     <!-- Asked once, the first time the app runs with TalkBack on -->
     <string name="screen_reader_offer_title">Tell games you use a screen reader?</string>
@@ -1824,6 +1825,35 @@
     <!-- A button of the "Thumb pad" movement pad, as a screen reader reads it: it moves the pad to the right edge of
          the screen, for the right thumb -->
     <string name="movement_pad_to_right">Move the movement pad to the right</string>
+    <!-- A button of the movement pad over the game's text, as a screen reader reads it: dragged, it moves the pad
+         anywhere over the text; tapped, it lists the moves below. Also named in the line under the setting "Movement
+         pad over the text" -->
+    <string name="movement_pad_move">Move the movement pad</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad a step to the left of
+         the screen, the left whatever the language's direction -->
+    <string name="movement_pad_move_left">Move left</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad a step to the right -->
+    <string name="movement_pad_move_right">Move right</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad a step up the screen -->
+    <string name="movement_pad_move_up">Move up</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad a step down the screen -->
+    <string name="movement_pad_move_down">Move down</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad to the top left corner
+         of the game's text -->
+    <string name="movement_pad_move_top_left">To the top left corner</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad to the top right corner
+         of the game's text -->
+    <string name="movement_pad_move_top_right">To the top right corner</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad to the bottom left
+         corner of the game's text -->
+    <string name="movement_pad_move_bottom_left">To the bottom left corner</string>
+    <!-- In the list "Move the movement pad" opens, and its screen reader actions: moves the pad to the bottom right
+         corner of the game's text -->
+    <string name="movement_pad_move_bottom_right">To the bottom right corner</string>
+    <!-- Said by the screen reader once the movement pad over the game's text has moved: where it is now, %1$d and %2$d
+         being how far across from the left and down from the top of the room it has to move in, in per cent, from 0
+         to 100. "%%" is the per cent sign -->
+    <string name="movement_pad_moved">Movement pad %1$d%% from the left, %2$d%% from the top</string>
     <!-- The middle button of the "Thumb pad" movement pad, as a screen reader reads it: it walks the way the pad last
          walked again. %1$s is that way's button name, such as "Go north", so it reads "Go north again" -->
     <string name="movement_again">%1$s again</string>

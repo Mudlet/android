@@ -67,26 +67,28 @@ class SettingsTest {
     }
 
     @Test
-    fun theMovementPadIsUnderTheInputLineUnlessThePlayerPutItOverTheText() {
-        Settings.movementPadOverText.load(prefs)
-        assertFalse(Settings.movementPadOverText.value)
-
-        // Read again as the app starts, under the name players' apps keep it by
-        prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, true) }
+    fun theMovementPadIsOverTheTextUnlessThePlayerTurnedItOff() {
+        // Nothing stored, as for a player who never touched the switch, whichever app they had before
         Settings.movementPadOverText.load(prefs)
         assertTrue(Settings.movementPadOverText.value)
+
+        // Read again as the app starts, under the name players' apps keep it by: a player who turned it off, in an app
+        // from when it was off by default too, keeps it off
         prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, false) }
         Settings.movementPadOverText.load(prefs)
         assertFalse(Settings.movementPadOverText.value)
+        prefs.edit(commit = true) { putBoolean(MOVEMENT_PAD_OVER_TEXT, true) }
+        Settings.movementPadOverText.load(prefs)
+        assertTrue(Settings.movementPadOverText.value)
 
         // The switch stores it under that name, in the app's own settings
         val app = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
         // No activity has started here to load the settings
         InstrumentationRegistry.getInstrumentation().runOnMainSync { Settings.init(context) }
-        Settings.movementPadOverText.set(true)
-        assertTrue(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, false))
         Settings.movementPadOverText.set(false)
         assertFalse(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, true))
+        Settings.movementPadOverText.set(true)
+        assertTrue(app.getBoolean(MOVEMENT_PAD_OVER_TEXT, false))
     }
 
     @Test

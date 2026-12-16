@@ -49,7 +49,7 @@ class SettingsCatalogueTest {
     }
 
     @Test
-    fun theMovementPadsDesignIsAnExperimentalChoiceOfFour_SwipeByDefault_withTheSideAndOverTheTextStraightAfter() {
+    fun theMovementPadsDesignIsAnExperimentalChoiceOfFour_SwipeByDefault_withTheSideStraightAfter() {
         val design = settingsCatalogue.single { it.key == Settings.movementPadDesign.key } as SettingEntry.Choice<*>
         assertEquals(SettingsCategory.EXPERIMENTAL, design.category)
         assertEquals(4, design.choiceLabels().distinct().size)
@@ -57,17 +57,19 @@ class SettingsCatalogueTest {
         assertEquals(Settings.MovementPadDesign.SWIPE, Settings.movementPadDesign.default)
         assertEquals(Settings.MovementPadSide.RIGHT, Settings.movementPadSide.default)
         assertEquals(
-            listOf(Settings.scriptEditorDesign.key, design.key, Settings.movementPadSide.key, Settings.movementPadOverText.key),
+            listOf(Settings.scriptEditorDesign.key, design.key, Settings.movementPadSide.key),
             shown(SettingsCategory.EXPERIMENTAL),
         )
     }
 
     @Test
-    fun theMovementPadOverTheTextIsAnExperimentalSwitch_offByDefault() {
+    fun theMovementPadOverTheTextIsAnAppearanceSwitchRightAfterTheMovementPad_onByDefault() {
         val switch = settingsCatalogue.single { it.key == Settings.movementPadOverText.key }
         assertTrue(switch is SettingEntry.Switch)
-        assertEquals(SettingsCategory.EXPERIMENTAL, switch.category)
-        assertFalse("the pad stays under the input line unless the player chose otherwise", Settings.movementPadOverText.default)
+        assertEquals(SettingsCategory.APPEARANCE, switch.category)
+        val appearance = shown(SettingsCategory.APPEARANCE)
+        assertEquals("right after the switch for the pad itself", appearance.indexOf(Settings.movementPad.key) + 1, appearance.indexOf(Settings.movementPadOverText.key))
+        assertTrue("the pad is over the text unless the player chose otherwise", Settings.movementPadOverText.default)
     }
 
     @Test

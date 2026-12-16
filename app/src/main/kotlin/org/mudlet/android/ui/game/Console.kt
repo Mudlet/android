@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -63,6 +62,7 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -80,7 +80,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -178,7 +179,8 @@ private const val EDGE_SCROLL_FRAME_MS = 16L
  *
  * A two-finger pinch hands [onTextSize] a new size. [onScreenSize] gets the columns and rows that fit, once they have
  * held for a moment. [behindText] draws between the background and the text: the map, when it is behind the text.
- * The jump to the newest line keeps [jumpClearance] above the console's bottom, clear of what is drawn over it there.
+ * The jump to the newest line keeps clear of [jumpClearOf], what is drawn over the console there in its own
+ * coordinates ([JumpPlace]).
  *
  * With [caret], desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last at first, which TalkBack
  * reads: Up and Down move it a line, Page Up and Page Down a screen, Ctrl+Home and Ctrl+End to the first and the last.
@@ -209,7 +211,7 @@ fun Console(
     onCaretLeft: (typed: String?) -> Unit = {},
     obscured: Boolean = false,
     copy: ConsoleCopy? = null,
-    jumpClearance: Dp = 0.dp,
+    jumpClearOf: Rect? = null,
 ) {
     val listState = rememberLazyListState()
     val measurer = rememberTextMeasurer()
@@ -650,10 +652,47 @@ fun Console(
         LineSelectionShown(selectionState, { latestCountOf(it) }, selectionActions, toolbar = !obscured, selectionSpan, onClose = { selectionState.value = null })
         if (!following) {
             val newLines = (linesAdded - seenUpTo).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-            JumpToNewest(newLines, { following = true }, Modifier.align(Alignment.BottomEnd).padding(12.dp).padding(bottom = jumpClearance))
+            JumpPlace(jumpClearOf) { JumpToNewest(newLines, { following = true }) }
         }
     }
 }
+
+/**
+ * The jump to the newest line, [jump], where [jumpSpot] puts it in the console, clear of [clearOf].
+ */
+@Composable
+private fun BoxScope.JumpPlace(clearOf: Rect?, jump: @Composable () -> Unit) {
+    Layout(jump, Modifier.matchParentSize()) { measurables, constraints ->
+        val margin = JUMP_MARGIN.roundToPx()
+        val area = IntSize(constraints.maxWidth, constraints.maxHeight)
+        val placeable = measurables.single().measure(Constraints(maxWidth = (area.width - 2 * margin).coerceAtLeast(0), maxHeight = (area.height - 2 * margin).coerceAtLeast(0)))
+        val spot = jumpSpot(area, IntSize(placeable.width, placeable.height), margin, layoutDirection == LayoutDirection.Ltr, clearOf)
+        layout(area.width, area.height) { placeable.place(spot) }
+    }
+}
+
+/**
+ * Where the jump to the newest line of [jump]'s size goes in a console of [area], [margin] in from its edges: its
+ * bottom end corner ([ltr] for the right), or right above [clearOf] where that would put it under it, else its
+ * bottom start corner. Where neither is clear and there is no room above, no place of its size is clear of a
+ * rectangle across both bottom corners: it is then as high as it goes above [clearOf], as little under it as it can
+ * be. Left to right, as [clearOf] is.
+ */
+internal fun jumpSpot(area: IntSize, jump: IntSize, margin: Int, ltr: Boolean, clearOf: Rect?): IntOffset {
+    val right = area.width - margin - jump.width
+    val (end, start) = if (ltr) right to margin else margin to right
+    val bottom = area.height - margin - jump.height
+    val above = clearOf?.let { (it.top - margin - jump.height).roundToInt() }
+    fun clear(x: Int, y: Int) = clearOf == null || !Rect(x.toFloat(), y.toFloat(), (x + jump.width).toFloat(), (y + jump.height).toFloat()).inflate(margin.toFloat()).overlaps(clearOf)
+    return when {
+        clear(end, bottom) -> IntOffset(end, bottom)
+        above != null && above >= margin -> IntOffset(end, above)
+        clear(start, bottom) -> IntOffset(start, bottom)
+        else -> IntOffset(end, (above ?: bottom).coerceAtLeast(0))
+    }
+}
+
+private val JUMP_MARGIN = 12.dp
 
 // The text drawn for [plain] with each match of [query] in it as desktop's search draws one
 private fun AnnotatedString.withMatches(plain: String, query: String): AnnotatedString {

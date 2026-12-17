@@ -2306,8 +2306,10 @@ that attaches later is told too. The UI shows it as a marker line.
   - The service is `START_NOT_STICKY`. On the emulator the system started
     `:engine` again about 300 ms after the kill all the same
     ([`c-device.md`](decisions/hosting-results/c-device.md), 9b).
-  - The new engine has a new `instance`. The UI keeps its old lines and adds a
-    "new engine instance" marker. The engine's scrollback is gone.
+  - The new engine has a new `instance`. The UI keeps its old lines and adds the
+    marker line "--- Mudlet restarted ---", which says nothing of the game's
+    connection: the restore's own marker lines that follow do. The instance's id
+    goes only to the log. The engine's scrollback is gone.
   - The engine loads the profile again and reconnects it, and the
     UI shows that as marker lines ("Restoring the session" above).
   - When the engine before it was stopped by Android in the background, the UI
@@ -2667,7 +2669,8 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
 8. Press "Kill UI process" and reopen. The game is still connected, and the
    scrollback is replayed.
 9. Press "Kill engine process". Expect "engine connection lost", then an
-   automatic restart and "new engine instance"; note the loss-to-attach time.
+   automatic restart, the link reading "new engine instance" and the marker line
+   "--- Mudlet restarted ---"; note the loss-to-attach time.
    - Expect the marker lines "profile restored, reconnecting to
      ..." and "Reconnected to ...", and the game's output again. Note how long
      after the kill it reconnects.

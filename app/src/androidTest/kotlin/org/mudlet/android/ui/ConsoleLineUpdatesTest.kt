@@ -163,7 +163,7 @@ class ConsoleLineUpdatesTest {
         fake.engine.instance = instance
         session.close()
         session = fake.engine.nextSession()
-        waitFor(hasText(string(R.string.marker_new_engine, instance)))
+        waitFor(hasText(string(R.string.marker_mudlet_restarted)))
         session.line(FILLER + 2, FRESH)
         session.synced(FILLER + 2)
         // The new instance's line before it was skipped, as a gap skips lines, so only the old instance has that seq

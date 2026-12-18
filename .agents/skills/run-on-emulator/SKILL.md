@@ -67,7 +67,9 @@ smoke test, then only the TV tests (`ui/tv` in the app's androidTest), through `
 `emulator-tests-api36-tv`. Locally: an `Android TV (1080p)` AVD from an `android-tv` x86_64 image, and the same
 `--only-package`. The TV tests inject a remote's keys with `Instrumentation.sendKeySync`, `InputDevice.SOURCE_DPAD`.
 Those that send keys first stop Gboard (`RestartedKeyboard`): once a test's text field has brought it up, it can take
-the remote's keys before the app's window sees them, in later runs on the same emulator too.
+the remote's keys before the app's window sees them, in later runs on the same emulator too. Android starts a stopped
+Gboard again in its own time, a minute later at worst seen, so `TvKeyboardTest`, which needs the keyboard to show,
+does not stop it.
 
 ## What the runners leave in `--out`
 

@@ -47,9 +47,11 @@ class TvKeyboardTest {
     private val fake = FakeEngineRule()
     private val compose = createAndroidComposeRule<MainActivity>()
 
-    // No notification permission to grant: Android TV grants it at install
+    // No notification permission to grant: Android TV grants it at install. Not RestartedKeyboard: Android starts a
+    // stopped Gboard again in its own time, a minute later at worst seen, past this test's waits, and with no keyboard
+    // to show, the focus's check would pass whatever the app did
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(RestartedKeyboard()).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(TIMEOUT_MS)).around(fake).around(compose)
 
     // Not the map's search field, which a TV's wide screen shows beside the text
     private val input = hasSetTextAction() and !SemanticsMatcher.keyIsDefined(SemanticsProperties.Password) and

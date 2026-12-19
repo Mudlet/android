@@ -108,6 +108,19 @@ class LabelStyleTest {
     }
 
     @Test
+    fun aBorderStyleOfSeveralEdgesIsReadOffTheTopOne() {
+        // Qt takes one style per edge, top first; a label here has one border, in the top edge's style
+        // (docs/divergences.md, "A label's border")
+        assertEquals(3f, LabelStyle.parse("border-width: 3px; border-style: solid dashed; border-color: red").drawnBorderWidth)
+        assertEquals(3f, LabelStyle.parse("border-width: 3px; border-style: SOLID dashed").drawnBorderWidth)
+        assertEquals(3f, LabelStyle.parse("border-width: 3px; border-style: dotted solid solid solid").drawnBorderWidth)
+        assertEquals(0f, LabelStyle.parse("border: 3px solid red; border-style: none solid").drawnBorderWidth)
+        val notNative = LabelStyle.parse("border-width: 3px; border-style: solid native")
+        assertFalse(notNative.nativeBorder)
+        assertEquals(3f, notNative.drawnBorderWidth)
+    }
+
+    @Test
     fun aNativeTopEdgeLeavesNoRoomForTheBorder() {
         // As Qt 6.4.2 places a label's text: where the top edge is native it leaves the others' width no room, and
         // where a radius or a border image takes the native frame away it does

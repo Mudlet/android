@@ -485,6 +485,14 @@ host names almost no game has; a game's ASCII name, and an xn-- name a link give
   the app's input line and a command line whose sheet sets no colours have the theme's colours, so a text box looks like
   the fields the player types in, as on the desktop.
 
+## A label's border
+
+A label's border is drawn as one solid line of one width and colour on all four sides, whatever its `border-style`
+(`LabelStyle`). Where a sheet gives each side its own, the top's is taken, the first value as Qt reads it:
+`border-style: solid dashed` draws all four sides solid, and `border-style: none solid` draws none, where the desktop
+draws the left and right sides only and moves the text in by their width. Drawing each side apart, in Qt's dashes,
+dots, grooves and ridges, would take a border of four parts for sheets that almost always give one style to all four.
+
 ## Scripts' speech and TalkBack
 
 While TalkBack is on and the app is on screen, what a script says with `ttsSpeak()` or `ttsQueue()` is said by

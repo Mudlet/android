@@ -123,8 +123,9 @@
     <string name="game_link_cancel">Cancel</string>
     <!-- Title of the message shown when a telnet:// link from outside the app is not a game's address the app can use -->
     <string name="game_link_refused_title">Not a game\'s address</string>
-    <!-- The message shown when a telnet:// link from outside the app is broken: no host, a port out of range, or a
-         secure (telnets://) link to a bare IP address, which a certificate cannot be checked against -->
+    <!-- The message shown when a telnet:// link from outside the app is broken: no host, a host name that cannot be
+         written in ASCII (the form the internet's name lookups use), a port out of range, or a secure (telnets://)
+         link to a bare IP address, which a certificate cannot be checked against -->
     <string name="game_link_refused_text">This link has no game\'s address Mudlet can connect to, so nothing was opened.</string>
     <!-- The button that closes the message about a broken telnet:// link -->
     <string name="game_link_refused_close">OK</string>

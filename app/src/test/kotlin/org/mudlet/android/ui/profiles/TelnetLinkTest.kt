@@ -1,6 +1,8 @@
 package org.mudlet.android.ui.profiles
 
 import com.ibm.icu.text.IDNA
+import com.ibm.icu.util.ICUException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -14,14 +16,19 @@ import org.mudlet.android.protocol.Profile
  * profile or game of Mudlet's it is for.
  */
 class TelnetLinkTest {
-    // ICU4J is the ICU that Android carries as android.icu, which android.jar has only stubs of
+    // ICU4J in place of the device's android.icu, which android.jar has only stubs of: a newer ICU than Android 9 to 14
+    // carry, so a case whose result changed with Unicode's data does not belong here
     @Before
     fun useIcu4j() {
-        TelnetLink.uts46Override = { options, name ->
+        TelnetLink.uts46Override = Uts46({ options, name ->
             val info = IDNA.Info()
-            val ascii = IDNA.getUTS46Instance(options).nameToASCII(name, StringBuilder(), info)
-            if (info.hasErrors()) null else ascii.toString()
-        }
+            IDNA.getUTS46Instance(options).nameToASCII(name, StringBuilder(), info).toString() to info.hasErrors()
+        }, ICUException::class.java.name)
+    }
+
+    @After
+    fun useTheDevicesIcu() {
+        TelnetLink.uts46Override = null
     }
 
     private fun link(text: String) = TelnetLink.parse(text) ?: throw AssertionError("$text refused")
@@ -87,6 +94,29 @@ class TelnetLinkTest {
         assertEquals("an ASCII name's third and fourth hyphens", "r3---sn.example", link("telnet://r3---sn.example").host)
         assertEquals("an ASCII name's xn-- label, not decoded", "xn--zz.example", link("telnet://xn--zz.example").host)
         refused("telnet://ab--c.bücher.example")
+    }
+
+    @Test
+    fun refusesALabelTooLongForIcuWithoutThrowing() {
+        refused("telnet://" + "é".repeat(1001) + ".example")
+    }
+
+    @Test
+    fun aUnicodeNameKeepsTheAsciiRules() {
+        refused("telnet://under_score.bücher.example")
+        refused("telnet://-a.bücher.example")
+    }
+
+    @Test
+    fun anUndecodableXnLabelIsTakenOnlyInAnAsciiName() {
+        assertEquals("xn--zz.example", link("telnet://xn--zz.example").host)
+        refused("telnet://xn--zz.bücher.example")
+    }
+
+    @Test
+    fun aFullwidthAddressIsAnAddress() {
+        assertEquals("192.0.2.1", link("telnet://１９２.0.2.1").host)
+        refused("telnets://１９２.0.2.1")
     }
 
     @Test

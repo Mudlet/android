@@ -19,11 +19,14 @@ It installs and launches the app, then drives the UI through the debug build's S
   8. a sound a script plays (playSoundFile) plays from :engine through Android's media stream (dumpsys audio), and goes
      on with the screen off; a sound in each format of native/tests/sounds plays, an MP3 stream over HTTPS
      and an HLS stream over HTTP; the first ttsSpeak() is spoken (ttsSpeechStarted), when the device has a TTS engine;
-  9. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
+  9. with a scrollback length of 10,000 lines, what the lines cost the UI's Java heap and the engine's PSS, the frames
+     of a scroll through them (dumpsys gfxinfo), and a catch-up after the game wrote 10,000 lines while the UI was in
+     the background go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
+  10. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
      and three open goes to <out>/memory.json, to size ControlBridge::maxOpenProfiles by;
-  10. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
+  11. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
      stopping the engine in the background (EngineStopped.kt), which it explains;
-  11. the profile's password is nowhere in logcat.
+  12. the profile's password is nowhere in logcat.
 If a process of the app crashes, it stops there and gives the crash from logcat, symbolised with ndk-stack when
 --symbols names the unstripped engine's directory and ANDROID_NDK_ROOT is set.
 
@@ -259,7 +262,7 @@ SCROLLBACK = 10000
 CATCH_UP = 10000
 
 
-def scrollback_costs(dev, engine_pid):
+def scrollback_costs(dev, engine_pid, result):
     """What a game's scrollback length of 10,000 lines costs: the screen's Java heap and the engine's PSS for the lines
     kept, the drawn frames of a scroll through them, and the catch-up of a UI that comes back after the game wrote
     10,000 lines in the background, in time and bytes. Only measured, to docs/architecture.md's "Costs", as the
@@ -279,9 +282,10 @@ def scrollback_costs(dev, engine_pid):
     kept = state["linesKept"]
     after = {"uiHeapKb": state["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
              "enginePssKb": engine_pss(engine_pid)}
-    result = {"device": state["heap"], "maxLines": state["maxLines"], "scrollbackStatus": state["status"].get("scrollback"),
-              "linesKept": kept, "floodSeconds": round(flood_s, 1), "before": before, "after": after,
-              "uiBytesPerLine": (after["uiHeapKb"] - before["uiHeapKb"]) * 1024 // max(kept, 1)}
+    result.update({"device": state["heap"], "maxLines": state["maxLines"],
+                   "scrollbackStatus": state["status"].get("scrollback"), "linesKept": kept,
+                   "floodSeconds": round(flood_s, 1), "before": before, "after": after,
+                   "uiBytesPerLine": (after["uiHeapKb"] - before["uiHeapKb"]) * 1024 // max(kept, 1)})
 
     shell("dumpsys gfxinfo " + PKG + " reset")
     width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
@@ -291,7 +295,7 @@ def scrollback_costs(dev, engine_pid):
 
     # Lines the game writes while the UI is away: the Activity stops, the UI detaches, and catches up as it comes back
     dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '
-                            'missed in the background\n") end echo("CATCH-UP DONE\n") end)' % CATCH_UP)
+                            'missed in the background\\n") end echo("CATCH-UP DONE\\n") end)' % CATCH_UP)
     shell("input keyevent KEYCODE_HOME")
     time.sleep(20)
     started = time.monotonic()
@@ -304,7 +308,6 @@ def scrollback_costs(dev, engine_pid):
     result["catchUpLines"] = replayed
     result["catchUpBytesAbout"] = replayed * (4 + len(json.dumps(sample, separators=(",", ":"))))
     result["linesKeptAfterCatchUp"] = state["linesKept"]
-    return result
 
 
 # One AudioTrack or AAudio stream per line, its id (piid from API 30, ID before) ahead of its process
@@ -656,10 +659,14 @@ def run(dev, apk):
         ok(f"the first ttsSpeak() is spoken, with ttsSpeechStarted, by {engines[0]}")
 
     step("scrollback: the screen's and the engine's memory for 10,000 lines, a scroll through them, a catch-up")
-    scrollback = scrollback_costs(dev, engine_pid)
-    with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
-        json.dump(scrollback, f, indent=1)
-    ok(f"scrollback: {json.dumps(scrollback)}")
+    scrollback = {}
+    try:
+        scrollback_costs(dev, engine_pid, scrollback)
+    finally:
+        with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
+            json.dump(scrollback, f, indent=1)
+        log(f"scrollback: {json.dumps(scrollback)}")
+    ok("scrollback measured")
 
     step("memory per profile: the engine's PSS with one, two and three profiles open")
     pss = {1: engine_pss(engine_pid)}

@@ -5047,11 +5047,14 @@ def scrollback_ring():
         seen_or_next(game, shown(f"{tag} done"), seen, since, timeout=60)
 
     def replayed():
-        """The lines a UI that attaches afresh to the profile's socket is replayed, and whether a gap came first."""
-        fresh = Client(path)
+        """The lines a UI that attaches afresh to the profile's socket, which takes one at a time, is replayed, and
+        whether a gap came first."""
+        nonlocal game
+        game.close()
+        game = Client(path)
         got = []
-        fresh.wait_for(lambda m: m["t"] == "synced", timeout=30, collect=got)
-        fresh.close()
+        game.wait_for(lambda m: m["t"] == "synced", timeout=30, collect=got)
+        seen.extend(got)
         return lines_of(got), any(m["t"] == "gap" for m in got)
 
     told = scrollback()

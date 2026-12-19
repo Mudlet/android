@@ -927,8 +927,9 @@ The lines are on the UI process's Java heap, so the most comes from `ActivityMan
 thirty-second on a low-RAM device, at 400 bytes a line, about twice what a line of 60 characters in three colours
 took on Android 9's ART, in whole thousands. A heap that may grow to 128 MB keeps the 10,000 lines a new game
 starts with, 256 MB keeps 20,000, and a low-RAM device with 128 MB keeps 2,000, as the screen always did. It is never
-more than the engine's console keeps (`ScrollbackBudget.maxLines`), which bounds the ring's native memory: CI's API 28
-emulator with 4 GB, whose heap may grow to 576 MB, keeps 40,000, and with 1.5 GB, 384 MB of heap, 15,000.
+more than the engine's console keeps (`ScrollbackBudget.maxLines`), which bounds the ring's native memory too: a line
+in the ring, a few hundred bytes, is a fraction of the 1,600 that budget counts for the console's. CI's API 28 emulator
+with 4 GB, whose heap may grow to 576 MB, keeps 40,000, and with 1.5 GB, 384 MB of heap, 15,000.
 
 The screen drops its oldest lines a tenth of the most at a time, as Mudlet's console drops a batch: removing from the
 front of the list (a snapshot state list, a persistent vector) copies the rest of it. Dropped at each flush, 100 new

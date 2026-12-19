@@ -161,9 +161,11 @@ class GameScreenTest {
         val kept = compose.runOnIdle { EngineClient.front.lines.size }
         assertTrue("the lines kept follow the game's scrollback length: $kept", kept in most..most + most / ProfileSession.TRIM_SHARE)
 
-        // The oldest lines are dropped as new ones come: the lines in view must not move with them
-        compose.onNode(console).performScrollToIndex(100)
-        val held = compose.runOnIdle { EngineClient.front.lines[100].text }
+        // The oldest lines are dropped as new ones come, a tenth of the most at a time: the lines in view past those must
+        // not move with them
+        val index = most / ProfileSession.TRIM_SHARE + 100
+        compose.onNode(console).performScrollToIndex(index)
+        val held = compose.runOnIdle { EngineClient.front.lines[index].text }
         waitUntilDisplayed(held)
         val firstLine = { compose.runOnIdle { EngineClient.front.let { it.linesAdded - it.lines.size } } }
         val before = firstLine()

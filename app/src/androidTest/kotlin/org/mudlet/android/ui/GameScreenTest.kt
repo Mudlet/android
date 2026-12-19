@@ -153,17 +153,17 @@ class GameScreenTest {
     fun atTheLineLimitItStillFollowsAndHolds() {
         val most = ScrollbackBudget.LEAST
         session.status("scrollback", "$most")
-        val total = most + most / ProfileSession.TRIM_SHARE + 5
+        val total = most + ProfileSession.TRIM_BATCH + 5
         for (n in 1..total) session.line(n.toLong(), "line $n")
         waitUntilDisplayed("line $total")
         session.line(total + 1L, "line ${total + 1}")
         waitUntilDisplayed("line ${total + 1}")
         val kept = compose.runOnIdle { EngineClient.front.lines.size }
-        assertTrue("the lines kept follow the game's scrollback length: $kept", kept in most..most + most / ProfileSession.TRIM_SHARE)
+        assertTrue("the lines kept follow the game's scrollback length: $kept", kept in most..most + ProfileSession.TRIM_BATCH)
 
-        // The oldest lines are dropped as new ones come, a tenth of the most at a time: the lines in view past those must
-        // not move with them
-        val index = most / ProfileSession.TRIM_SHARE + 100
+        // The oldest lines are dropped as new ones come, a batch at a time: the lines in view past those must not move
+        // with them
+        val index = ProfileSession.TRIM_BATCH + 100
         compose.onNode(console).performScrollToIndex(index)
         val held = compose.runOnIdle { EngineClient.front.lines[index].text }
         waitUntilDisplayed(held)

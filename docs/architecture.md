@@ -931,10 +931,12 @@ more than the engine's console keeps (`ScrollbackBudget.maxLines`), which bounds
 in the ring, a few hundred bytes, is a fraction of the 1,600 that budget counts for the console's. CI's API 28 emulator
 with 4 GB, whose heap may grow to 576 MB, keeps 40,000, and with 1.5 GB, 384 MB of heap, 15,000.
 
-The screen drops its oldest lines a tenth of the most at a time, as Mudlet's console drops a batch: removing from the
-front of the list (a snapshot state list, a persistent vector) copies the rest of it. Dropped at each flush, 100 new
-lines cost 0.06 ms at 2,000 kept, 0.3 ms at 10,000 and 1.3 ms at 40,000 on a desktop's JVM, several times that on a
-phone; a tenth at a time, that cost comes once in every thousand lines at 10,000. A search's step goes through every
+The screen drops its oldest lines 50 at a time, as Mudlet's console drops a batch: removing from the front of the list
+(a snapshot state list, a persistent vector) copies the rest of it. Dropped at each flush, 100 new lines cost 0.06 ms
+at 2,000 kept, 0.3 ms at 10,000 and 1.3 ms at 40,000 on a desktop's JVM, several times that on a phone; 50 at a time,
+a game's lines that come one or a few at a time cost that once in 50 lines. No more at once: the console keeps the
+lines in view by their keys only within about 100 items of where they were, so a bigger drop moved the view of a player
+scrolled back (`GameScreenTest.atTheLineLimitItStillFollowsAndHolds`). A search's step goes through every
 line kept, as the count of matches once the typing pauses does: 0.3 ms at 2,000 lines, 1.8 ms at 10,000 and 5.5 ms at
 40,000 on the same JVM. The trigger made from a line tries its pattern on the last 2,000 only, as it does so in
 composition at each change of the draft.

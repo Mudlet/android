@@ -1157,16 +1157,17 @@ class ProfileSession internal constructor(
         }
     }
 
-    // Dropping the oldest lines copies the rest of the list, so they go a tenth of the most at a time, as Mudlet's
-    // console drops a batch: dropped at each flush, 100 new lines cost 0.3 ms at 10,000 kept and 1.3 ms at 40,000 on a
-    // desktop's JVM, several times that on a phone
+    // Dropping the oldest lines copies the rest of the list (0.3 ms at 10,000 kept and 1.3 ms at 40,000 on a desktop's
+    // JVM, several times that on a phone), so they go a few at a time rather than at each flush. Not more: the console
+    // keeps the lines in view by their keys only within about 100 items of where they were, and a bigger drop moves
+    // the view of a player scrolled back
     private fun trimLines(most: Int) {
-        if (lines.size > most + most / TRIM_SHARE) lines.removeRange(0, lines.size - most)
+        if (lines.size > most + TRIM_BATCH) lines.removeRange(0, lines.size - most)
     }
 
     companion object {
-        /** [trimLines] lets the lines pass the most by a this-th of it before it drops them. */
-        internal const val TRIM_SHARE = 10
+        /** How many lines [trimLines] lets pass the most before it drops them. */
+        internal const val TRIM_BATCH = 50
 
         // The engine's status: the game's scrollback length, from ScrollbackBudget.LEAST up to the screen's lines
         private const val SCROLLBACK = "scrollback"

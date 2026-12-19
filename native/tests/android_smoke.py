@@ -295,15 +295,15 @@ def scrollback_costs(dev, engine_pid, result):
         shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
     result["scrollFrames"] = frame_stats()
 
-    # Lines the game writes while the UI is away: the Activity stops, the UI detaches, and catches up as it comes back
+    # Lines the game writes while the UI is away: it detaches, and catches up as it comes back
     dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '
                             'missed in the background\\n") end echo("CATCH-UP DONE\\n") end)' % CATCH_UP)
-    # Covered by Settings, not sent Home: on a TV the launcher then shows windows of its own, which take the focus from
-    # the instrumented tests that follow
-    shell("am start -W -a android.settings.SETTINGS")
+    # The UI detaches as when its Activity stops, without leaving the app: on a TV the launcher or Settings would stay
+    # in front, and take the focus from the instrumented tests that follow
+    dev.command("detach")
     time.sleep(20)
     started = time.monotonic()
-    shell(f"am start -n {ACTIVITY}")
+    dev.command("attach")
     state = dev.wait("the catch-up on screen", lambda s: line_with(s, "CATCH-UP DONE"), 120)
     result["catchUpSeconds"] = round(time.monotonic() - started, 1)
     sample = {"t": "line", "seq": 123456, "text": f"catch-up {CATCH_UP // 2} of the lines the screen missed in the background",

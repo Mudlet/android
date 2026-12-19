@@ -941,9 +941,10 @@ composition at each change of the draft.
 
 What 10,000 lines cost against the 2,000 the screen kept before, from the emulator smoke test's `scrollback.json` on
 CI's API 28 emulator: a new game's 10,000-line scrollback, 12,000 lines of 60 characters in three colours, ten swipes
-up through them, and 10,000 more lines written while the app was in the background, then the app brought back. The
-emulator draws in software, so nearly every frame misses 16 ms with either; only the comparison counts. A catch-up's
-time is polled every half second, and its bytes are estimated from the size of a line's frame.
+up through them, and 10,000 more lines written while the UI was detached, then its catch-up. For these figures the
+app went Home and came back; the test now detaches the UI through its debug hook instead, as on a TV the launcher stays
+in front. The emulator draws in software, so nearly every frame misses 16 ms with either; only the comparison counts.
+A catch-up's time is polled every half second, and its bytes are estimated from the size of a line's frame.
 
 | Emulator (heap) | Lines kept | UI's Java heap for them | Engine's PSS rise | Swipes' frames, p50 / p90 / p99 | Catch-up |
 |---|---|---|---|---|---|

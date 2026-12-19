@@ -25,7 +25,7 @@ import org.mudlet.android.ui.UiLine
  * "Android" if absent; --es login; --es password), which saves the profile, stores the password as the profile editor
  * does and opens the profile with the password read back, as the profile list's Connect does; openAlongside (--es
  * profile, --es host, --ei port), which saves that profile and opens it beside those open, where it becomes the front;
- * lua (--es code); send (--es text); heap (collects the garbage, then puts the Java heap in use and what bounds the
+ * lua (--es code); send (--es text); detach and attach (the UI's link, as the Activity's onStop and onStart); heap (collects the garbage, then puts the Java heap in use and what bounds the
  * screen's lines in the state's "heap"); kill (the :engine process, as the low-memory killer would). Every command answers with the UI's
  * state as base64 JSON in the broadcast's result data: result code 0 if the command was carried out, 1 if not, with
  * "error" saying why. A connect's profile requests are answered later: "profileAnswer" in the state is "waiting", "ok"
@@ -69,6 +69,16 @@ class SmokeTestReceiver : BroadcastReceiver() {
             "send" -> {
                 val text = intent.getStringExtra("text")
                 if (text == null) "send needs --es text" else sendOrError(Requests.send(text))
+            }
+
+            "detach" -> {
+                c.detach()
+                null
+            }
+
+            "attach" -> {
+                c.attach()
+                null
             }
 
             "heap" -> {

@@ -22,8 +22,8 @@ It installs and launches the app, then drives the UI through the debug build's S
   9. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
      and three open goes to <out>/memory.json, to size ControlBridge::maxOpenProfiles by;
   10. with a scrollback length of 10,000 lines in the last of them, what the lines cost the UI's Java heap and the
-     engine's PSS, the frames of a scroll through them (dumpsys gfxinfo), and a catch-up after the game wrote 10,000
-     lines while the UI was in the background go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
+     engine's PSS, the frames of a scroll through them (dumpsys gfxinfo; not on a TV, which a swipe would leave in touch
+     mode), and a catch-up after the game wrote 10,000 lines while the UI was detached go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
   11. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
      stopping the engine in the background (EngineStopped.kt), which it explains;
   12. the profile's password is nowhere in logcat.
@@ -289,11 +289,13 @@ def scrollback_costs(dev, engine_pid, result):
                    "floodSeconds": round(flood_s, 1), "before": before, "after": after,
                    "uiBytesPerLine": (after["uiHeapKb"] - before["uiHeapKb"]) * 1024 // max(kept, 1)})
 
-    shell("dumpsys gfxinfo " + PKG + " reset")
-    width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
-    for _ in range(10):
-        shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
-    result["scrollFrames"] = frame_stats()
+    # Not on a TV: a swipe puts it in touch mode, where the instrumented tests' requestFocus() that follow is refused
+    if "true" not in shell("pm has-feature android.software.leanback", check=False):
+        shell("dumpsys gfxinfo " + PKG + " reset")
+        width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
+        for _ in range(10):
+            shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
+        result["scrollFrames"] = frame_stats()
 
     # Lines the game writes while the UI is away: it detaches, and catches up as it comes back
     dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '

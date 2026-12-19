@@ -1972,7 +1972,7 @@ for a running profile is the one kept for its restore.
 - that two more profiles open beside the first, recording the engine's PSS (`dumpsys meminfo`) with one, two and
   three open in `memory.json` among its output, which "Memory per profile" below takes its figures from;
 - with a scrollback length of 10,000 lines in the last of them, what the lines cost the UI's Java heap and the engine's
-  PSS, the frames of a scroll through them and a catch-up after 10,000 lines written while the UI was away, in
+  PSS, the frames of a scroll through them (not on a TV, which a swipe leaves in touch mode) and a catch-up after 10,000 lines written while the UI was away, in
   `scrollback.json`, which "The screen's scrollback" above takes its figures from;
 - that after `:engine` is killed, the UI starts a new engine and attaches to it;
 - that logcat never holds the password.

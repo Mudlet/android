@@ -19,11 +19,11 @@ It installs and launches the app, then drives the UI through the debug build's S
   8. a sound a script plays (playSoundFile) plays from :engine through Android's media stream (dumpsys audio), and goes
      on with the screen off; a sound in each format of native/tests/sounds plays, an MP3 stream over HTTPS
      and an HLS stream over HTTP; the first ttsSpeak() is spoken (ttsSpeechStarted), when the device has a TTS engine;
-  9. with a scrollback length of 10,000 lines, what the lines cost the UI's Java heap and the engine's PSS, the frames
-     of a scroll through them (dumpsys gfxinfo), and a catch-up after the game wrote 10,000 lines while the UI was in
-     the background go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
-  10. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
+  9. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
      and three open goes to <out>/memory.json, to size ControlBridge::maxOpenProfiles by;
+  10. with a scrollback length of 10,000 lines in the last of them, what the lines cost the UI's Java heap and the
+     engine's PSS, the frames of a scroll through them (dumpsys gfxinfo), and a catch-up after the game wrote 10,000
+     lines while the UI was in the background go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
   11. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
      stopping the engine in the background (EngineStopped.kt), which it explains;
   12. the profile's password is nowhere in logcat.
@@ -658,16 +658,6 @@ def run(dev, apk):
             raise SmokeFailure(f"{e}; text to speech in logcat: {said}")
         ok(f"the first ttsSpeak() is spoken, with ttsSpeechStarted, by {engines[0]}")
 
-    step("scrollback: the screen's and the engine's memory for 10,000 lines, a scroll through them, a catch-up")
-    scrollback = {}
-    try:
-        scrollback_costs(dev, engine_pid, scrollback)
-    finally:
-        with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
-            json.dump(scrollback, f, indent=1)
-        log(f"scrollback: {json.dumps(scrollback)}")
-    ok("scrollback measured")
-
     step("memory per profile: the engine's PSS with one, two and three profiles open")
     pss = {1: engine_pss(engine_pid)}
     for count, name in ((2, "Smoke Two"), (3, "Smoke Three")):
@@ -684,6 +674,16 @@ def run(dev, apk):
         json.dump({"pssKb": pss}, f, indent=1)
     ok(f"engine PSS by profiles open: {pss} kB; each profile after the first adds about "
        f"{(pss[3] - pss[1]) // 2} kB (ControlBridge::maxOpenProfiles caps them)")
+
+    step("scrollback in the front game: the screen's and the engine's memory for 10,000 lines, a scroll, a catch-up")
+    scrollback = {}
+    try:
+        scrollback_costs(dev, engine_pid, scrollback)
+    finally:
+        with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
+            json.dump(scrollback, f, indent=1)
+        log(f"scrollback: {json.dumps(scrollback)}")
+    ok("scrollback measured")
 
     step("kill the :engine process: the UI starts a new engine and attaches to it")
     dev.screenshot("before-kill.png")

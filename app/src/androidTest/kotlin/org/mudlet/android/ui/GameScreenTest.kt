@@ -69,6 +69,7 @@ import org.mudlet.android.protocol.KeyModifier
 import org.mudlet.android.protocol.Profile
 import org.mudlet.android.protocol.RUN_REVERSE
 import org.mudlet.android.protocol.RefusedCertificate
+import org.mudlet.android.protocol.ScrollbackBudget
 import org.mudlet.android.ui.game.GAME_SHEET_TAG
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import kotlin.math.abs
@@ -150,18 +151,26 @@ class GameScreenTest {
 
     @Test
     fun atTheLineLimitItStillFollowsAndHolds() {
-        val total = ProfileSession.MAX_LINES + 5
+        val most = ScrollbackBudget.LEAST
+        session.status("scrollback", "$most")
+        val total = most + most / ProfileSession.TRIM_SHARE + 5
         for (n in 1..total) session.line(n.toLong(), "line $n")
         waitUntilDisplayed("line $total")
         session.line(total + 1L, "line ${total + 1}")
         waitUntilDisplayed("line ${total + 1}")
+        val kept = compose.runOnIdle { EngineClient.front.lines.size }
+        assertTrue("the lines kept follow the game's scrollback length: $kept", kept in most..most + most / ProfileSession.TRIM_SHARE)
 
         // The oldest lines are dropped as new ones come: the lines in view must not move with them
         compose.onNode(console).performScrollToIndex(100)
         val held = compose.runOnIdle { EngineClient.front.lines[100].text }
         waitUntilDisplayed(held)
-        for (n in total + 2..total + 4) session.line(n.toLong(), "line $n")
-        waitForJumpButton(newLines = 3)
+        val firstLine = { compose.runOnIdle { EngineClient.front.let { it.linesAdded - it.lines.size } } }
+        val before = firstLine()
+        var n = total + 1L
+        while (firstLine() == before && n < total + most) session.line(++n, "line $n")
+        assertTrue("lines were dropped", firstLine() > before)
+        waitForJumpButton(newLines = (n - total - 1).toInt())
         compose.onNodeWithText(held).assertIsDisplayed()
     }
 

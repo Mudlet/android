@@ -461,6 +461,9 @@ void ControlBridge::setFront(qsizetype index)
             continue;
         }
         mStatus.insert(it.key(), it.value());
+        if (it.key() == QLatin1String("scrollback")) {
+            keepScrollback(it.value());
+        }
         if (outputLive()) {
             sendFrame({{QStringLiteral("t"), QStringLiteral("status")}, {QStringLiteral("key"), it.key()}, {QStringLiteral("value"), it.value()}});
         }

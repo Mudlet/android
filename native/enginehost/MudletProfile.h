@@ -227,6 +227,10 @@ private:
     void applyScreenSize();
     void reportConsoleColors(const QColor& foreground, const QColor& background);
     void reportTimeStamps(bool shown);
+    // Status scrollback: the lines of the main console the frontend keeps and a UI shows, its own scrollback length
+    // from IFrontend::leastScrollbackLines up to MUDLET_SCROLLBACK_SCREEN_LINES
+    void reportScrollback();
+    void lineSent();
     void flushCounters();
     void markCountersDirty();
     void onProfileClosed();
@@ -392,6 +396,9 @@ private:
     // The highest link id the engine had sent before this profile started, added to its ids, which count from 1 again,
     // so that an id on an earlier profile's line, which a version 13 UI keeps, names none of this profile's links
     int mLinkBase = 0;
+    // Lines sent since the scrollback length was last read: a script's setConsoleBufferSize() changes it unannounced
+    int mLinesSinceScrollbackRead = 0;
+    QString mScrollbackReported;
 
     // The UI's last setScreenSize, given to the profile as it loads; empty until then
     QSize mScreenSize;

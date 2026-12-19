@@ -2295,20 +2295,31 @@ void SocketBridge::line(const QString& text, const QList<ColorRun>& runs, bool i
     if (lineId) {
         mSeqOfLineId.insert(lineId, mScrollback.back().seq);
     }
-    if (qsizetype(mScrollback.size()) > scrollbackLines) {
-        const StoredLine& oldest = mScrollback.front();
-        if (const auto kept = mSeqOfLineId.constFind(oldest.lineId); kept != mSeqOfLineId.cend() && kept.value() == oldest.seq) {
-            mSeqOfLineId.erase(kept);
-        }
-        mUpdatesOwed.remove(oldest.seq);
-        mScrollback.pop_front();
-    }
+    dropOldestLines();
     if (mControl) {
         mControl->profileChanged(this, ControlBridge::Change::lines);
     }
     if (outputLive()) {
         sendFrame(lineMessage(mScrollback.back(), false));
         mLastSentSeq = mScrollback.back().seq;
+    }
+}
+
+void SocketBridge::keepScrollback(const QString& lines)
+{
+    mScrollbackLines = std::max(qsizetype(leastScrollbackLines), qsizetype(lines.toLongLong()));
+    dropOldestLines();
+}
+
+void SocketBridge::dropOldestLines()
+{
+    while (qsizetype(mScrollback.size()) > mScrollbackLines) {
+        const StoredLine& oldest = mScrollback.front();
+        if (const auto kept = mSeqOfLineId.constFind(oldest.lineId); kept != mSeqOfLineId.cend() && kept.value() == oldest.seq) {
+            mSeqOfLineId.erase(kept);
+        }
+        mUpdatesOwed.remove(oldest.seq);
+        mScrollback.pop_front();
     }
 }
 
@@ -2399,6 +2410,9 @@ void SocketBridge::status(const QString& key, const QString& value)
     }
     const bool connectionChanged = key == QLatin1String("connection") && mStatus.value(key) != value;
     mStatus.insert(key, value);
+    if (key == QLatin1String("scrollback")) {
+        keepScrollback(value);
+    }
     if (mControl && connectionChanged) {
         mControl->profileChanged(this, ControlBridge::Change::connection);
     }

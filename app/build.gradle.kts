@@ -372,8 +372,7 @@ dependencies {
     // The JVM tests of the licence data (src/test): org.json, which Android has built in, and JUnit
     testImplementation(libs.json)
     testImplementation(libs.junit)
-    // ICU for TelnetLinkTest in place of android.icu (TelnetLink's host names), which only throws in a JVM test; newer
-    // than the ICU Android 9 to 14 carry
+    // TelnetLinkTest's ICU in place of android.icu, which only throws in a JVM test
     testImplementation(libs.icu4j)
 
     androidTestImplementation(platform(libs.compose.bom))

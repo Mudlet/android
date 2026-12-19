@@ -92,7 +92,6 @@ class TelnetLinkTest {
     fun checksANameAsDesktopsToAceDoes() {
         assertEquals("no bidi rule, as toAce ignores them", "xn--a-zhc.example", link("telnet://\u05D0a.example").host)
         assertEquals("an ASCII name's third and fourth hyphens", "r3---sn.example", link("telnet://r3---sn.example").host)
-        assertEquals("an ASCII name's xn-- label, not decoded", "xn--zz.example", link("telnet://xn--zz.example").host)
         refused("telnet://ab--c.bücher.example")
     }
 

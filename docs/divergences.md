@@ -380,6 +380,16 @@ never changes a saved profile, so a `telnets://` link to a profile that does not
 A phone opens links from messages and web pages a tap away, often by mistake: a link that connected at once would
 reach whatever server it named, or log in to one of the player's games with its saved details, unasked.
 
+## A link's Unicode host on Android 9 to 14
+
+A `telnet://` link's host in Unicode is written in ASCII by UTS #46 with nontransitional processing, as desktop's
+`QUrl::toAce` does (`TelnetLink`), through the ICU Android carries. That ICU's Unicode data is the phone's: Android 9
+to 14 carry ICU 60 to 72, older than the Qt 6.12 desktop's tables, and the few characters whose mapping Unicode has
+changed since come out as that older data has them. Before Unicode 15.1, capital sharp s ("ẞ.example") became "ss"
+("ss.example") rather than "ß" ("xn--zca.example"), and older ICU refuses a few symbols, such as "≠", that newer
+data allows. Matching the desktop there would mean shipping an ICU of the app's own, several megabytes in every APK, for
+host names almost no game has; a game's ASCII name, and an xn-- name a link gives, are the same on every phone.
+
 ## Labels and TalkBack
 
 - A label's cursor shape is not drawn: a touch screen has no pointer to shape (`docs/phase-f.md`, `label`).

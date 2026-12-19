@@ -1,5 +1,7 @@
 package org.mudlet.android.ui.profiles
 
+import android.icu.text.IDNA
+import androidx.annotation.VisibleForTesting
 import org.mudlet.android.protocol.Profile
 import java.io.ByteArrayOutputStream
 import java.net.IDN
@@ -73,6 +75,23 @@ class TelnetLink private constructor(val host: String, val port: Int, val tls: B
         private const val MAX_LABEL = 63
         private const val MAX_SUFFIX = 100
 
+        // UTS #46 as desktop's QUrl::toAce applies it (Qt's qurlidna.cpp): nontransitional, so that ß, final sigma and
+        // the joiners stay; the joiners only where CONTEXTJ allows them; no bidi rule, which toAce does not check.
+        // STD3's rules refuse "_", which desktop takes in a host name
+        private const val UTS46_OPTIONS = IDNA.NONTRANSITIONAL_TO_ASCII or IDNA.USE_STD3_RULES or IDNA.CHECK_CONTEXTJ
+
+        private val deviceUts46 by lazy {
+            val idna = IDNA.getUTS46Instance(UTS46_OPTIONS)
+            Uts46({ _, name ->
+                val info = IDNA.Info()
+                idna.nameToASCII(name, StringBuilder(), info).toString() to info.hasErrors()
+            }, "android.icu.util.ICUException")
+        }
+
+        /** Takes the place of the device's ICU when not null: the JVM tests' switch, as android.jar's ICU only throws. */
+        @VisibleForTesting
+        internal var uts46Override: Uts46? = null
+
         /** [link] read as a game's address; null for anything else, which nothing is to connect to. */
         fun parse(link: String): TelnetLink? {
             if (link.length > MAX_LINK || link.any { it.isWhitespace() || it.isISOControl() || Character.isSpaceChar(it) }) return null
@@ -125,16 +144,38 @@ class TelnetLink private constructor(val host: String, val port: Int, val tls: B
         // [host]'s ASCII form, lowercase, when it is a host name or an IPv4 address; null when it is neither
         private fun asciiHost(host: String): String? {
             if (host.isEmpty() || '%' in host) return null
-            val ascii = try {
-                IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES).lowercase(Locale.ROOT)
-            } catch (_: IllegalArgumentException) {
-                return null
-            }
+            // Desktop checks a name typed in ASCII for its characters and hyphens alone (STD3's rules here, which
+            // refuse "_" where desktop takes it): UTS #46 would refuse "r3---sn", and an xn-- label it cannot decode,
+            // which desktop connects to. Like desktop, it decides by the characters typed, before mapping: a fullwidth
+            // "ｒ３－－－ｓｎ" goes through UTS #46, which refuses it as desktop does, and so does an undecodable xn--
+            // label beside a Unicode one, which desktop takes
+            val ascii = (if (host.all { it.code < 0x80 }) std3Ascii(host) else uts46Ascii(host))?.lowercase(Locale.ROOT) ?: return null
             val labels = ascii.split('.')
             if (ascii.length > MAX_HOST || labels.any { it.isEmpty() || it.length > MAX_LABEL }) return null
             // All numbers is an address, or nothing: "1.2.3" would be read as one by some resolvers
             if (labels.all { label -> label.all { it in '0'..'9' } } && !isIpv4(ascii)) return null
             return ascii
+        }
+
+        // [name], all ASCII, checked by STD3's rules; null when it breaks them
+        private fun std3Ascii(name: String): String? = try {
+            IDN.toASCII(name, IDN.USE_STD3_ASCII_RULES)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+        // [name] in ASCII by UTS #46; null when it finds an error in it
+        private fun uts46Ascii(name: String): String? {
+            val uts46 = uts46Override ?: deviceUts46
+            val (ascii, errors) = try {
+                uts46.nameToAscii(UTS46_OPTIONS, name)
+            } catch (e: RuntimeException) {
+                // ICU 74 and later throw ICUInputTooLongException, an ICUException, for a label over 1000 UTF-16 units
+                // instead of reporting an error, and a link of 2048 characters can hold one
+                if (generateSequence<Class<*>>(e.javaClass) { it.superclass }.any { it.name == uts46.exception }) return null
+                throw e
+            }
+            return if (errors) null else ascii
         }
 
         private fun isIpv4(host: String): Boolean {
@@ -185,3 +226,10 @@ class TelnetLink private constructor(val host: String, val port: Int, val tls: B
         }
     }
 }
+
+/**
+ * What [TelnetLink] takes from ICU for UTS #46: an IDNA instance's nameToASCII with the options, giving the name in
+ * ASCII and whether ICU found errors in it, and the class name of ICUException, which ICU throws for a name it will not
+ * process. By name, as Android's android.icu.util.ICUException is not in the SDK.
+ */
+internal class Uts46(val nameToAscii: (options: Int, name: String) -> Pair<String, Boolean>, val exception: String)

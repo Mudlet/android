@@ -1,9 +1,13 @@
 package org.mudlet.android.ui.profiles
 
+import com.ibm.icu.text.IDNA
+import com.ibm.icu.util.ICUException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.mudlet.android.protocol.Profile
 
@@ -12,6 +16,21 @@ import org.mudlet.android.protocol.Profile
  * profile or game of Mudlet's it is for.
  */
 class TelnetLinkTest {
+    // ICU4J in place of the device's android.icu, which android.jar has only stubs of: a newer ICU than Android 9 to 14
+    // carry, so a case whose result changed with Unicode's data does not belong here
+    @Before
+    fun useIcu4j() {
+        TelnetLink.uts46Override = Uts46({ options, name ->
+            val info = IDNA.Info()
+            IDNA.getUTS46Instance(options).nameToASCII(name, StringBuilder(), info).toString() to info.hasErrors()
+        }, ICUException::class.java.name)
+    }
+
+    @After
+    fun useTheDevicesIcu() {
+        TelnetLink.uts46Override = null
+    }
+
     private fun link(text: String) = TelnetLink.parse(text) ?: throw AssertionError("$text refused")
 
     private fun refused(text: String) = assertNull("$text is refused", TelnetLink.parse(text))
@@ -53,6 +72,50 @@ class TelnetLinkTest {
     @Test
     fun aUnicodeHostIsReadAsTheNameItConnectsTo() {
         assertEquals("xn--bcher-kva.example", link("telnet://bücher.example").host)
+    }
+
+    @Test
+    fun keepsTheLettersTransitionalProcessingWouldChangeAsDesktopDoes() {
+        assertEquals("ß stays, not ss", "xn--strae-oqa.de", link("telnet://straße.de").host)
+        assertEquals("final sigma stays, not σ", "xn--3xa.example", link("telnet://ς.example").host)
+        assertEquals("a joiner after a virama stays", "xn--11b2ezcw70k.example", link("telnet://\u0915\u094D\u200D\u0937.example").host)
+        assertEquals("a non-joiner between joining letters stays", "xn--ngba799q.example", link("telnet://\u0628\u200C\u0628.example").host)
+    }
+
+    @Test
+    fun refusesAJoinerWhereItJoinsNothing() {
+        refused("telnet://a\u200Db.example")
+        refused("telnet://a\u200Cb.example")
+    }
+
+    @Test
+    fun checksANameAsDesktopsToAceDoes() {
+        assertEquals("no bidi rule, as toAce ignores them", "xn--a-zhc.example", link("telnet://\u05D0a.example").host)
+        assertEquals("an ASCII name's third and fourth hyphens", "r3---sn.example", link("telnet://r3---sn.example").host)
+        refused("telnet://ab--c.bücher.example")
+    }
+
+    @Test
+    fun refusesALabelTooLongForIcuWithoutThrowing() {
+        refused("telnet://" + "é".repeat(1001) + ".example")
+    }
+
+    @Test
+    fun aUnicodeNameKeepsTheAsciiRules() {
+        refused("telnet://under_score.bücher.example")
+        refused("telnet://-a.bücher.example")
+    }
+
+    @Test
+    fun anUndecodableXnLabelIsTakenOnlyInAnAsciiName() {
+        assertEquals("xn--zz.example", link("telnet://xn--zz.example").host)
+        refused("telnet://xn--zz.bücher.example")
+    }
+
+    @Test
+    fun aFullwidthAddressIsAnAddress() {
+        assertEquals("192.0.2.1", link("telnet://１９２.0.2.1").host)
+        refused("telnets://１９２.0.2.1")
     }
 
     @Test

@@ -19,6 +19,7 @@ import org.json.JSONObject
 import org.mudlet.android.R
 import org.mudlet.android.data.PackageRepository
 import org.mudlet.android.data.Settings
+import org.mudlet.android.engine.EngineScrollback
 import org.mudlet.android.engine.EngineService
 import org.mudlet.android.protocol.EngineLink
 import org.mudlet.android.protocol.EngineMessage
@@ -27,6 +28,7 @@ import org.mudlet.android.protocol.OpenProfile
 import org.mudlet.android.protocol.ProxySettings
 import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.protocol.Requests
+import org.mudlet.android.protocol.ScrollbackBudget
 import org.mudlet.android.protocol.applyLineUpdates
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.MovementKey
@@ -57,6 +59,15 @@ class ProfileSession internal constructor(
      */
     var linesAdded by mutableLongStateOf(0L)
         private set
+
+    private val screenLines = EngineScrollback.screenLines(app)
+
+    /**
+     * The most lines [lines] keeps, for scrolling back and searching: the engine's status `scrollback`, the game's
+     * scrollback length, as far as this device gives the screen. Until the engine says, as much as that, which holds
+     * the lines it replays to a new UI before its statuses.
+     */
+    val maxLines: Int get() = status[SCROLLBACK]?.toIntOrNull()?.coerceIn(ScrollbackBudget.LEAST, screenLines) ?: screenLines
 
     /** How many lines came after the player last saw this game, as the engine counts them (`openProfiles`). */
     var unread by mutableLongStateOf(0L)
@@ -1099,6 +1110,7 @@ class ProfileSession internal constructor(
         if (statusReset) status.clear()
         val wasConnection = status["connection"]
         status.putAll(newStatus)
+        if (SCROLLBACK in newStatus) trimLines(maxLines)
         newStatus["connection"]?.let { connectionChanged(wasConnection, it, sawConnecting, sawConnected) }
         newStatus["luaResult"]?.let { lastLuaResult = it }
         newStatus["profile"]?.let(::profileStatus)
@@ -1135,18 +1147,30 @@ class ProfileSession internal constructor(
     private fun addLines(newLines: List<UiLine>) {
         if (newLines.isEmpty()) return
         linesAdded += newLines.size
-        if (newLines.size >= MAX_LINES) {
+        val most = maxLines
+        if (newLines.size >= most) {
             lines.clear()
-            lines.addAll(newLines.subList(newLines.size - MAX_LINES, newLines.size))
+            lines.addAll(newLines.subList(newLines.size - most, newLines.size))
         } else {
             lines.addAll(newLines)
-            val excess = lines.size - MAX_LINES
-            if (excess > 0) lines.removeRange(0, excess)
+            trimLines(most)
         }
     }
 
+    // Dropping the oldest lines copies the rest of the list (0.3 ms at 10,000 kept and 1.3 ms at 40,000 on a desktop's
+    // JVM, several times that on a phone), so they go a few at a time rather than at each flush. Not more: the console
+    // keeps the lines in view by their keys only within about 100 items of where they were, and a bigger drop moves
+    // the view of a player scrolled back
+    private fun trimLines(most: Int) {
+        if (lines.size > most + TRIM_BATCH) lines.removeRange(0, lines.size - most)
+    }
+
     companion object {
-        const val MAX_LINES = 2000
+        /** How many lines [trimLines] lets pass the most before it drops them. */
+        internal const val TRIM_BATCH = 50
+
+        // The engine's status: the game's scrollback length, from ScrollbackBudget.LEAST up to the screen's lines
+        private const val SCROLLBACK = "scrollback"
 
         private val REPLAY_REQUESTS = setOf("setScriptsStopped", "setReplayRecording", "setReplayPaused", "stopReplay", "changeReplaySpeed")
 

@@ -37,6 +37,7 @@ import org.mudlet.android.BuildConfig
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
 import org.mudlet.android.protocol.Profile
+import org.mudlet.android.protocol.ScrollbackBudget
 import org.mudlet.android.ui.about.AboutScreen
 import org.mudlet.android.ui.about.ChangelogScreen
 import org.mudlet.android.ui.about.LicenceScreen
@@ -366,7 +367,8 @@ fun AppNavigation(
                 TriggerFromLineScreen(
                     front.scripts,
                     entry.arguments?.getString("line").orEmpty(),
-                    recent = { front.lines.filterNot { it.marker }.map { it.text } },
+                    // The draft's pattern is tried on each in composition as it changes: as many as the screen always kept
+                    recent = { front.lines.takeLast(ScrollbackBudget.LEAST).filterNot { it.marker }.map { it.text } },
                     onBack = entry.whileShown { nav.navigateUp() },
                     // The trigger's page takes the builder's place: Back from it is the game
                     onMade = { key -> entry.whileShown { nav.navigate(Routes.scriptItem(key)) { popUpTo(Routes.TRIGGER_FROM_LINE) { inclusive = true } } }() },

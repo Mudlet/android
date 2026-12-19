@@ -37,7 +37,6 @@ class SocketBridge : public QObject, public IFrontend
 public:
     static constexpr int protocolVersion = 54;
     static constexpr quint32 maxFrameBytes = 16 * 1024 * 1024;
-    static constexpr qsizetype scrollbackLines = 2000;
     static constexpr qint64 highWaterBytes = 4 * 1024 * 1024;
     static constexpr qint64 lowWaterBytes = 256 * 1024;
     // The most rows one getWindowText is answered with
@@ -136,6 +135,8 @@ protected:
     static QByteArray lineUpdatedMessage(const StoredLine& stored);
     // Lines a mirror kept from the profile in front before stay as they are
     void forgetLineIds() { mSeqOfLineId.clear(); }
+    // The ring keeps as many lines as status scrollback says, the profile's scrollback length
+    void keepScrollback(const QString& lines);
     // Every status, then the input line's state and the script windows', as a UI attaching or catching up needs them
     virtual void sendState();
     void sendNotify(const QString& title, const QString& text);
@@ -213,6 +214,7 @@ protected:
     bool outputLive() const { return clientLive() && mProfileOutput; }
     bool replying() const { return !mCurrentRequestId.isUndefined() && !mCurrentRequestId.isNull(); }
     static QByteArray lineMessage(const StoredLine& stored, bool replay);
+    void dropOldestLines();
     static QJsonArray runsJson(const QList<ColorRun>& runs);
     QByteArray tailMessage() const;
     QJsonObject hiddenInputMessage() const;
@@ -298,6 +300,8 @@ protected:
     // The sounds message last sent, empty until the engine has sent one
     QJsonObject mSounds;
     std::deque<StoredLine> mScrollback;
+    // The most lines mScrollback keeps: the profile's status scrollback
+    qsizetype mScrollbackLines = leastScrollbackLines;
     // The seq of each line in mScrollback that has a lineId
     QHash<qint64, qint64> mSeqOfLineId;
     // Lines the UI has that changed while it lagged

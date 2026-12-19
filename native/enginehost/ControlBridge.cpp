@@ -454,6 +454,8 @@ void ControlBridge::setFront(qsizetype index)
     if (mEngineControl) {
         mEngineControl->setFront(front->profileName());
     }
+    // The least until a front still loading says
+    keepScrollback(front->statuses().value(QStringLiteral("scrollback")));
     // So the connection and the rest are the new front's; sent without re, as no request asked for them
     const QHash<QString, QString>& statuses = front->statuses();
     for (auto it = statuses.cbegin(); it != statuses.cend(); ++it) {

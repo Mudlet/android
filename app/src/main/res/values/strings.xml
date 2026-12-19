@@ -1115,9 +1115,9 @@
     <!-- A setting on a game's Display & text page, desktop Mudlet's "Main display size": how many lines of the game's
          text the game keeps -->
     <string name="settings_console_buffer">Scrollback length</string>
-    <!-- Under "Scrollback length", what the setting is for. 2,000 is the most lines the screen keeps (write it as
-         your language writes that number) -->
-    <string name="settings_console_buffer_hint">How many lines of the game\'s text the game keeps for its scripts to read back. The screen keeps the last 2,000 of them. More lines take more memory.</string>
+    <!-- Under "Scrollback length", what the setting is for. 2,000 is the fewest lines the screen keeps, whatever the
+         length (write it as your language writes that number) -->
+    <string name="settings_console_buffer_screen_hint">How many lines of the game\'s text the game keeps, for its scripts to read back and for you to scroll back through and search. The screen keeps at least 2,000, and as many more as this device has memory for. More lines take more memory.</string>
     <!-- Words a player might search the settings for to find "Scrollback length", besides the words of its name and
          description, separated by commas. Use the words a player of your language would search for. -->
     <string name="settings_console_buffer_keywords">scrollback, buffer, history, lines, memory</string>

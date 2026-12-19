@@ -758,6 +758,7 @@ void MudletProfile::connectSession()
         reportConsoleColors(mSession->consoleForeground(), mSession->consoleBackground());
         reportTimeStamps(mSession->timeStampsShown());
         mLoaded = true;
+        reportScrollback();
         if (!mMainWindowSize.isEmpty() && !mSession->setMainWindowSize(mMainWindowSize)) {
             qWarning("MudletEngine: the main window's size %dx%d was refused: %s", mMainWindowSize.width(), mMainWindowSize.height(), qPrintable(mSession->errorString()));
             // So mainArea does not give it as the profile's, and the screen size sizes the main window
@@ -1640,6 +1641,7 @@ void MudletProfile::closeAtExit()
 void MudletProfile::onProfileClosed()
 {
     mLoaded = false;
+    mScrollbackReported.clear();
     mFrontend->windows({}, {}, {});
     mFrontend->buttonBars({});
     mFrontend->commands({});
@@ -2430,6 +2432,35 @@ void MudletProfile::reportTimeStamps(bool shown)
     mFrontend->status(QStringLiteral("timeStamps"), shown ? QStringLiteral("true") : QStringLiteral("false"));
 }
 
+void MudletProfile::reportScrollback()
+{
+    mLinesSinceScrollbackRead = 0;
+    // The app's ScrollbackBudget.screenLines for the device; off Android, desktop Mudlet's scrollback length for a
+    // new profile
+    static const qint64 most = [] {
+        const qint64 set = qEnvironmentVariableIntValue("MUDLET_SCROLLBACK_SCREEN_LINES");
+        return std::max(qint64(IFrontend::leastScrollbackLines), set > 0 ? set : 100000);
+    }();
+    QVariantMap values;
+    if (!loaded() || !mSession->settings({QStringLiteral("consoleBufferSize"), QStringLiteral("useMaxConsoleBufferSize")}, values)) {
+        return;
+    }
+    const qint64 wanted = values.value(QStringLiteral("useMaxConsoleBufferSize")).toBool() ? most : values.value(QStringLiteral("consoleBufferSize")).toLongLong();
+    const QString lines = QString::number(std::clamp(wanted, qint64(IFrontend::leastScrollbackLines), most));
+    if (lines != mScrollbackReported) {
+        mScrollbackReported = lines;
+        mFrontend->status(QStringLiteral("scrollback"), lines);
+    }
+}
+
+void MudletProfile::lineSent()
+{
+    // Queued: a line is sent from THeadlessSession's lineShown handler, in which it refuses to be read
+    if (++mLinesSinceScrollbackRead == 1000) {
+        QMetaObject::invokeMethod(this, &MudletProfile::reportScrollback, Qt::QueuedConnection);
+    }
+}
+
 QString MudletProfile::replayFolder() const
 {
     // As MudletApp::getMudletPath(enums::profileReplayAndLogFilesPath) names it
@@ -2691,7 +2722,11 @@ QString MudletProfile::setSettings(const QVariantMap& values, QMap<QString, QStr
     if (!loaded()) {
         return QStringLiteral("no profile running");
     }
-    return mSession->setSettings(values, refused) ? QString() : mSession->errorString();
+    if (!mSession->setSettings(values, refused)) {
+        return mSession->errorString();
+    }
+    reportScrollback();
+    return {};
 }
 
 std::variant<QList<PackageInfo>, QString> MudletProfile::packages() const
@@ -3110,6 +3145,7 @@ void MudletProfile::commitCompleteLines(OpenLine::Kind remainder)
     while ((end = mOpen.text.indexOf(QLatin1Char('\n'))) >= 0) {
         const int size = int(mOpen.text.size());
         mFrontend->line(mOpen.text.left(end), sliceRuns(mOpen.runs, 0, int(end)), mOpen.prompt && remainder == OpenLine::Kind::local, mOpen.time, mOpen.lineIds.value(0));
+        lineSent();
         mOpen.runs = sliceRuns(mOpen.runs, int(end) + 1, size);
         mOpen.text.remove(0, end + 1);
         if (!mOpen.lineIds.isEmpty()) {
@@ -3131,6 +3167,7 @@ void MudletProfile::commitOpen()
         return;
     }
     mFrontend->line(mOpen.text, mOpen.runs, mOpen.prompt, mOpen.time, mOpen.lineIds.value(0));
+    lineSent();
     mOpen = {};
     // The UI would otherwise show the line twice until the tail is next synced
     if (!mSentTail.text.isEmpty()) {

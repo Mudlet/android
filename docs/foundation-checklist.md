@@ -8,7 +8,7 @@ and two decisions. November 2026.
 | Area | State | Where |
 |---|---|---|
 | Hosting | Prototype C: Compose UI process without Qt, libmudlet in a `QtServiceBase` foreground service in `:engine` | [`decisions/hosting.md`](decisions/hosting.md) |
-| Protocol | Version 1: 4-byte length + JSON frames, a 2000-line ring replayed on attach, flow control; `ProtocolSpecTest` keeps the spec, C++, Kotlin and Python in step | [`protocol.md`](protocol.md) |
+| Protocol | Version 1: 4-byte length + JSON frames, a ring of the game's scrollback length, from 2000 lines, replayed on attach, flow control; `ProtocolSpecTest` keeps the spec, C++, Kotlin and Python in step | [`protocol.md`](protocol.md) |
 | CI | One workflow, `ci.yml`, that runs only what the changed files need and reports one "CI result": Checks (ktlint, clang-format, ShellCheck, actionlint), libmudlet (the arm64-v8a APK, the one to install, with the app's JVM tests, APK checks and Android lint; the real engine on the host with its protocol tests and the Kotlin client's, the x86_64 APK on emulators at API 28 and 36 with the smoke test and the instrumented tests); nightly against Mudlet's `development` | [`README.md`](../README.md#ci), `.github/workflows/` |
 | TLS | OpenSSL 3.5.9 (LTS) as `libcrypto_3.so`/`libssl_3.so` in every APK, for Qt's OpenSSL backend; checked in each APK | [`architecture.md`](architecture.md#tls) |
 | Restore | A killed engine restores its profile and wanted connection from `engine-session.json`; an orderly stop restores nothing; after three restores in 10 minutes it gives up | [`architecture.md`](architecture.md#restoring-the-session) |

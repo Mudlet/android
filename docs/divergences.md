@@ -223,7 +223,7 @@ A game added in the app starts with a scrollback length (`consoleBufferSize`, de
 of 10,000 lines (`Settings.consoleBufferSize`), where the desktop starts a profile with 100,000. The engine keeps each
 line with a colour and a format for every character, so 100,000 lines of a busy game take hundreds of megabytes, for
 each of up to four games open at once, on a phone that may stop the engine to get its memory back. 10,000 is what the
-engine kept before it took the profile's setting, and still more than the 2,000 the screen keeps. The setting is the
+engine kept before it took the profile's setting, and what the screen keeps of it on most phones. The setting is the
 profile's own, so a player who wants more sets it for a game, or for new games, and a profile copied from the desktop
 keeps what it had.
 
@@ -234,7 +234,7 @@ memory would hold, and clips a bigger scrollback length, the profile's or a scri
 same. On a phone with 8 GB that is millions of lines for each game, and Android stops the engine, and with it every
 game's connection, long before they are kept. The app names its own most instead (`ScrollbackBudget.maxLines`): a
 sixteenth of the device's memory, a thirty-second on a low-RAM one, for the four games the engine can have open at
-once, at Mudlet's own estimate of 1,600 bytes a line, in whole thousands and never below the screen's 2,000. A phone
+once, at Mudlet's own estimate of 1,600 bytes a line, in whole thousands and never below 2,000. A phone
 with 8 GB keeps up to 73,000 lines in each game. Past it a console sheds its oldest lines a batch at a time, with
 `sysBufferShrinkEvent`, as on the desktop; `getConsoleBufferSize()` answers the clipped size, as the desktop does on a
 computer with less memory than the one a profile was saved on, and the profile keeps the size it saved.

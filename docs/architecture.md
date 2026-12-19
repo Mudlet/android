@@ -55,7 +55,9 @@ Startup:
 2. `EngineService.onCreate` uses `Os.setenv` to set the socket path, the
    timestamps and `QT_QPA_PLATFORM`.
    It sets `MUDLET_SCROLLBACK_MAX_LINES` too, the most lines a console keeps on
-   this device (`EngineScrollback`), which `MudletEngine` gives libmudlet.
+   this device (`EngineScrollback`), which `MudletEngine` gives libmudlet, and
+   `MUDLET_SCROLLBACK_SCREEN_LINES`, the most of them the screen keeps for a
+   game, which bounds status `scrollback` (`MudletProfile::reportScrollback`).
 3. It calls `startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE)` before
    Qt loads, so a slow library load cannot miss the start-foreground deadline.
 4. It calls `super.onCreate()`. That is QtServiceBase, which loads the Qt
@@ -113,8 +115,8 @@ The server uses `QLocalServer::UserAccessOption` and checks the peer uid with
 
 ### Protocol
 The socket protocol is specified in [`protocol.md`](protocol.md): frames of a 4-byte big-endian length and a UTF-8
-JSON object; requests from the UI; lines, the tail, statuses and notifications from the engine; a 2000-line ring
-replayed on attach; and flow control so that the engine never blocks on the UI.
+JSON object; requests from the UI; lines, the tail, statuses and notifications from the engine; a ring of the game's
+scrollback length, from 2000 lines up, replayed on attach; and flow control so that the engine never blocks on the UI.
 
 This matters on Android because the cached-app freezer can freeze a
 backgrounded UI process mid-read. Verified on the host:
@@ -215,9 +217,10 @@ page whose changes apply at once. `SettingsCatalogue.kt` lists every setting wit
   breaks of IRE's, which unchanged values would undo. After that it keeps its own, as a game copied in or there
   before does from the start.
 - Display's "Scrollback length" is the profile's console buffer size (`consoleBufferSize`, desktop Mudlet's "Main
-  display size"), the lines its main console keeps for scripts to read; the screen keeps the newest 2,000 of them
-  (`ProfileSession.MAX_LINES`). A new game starts with 10,000 ("A new game keeps 10,000 lines" in
-  [`divergences.md`](divergences.md)), and its buttons step to the next thousand.
+  display size"), the lines its main console keeps for scripts to read. The screen keeps as many for scrolling back and
+  searching, never fewer than 2,000, and as many more as the device gives it ("The screen's scrollback" below). A new
+  game starts with 10,000 ("A new game keeps 10,000 lines" in [`divergences.md`](divergences.md)), and its buttons
+  step to the next thousand.
   It goes up to the most lines the device keeps (`EngineScrollback`), where "Keep as many lines as this device can",
   desktop Mudlet's "Use maximum lines possible" (`useMaxConsoleBufferSize`), holds it while on.
 - Display's four border sizes, desktop Mudlet's "Display Border" ("Top border height", "Bottom border height", "Left
@@ -909,9 +912,60 @@ a script gave beyond them; a console whose font is sized in pixels, or that the 
   console the size its scripts last gave it. TalkBack's "Larger text" and "Smaller text" change it a size at a time.
 - One finger is left to the window's list, its sideways scroll and its links: the pinch takes only two.
 
+### The screen's scrollback
+The screen keeps the main console's lines for scrolling back and searching (`ProfileSession.lines`), as many as the
+game's scrollback length, from 2,000 up to what the device gives it; the engine keeps as many in the ring it replays
+to a UI that attaches or catches up ([`protocol.md`](protocol.md), "Attaching"). The engine works the number out and
+tells the UI with status `scrollback` (`MudletProfile::reportScrollback`): the profile's `consoleBufferSize`, or with
+`useMaxConsoleBufferSize` the most, clipped to `MUDLET_SCROLLBACK_SCREEN_LINES`, which `EngineService` sets from
+`EngineScrollback.screenLines`. A change takes effect at once, without a restart: the player's through `setSettings`,
+a script's `setConsoleBufferSize()` on the main console within the next 1,000 lines, and a shorter length drops the
+oldest lines on both sides.
+
+The lines are on the UI process's Java heap, so the most comes from `ActivityManager.getMemoryClass()`
+(`ScrollbackBudget.screenLines`): an eighth of it holds the lines of the four games the engine can have open, a
+thirty-second on a low-RAM device, at 400 bytes a line, about twice what a line of 60 characters in three colours
+took on Android 9's ART, in whole thousands. A heap that may grow to 128 MB keeps the 10,000 lines a new game
+starts with, 256 MB keeps 20,000, and a low-RAM device with 128 MB keeps 2,000, as the screen always did. It is never
+more than the engine's console keeps (`ScrollbackBudget.maxLines`), which bounds the ring's native memory too: a line
+in the ring, a few hundred bytes, is a fraction of the 1,600 that budget counts for the console's. CI's API 28 emulator
+with 4 GB, whose heap may grow to 576 MB, keeps 40,000, and with 1.5 GB, 384 MB of heap, 15,000.
+
+The screen drops its oldest lines 50 at a time, as Mudlet's console drops a batch: removing from the front of the list
+(a snapshot state list, a persistent vector) copies the rest of it. Dropped at each flush, 100 new lines cost 0.06 ms
+at 2,000 kept, 0.3 ms at 10,000 and 1.3 ms at 40,000 on a desktop's JVM, several times that on a phone; 50 at a time,
+a game's lines that come one or a few at a time cost that once in 50 lines. No more at once: the console keeps the
+lines in view by their keys only within about 100 items of where they were, so a bigger drop moved the view of a player
+scrolled back (`GameScreenTest.atTheLineLimitItStillFollowsAndHolds`). A search's step goes through every
+line kept, as the count of matches once the typing pauses does: 0.3 ms at 2,000 lines, 1.8 ms at 10,000 and 5.5 ms at
+40,000 on the same JVM. The trigger made from a line tries its pattern on the last 2,000 only, as it does so in
+composition at each change of the draft.
+
+What 10,000 lines cost against the 2,000 the screen kept before, from the emulator smoke test's `scrollback.json` on
+CI's API 28 emulator: a new game's 10,000-line scrollback, 12,000 lines of 60 characters in three colours, ten swipes
+up through them, and 10,000 more lines written while the UI was detached, then its catch-up. For these figures the
+app went Home and came back; the test now detaches the UI through its debug hook instead, as on a TV the launcher stays
+in front. The emulator draws in software, so nearly every frame misses 16 ms with either; only the comparison counts.
+A catch-up's time is polled every half second, and its bytes are estimated from the size of a line's frame.
+
+| Emulator (heap) | Lines kept | UI's Java heap for them | Engine's PSS rise | Swipes' frames, p50 / p90 / p99 | Catch-up |
+|---|---|---|---|---|---|
+| 4 GB (576 MB), before | 2,000 | 372 kB, 190 B a line | 27.6 MB | 22 / 25 / 48 ms | 2,000 lines, about 354 kB, 0.1 s |
+| 4 GB (576 MB), now | 10,000 | 1,846 kB, 189 B a line | 32.2 MB | 20 / 23 / 69 ms | 10,000 lines, about 1.77 MB, 0.6 s |
+| 1.5 GB (384 MB), before | 2,000 | 313 kB, 160 B a line | 15.6 MB | 25 / 28 / 77 ms | 2,000 lines, about 354 kB, 0.7 s |
+| 1.5 GB (384 MB), now | 10,000 | 1,561 kB, 159 B a line | 18.8 MB | 23 / 26 / 61 ms | 10,000 lines, about 1.77 MB, 0.6 s |
+| 1 GB low-RAM (128 MB), before | 2,000 | 371 kB, 189 B a line | 21.6 MB | 23 / 26 / 61 ms | 2,000 lines, about 354 kB, 0.6 s |
+| 1 GB low-RAM (128 MB), now | 2,000 | 371 kB, 189 B a line | 20.5 MB | 21 / 23 / 44 ms | 2,000 lines, about 354 kB, 3.1 s |
+
+The engine's rise is mostly the console's own 10,000 lines, which it kept before too; the ring's 8,000 more lines add
+3 to 5 MB in two of the pairs, within the noise in the third. Scrolling and the catch-up take as long with 10,000
+lines as with 2,000, and the catch-up stays well under the 4 MiB at which the engine counts the UI as lagging
+([`protocol.md`](protocol.md), "Flow control"). The 1.5 GB runs flooded from the game, whose lines are shorter in the
+heap; the slow catch-up on the low-RAM device was of 2,000 lines, as before, where bringing the app back took longer.
+
 ### Searching the game's text
 The title bar menu's search, or Ctrl+F on a keyboard, opens a bar over the main console that searches its scrollback (the
-lines the app keeps, `ProfileSession.MAX_LINES`) as desktop's search box does (`TConsole::slot_searchBufferUp`):
+lines the app keeps, `ProfileSession.maxLines`) as desktop's search box does (`TConsole::slot_searchBufferUp`):
 - Case is ignored. The first search goes up from the bottom, and each next one up (older, also the keyboard's search
   key, as desktop's Enter) or down (newer) from the line the last one found, which the console scrolls to. A found line
   since dropped from the scrollback counts as above all of it. Matches, overlapping ones too, are drawn black on yellow
@@ -1762,8 +1816,8 @@ Android options (`scripts/build-libmudlet-desktop.sh`) to run it. It checks:
 - a gag, a trigger's `echo()`, and an `echo()` after `deleteLine()`;
 - `showNotification()`, `echo()` and `cecho()`;
 - `clearWindow()`, and the replay after a clear;
-- a 3000-line flood that arrives whole and in order, and a UI that attaches after it replayed the ring's last 2000
-  lines after a `gap`, or only those after its `lastSeq`;
+- a 3000-line flood that arrives whole and in order, and a UI that attaches after it replayed the ring's last 2500
+  lines, the profile's scrollback length, after a `gap`, or only those after its `lastSeq`;
 - Lua errors;
 - the profile's save on quit;
 - `setAppState`: sysApplicationFocusChangeEvent to a Lua handler and a save each time the app leaves the front;
@@ -1919,6 +1973,10 @@ for a running profile is the one kept for its restore.
   said until then;
 - that two more profiles open beside the first, recording the engine's PSS (`dumpsys meminfo`) with one, two and
   three open in `memory.json` among its output, which "Memory per profile" below takes its figures from;
+- with a scrollback length of 10,000 lines in the last of them, what the lines cost the UI's Java heap and the engine's
+  PSS, the frames of a scroll through them (not on a TV, which a swipe leaves in touch mode) and a catch-up after
+  10,000 lines written while the UI was away, in `scrollback.json`, which "The screen's scrollback" above takes its
+  figures from;
 - that after `:engine` is killed, the UI starts a new engine and attaches to it;
 - that logcat never holds the password.
 
@@ -2167,7 +2225,7 @@ that attaches later is told too. The UI shows it as a marker line.
 - A game a script connected to with `connectToServer()` is reconnected at the UI's last address, or the profile's.
 - The engine cannot tell the user's force-stop, or an app update, from a kill, so it restores the profile when the
   app next starts it.
-- The engine's 2000-line scrollback is not kept; the UI keeps its own lines.
+- The engine's ring of the scrollback is not kept; the UI keeps its own lines.
 
 ## Qt internals relied on
 - **`org.qtproject.qt.android.QtServiceBase`** (from `Qt6Android.jar`).
@@ -2268,8 +2326,8 @@ that attaches later is told too. The UI shows it as a marker line.
   - A quick `stop()` followed by `start()` used to leave two reader threads
     fighting over the engine. It is fixed with a per-thread generation; the JVM
     test reproduces the bug and fails without the fix.
-  - Killing the UI process instead gives a new UI the full 2000-line ring plus a
-    `gap` marker, in 44 ms on the host.
+  - Killing the UI process instead gives a new UI the full ring, 2000 lines in
+    this test, plus a `gap` marker, in 44 ms on the host.
 - **Screen resized** (a foldable folding, split screen, the system's own change of size).
   - *Verified on the emulator (`MapBesideTextTest`).*
   - The manifest takes `screenSize`, `smallestScreenSize` and `screenLayout`
@@ -2409,8 +2467,9 @@ that attaches later is told too. The UI shows it as a marker line.
   - Compared with running everything in one process, the extra cost is a second
     ART runtime with its own heap and JIT. That is typically about 8-15 MB PSS
     for a process that runs only a service.
-  - The scrollback is held twice, by the UI and by the engine ring, at about
-    0.5-1 MB each for 2000 lines.
+  - The scrollback is held twice, by the UI and by the engine ring: about 190
+    bytes a line on the UI's Java heap, measured on Android 9, and a few hundred
+    in the ring ("The screen's scrollback" above).
   - Qt is mapped only in `:engine`, so nothing large is duplicated.
 - **Total estimate: 10-20 MB PSS** more than an in-process design. Not measured.
   On the phone, run `adb shell dumpsys meminfo org.mudlet.mudlet` and

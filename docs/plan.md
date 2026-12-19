@@ -244,7 +244,8 @@ scrollback, as desktop players do.
 
 **Engine.** `setTimeStampsShown()`, `timeStampsShownChanged`, `latencyChanged` upstream; `lineShown` carries
 `arrivalMSecs`, but the protocol's `line` has no time (protocol frame: `time` on `line`, a `latency` status, a
-`setTimeStamps` request). Scrollback length is the app's own ring (2000 lines today).
+`setTimeStamps` request). The screen and the engine's ring keep the game's scrollback length, from 2000 lines up to
+what the device gives the screen (status `scrollback`, `ScrollbackBudget.screenLines`).
 
 **Pull requests.**
 1. Select and copy: a line's Copy and Share in its long press menu, and TalkBack's action (#171); then a selection

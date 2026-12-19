@@ -800,7 +800,12 @@ a UI shows what it knows and ignores the rest. Now in use:
   `enableTimeStamps()` or `disableTimeStamps()`), and `false` once it closes; and `lag`: `<network> <processing>`, in
   seconds to the millisecond, what desktop Mudlet's latency box shows as `N:` and `S:` (`latencyChanged`), `-` for
   the network's while the game marks no prompts with GA or EOR, where the box shows `<no GA>`, and empty once the
-  profile closes.
+  profile closes; and `scrollback`, the lines of the main console the ring keeps and a UI is to keep, from 2000 up:
+  the profile's scrollback length (`consoleBufferSize`), clipped to the most the app gives the screen for the device
+  (`MUDLET_SCROLLBACK_SCREEN_LINES`, 100000 where it is not set), which `useMaxConsoleBufferSize` gives. Sent when a
+  profile loads and on each change, a `setSettings`'s at once and a script's `setConsoleBufferSize()` on the main
+  console within the next 1000 lines. A UI that has had none keeps as many lines as it would for the most, as the lines
+  it is replayed on attach come before the statuses.
 - **The engine host (`main.cpp`):** `enginePid`, `socketPath`, `appState`, `qtStartMsAfterAppOnCreate`,
   `qtStartMsAfterServiceOnCreate`, and on Android `serviceReadyWait` (`ok` or `timeout`).
 
@@ -901,8 +906,8 @@ the profile that lost the front and the one that took it.
 
 ## Attaching: hello, instance and lastSeq
 
-The engine keeps the last 2000 lines in a ring buffer, its current tail, and the last value of every status key. When
-a UI says `hello`, the engine sends, in this order:
+The engine keeps the last lines in a ring buffer, as many as its status `scrollback` says and never fewer than 2000,
+its current tail, and the last value of every status key. When a UI says `hello`, the engine sends, in this order:
 
 1. its own `hello`;
 2. `clear`, if the console was emptied after the line the UI says it has, or ever, for a UI that has none;

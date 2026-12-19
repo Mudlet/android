@@ -302,7 +302,7 @@ val settingsCatalogue: List<SettingEntry> by lazy {
             SettingsCategory.DISPLAY,
             Settings.consoleBufferSize,
             R.string.settings_console_buffer,
-            R.string.settings_console_buffer_hint,
+            R.string.settings_console_buffer_screen_hint,
             R.string.settings_console_buffer_keywords,
             valueText = R.plurals.settings_console_buffer_value,
             less = R.string.settings_console_buffer_less,

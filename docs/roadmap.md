@@ -51,9 +51,9 @@ The first usable client has:
 1. **Profiles.** A list of the player's games, each with its name, host, port, TLS, character name, password and
    "reconnect automatically". Add, edit, delete (with a confirmation), connect. The last-used profile is first.
 2. **Game screen.**
-   - The main console: scrollback (the 2000 lines the app keeps now), ANSI and 24-bit colours and styles, the
-     prompt as the tail. It follows new lines while at the bottom; scrolled up, it stays put and offers a "jump to
-     the bottom" button with a count of new lines.
+   - The main console: scrollback (the game's scrollback length, from 2000 lines up to what the device gives the
+     screen), ANSI and 24-bit colours and styles, the prompt as the tail. It follows new lines while at the bottom;
+     scrolled up, it stays put and offers a "jump to the bottom" button with a count of new lines.
    - The input line: Send on the keyboard's action key, the keyboard staying open after a send, history (the
      engine's, so the profile's earlier sessions count), Tab completion as a button, the text a script sets
      (`printCmdLine()`), and a masked field while the game hides input. Suggestions as the player types, since typing

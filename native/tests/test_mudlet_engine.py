@@ -124,7 +124,7 @@ def main():
         for checks in (bridge_refusals, builtin_lua_ready, input_line, console, client_name, screen_and_main_window, start_sizes, main_window_info, starter_ui_welcome,
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
-                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, profile_borders, script_items, variables, sounds,
+                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, scrollback_ring, profile_borders, script_items, variables, sounds,
                        clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
@@ -258,6 +258,13 @@ def engine_basics(port):
           f"replay holds only lines after the clear: {[(m['seq'], m['text']) for m in replayed]}")
     check(texts_of(msgs)[-1:] == ["You said: next"], f"and the open tail: {texts_of(msgs)[-1:]}")
 
+    # The ring keeps the profile's scrollback length, as status scrollback tells the UI
+    msgs = []
+    m = c.ask({"t": "setSettings", "values": {"consoleBufferSize": 2500}}, answers=("settings", "error"), collect=msgs)
+    told = seen_or_none(c, lambda x: x["t"] == "status" and x["key"] == "scrollback", msgs, 0, timeout=10)
+    check(m.get("values") == {"consoleBufferSize": 2500} and told and told["value"] == "2500",
+          f"status scrollback follows the length: {told}")
+
     # A flood: every line, in order
     msgs = []
     c.send({"t": "send", "text": "flood 3000"})
@@ -268,15 +275,15 @@ def engine_basics(port):
     tails = sum(1 for m in msgs if m["t"] == "tail")
     check(tails < 50, f"the tail is synced once a turn, not once a line: {tails} tail frames")
 
-    # The ring: a UI that attaches afresh is replayed the last 2000 lines (scrollbackLines) and a gap for the rest; one
-    # that names the instance and the last seq it has, only the lines it lacks
+    # The ring: a UI that attaches afresh is replayed the last 2500 lines, the scrollback length, and a gap for the
+    # rest; one that names the instance and the last seq it has, only the lines it lacks
     c.close()
     c = Client(SOCK)
     msgs = []
     synced = c.wait_for(lambda m: m["t"] == "synced", timeout=20, collect=msgs)
     replayed = lines_of(msgs)
-    check(len(replayed) == 2000 and all(m.get("replay") for m in replayed) and any(m["t"] == "gap" for m in msgs),
-          f"a fresh UI is replayed the 2000-line ring and a gap: {len(replayed)} lines")
+    check(len(replayed) == 2500 and all(m.get("replay") for m in replayed) and any(m["t"] == "gap" for m in msgs),
+          f"a fresh UI is replayed the 2500-line ring and a gap: {len(replayed)} lines")
     check("FLOOD DONE" in texts_of(msgs)[-2:], f"ending with the last lines seen: {texts_of(msgs)[-2:]}")
     kinds = [m["t"] for m in msgs]
     first_state = next(i for i, k in enumerate(kinds) if k in ("status", "history", "windows"))
@@ -5004,6 +5011,102 @@ def profile_settings():
     check("<consoleBufferSize>5000</consoleBufferSize>" in saved and "<useMaxConsoleBufferSize>yes</useMaxConsoleBufferSize>" in saved,
           f"and the save keeps the profile's size: {save}")
 
+
+
+def scrollback_ring():
+    """The ring a profile's socket replays to a UI keeps the profile's scrollback length, which status scrollback tells
+    the UI to keep too: clipped to the most the app gives the screen for the device (MUDLET_SCROLLBACK_SCREEN_LINES),
+    which "use maximum lines possible" gives; never under 2000 lines; the player's change taking effect at once, the
+    ring dropping its oldest lines for a shorter one; a script's setConsoleBufferSize() on the main console within the
+    next 1000 lines; and on the control socket, for a UI that leaves out profileSockets, the same."""
+    profile = "Ring Test"
+    proc, ctl = start_engine(profile, extra_env={"MUDLET_SCROLLBACK_SCREEN_LINES": "3000"})
+    msgs = []
+    ctl.wait_for(lambda m: m["t"] == "synced", collect=msgs)
+    ctl.close()
+    ctl = Client(SOCK, profile_sockets=True)
+    ctl.wait_for(lambda m: m["t"] == "synced", collect=msgs)
+    ctl.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+             "autoReconnect": False}, collect=msgs)
+    ctl.send({"t": "openProfile", "name": profile, "connect": False})
+    told = ctl.wait_for(lambda m: m["t"] == "openProfiles" and any(p["name"] == profile and p["state"] == "loaded"
+                                                                   for p in m["profiles"]), timeout=30, collect=msgs)
+    path = next(p["socket"] for p in told["profiles"] if p["name"] == profile)
+    seen = []
+    game = Client(path)
+    game.wait_for(lambda m: m["t"] == "synced", collect=seen)
+
+    def scrollback(since=0, timeout=10):
+        """The last status scrollback from seen[since:], or the next one; None for none."""
+        told = [m["value"] for m in seen[since:] if m["t"] == "status" and m["key"] == "scrollback"]
+        if told:
+            return told[-1]
+        m = seen_or_none(game, lambda m: m["t"] == "status" and m["key"] == "scrollback", seen, len(seen), timeout)
+        return m and m["value"]
+
+    def flood(n, tag):
+        since = len(seen)
+        game.send({"t": "runLua", "code": f'for i = 1, {n} do echo("{tag} " .. i .. "\\n") end echo("{tag} done\\n")'})
+        seen_or_next(game, shown(f"{tag} done"), seen, since, timeout=60)
+
+    def replayed():
+        """The lines a UI that attaches afresh to the profile's socket, which takes one at a time, is replayed, and
+        whether a gap came first."""
+        nonlocal game
+        game.close()
+        game = Client(path)
+        got = []
+        game.wait_for(lambda m: m["t"] == "synced", timeout=30, collect=got)
+        seen.extend(got)
+        return lines_of(got), any(m["t"] == "gap" for m in got)
+
+    told = scrollback()
+    check(told == "3000", f"a new profile's 100,000 lines are clipped to the most the device gives the screen: {told}")
+    flood(3500, "big")
+    lines, gap = replayed()
+    check(len(lines) == 3000 and gap and lines[-1]["text"] == "big done",
+          f"a UI that attaches is replayed that many, more than 2000, and a gap: {len(lines)}, gap {gap}")
+
+    since = len(seen)
+    m = game.ask({"t": "setSettings", "values": {"consoleBufferSize": 2500}}, answers=("settings", "error"), collect=seen)
+    told = scrollback(since)
+    lines, gap = replayed()
+    check(m.get("values") == {"consoleBufferSize": 2500} and told == "2500" and len(lines) == 2500 and gap,
+          f"a shorter scrollback length takes effect at once, the ring dropping its oldest lines: {told}, {len(lines)}")
+
+    since = len(seen)
+    game.ask({"t": "setSettings", "values": {"consoleBufferSize": 1000}}, answers=("settings", "error"), collect=seen)
+    told = scrollback(since)
+    flood(2500, "short")
+    lines, gap = replayed()
+    check(told == "2000" and len(lines) == 2000, f"under 2000 lines, the ring keeps 2000: {told}, {len(lines)}")
+
+    since = len(seen)
+    game.ask({"t": "setSettings", "values": {"useMaxConsoleBufferSize": True}}, answers=("settings", "error"), collect=seen)
+    told = scrollback(since)
+    check(told == "3000", f"the most lines possible are the most the device gives the screen: {told}")
+    game.ask({"t": "setSettings", "values": {"useMaxConsoleBufferSize": False}}, answers=("settings", "error"), collect=seen)
+
+    since = len(seen)
+    game.send({"t": "runLua", "code": 'setConsoleBufferSize("main", 2700, 100)'})
+    flood(1100, "script")
+    told = scrollback(since)
+    flood(1000, "after")
+    lines, gap = replayed()
+    check(told == "2700" and len(lines) == 2700,
+          f"a script's setConsoleBufferSize() on the main console is taken within 1000 lines: {told}, {len(lines)}")
+
+    # A UI that leaves out profileSockets is replayed from the control socket's ring, which follows the front profile's
+    game.close()
+    ctl.close()
+    legacy = Client(SOCK)
+    got = []
+    legacy.wait_for(lambda m: m["t"] == "synced", timeout=30, collect=got)
+    check(len(lines_of(got)) == 2700 and lines_of(got)[-1]["text"] == "after done",
+          f"and the control socket's ring, for a UI without profileSockets, keeps as many: {len(lines_of(got))}")
+    legacy.close()
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 def profile_borders():
     """The borders around the main console by getConfig()'s keys (scripts/mudlet-patches/0058-config-borders.patch), as the

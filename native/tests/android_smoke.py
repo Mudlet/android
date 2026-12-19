@@ -21,9 +21,12 @@ It installs and launches the app, then drives the UI through the debug build's S
      and an HLS stream over HTTP; the first ttsSpeak() is spoken (ttsSpeechStarted), when the device has a TTS engine;
   9. two more profiles open beside the first, on the same game, and the engine's PSS (dumpsys meminfo) with one, two
      and three open goes to <out>/memory.json, to size ControlBridge::maxOpenProfiles by;
-  10. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
+  10. with a scrollback length of 10,000 lines in the last of them, what the lines cost the UI's Java heap and the
+     engine's PSS, the frames of a scroll through them (dumpsys gfxinfo), and a catch-up after the game wrote 10,000
+     lines while the UI was in the background go to <out>/scrollback.json, to size ScrollbackBudget.screenLines by;
+  11. after the :engine process is killed, the UI starts a new engine, attaches to it and takes the kill for Android
      stopping the engine in the background (EngineStopped.kt), which it explains;
-  11. the profile's password is nowhere in logcat.
+  12. the profile's password is nowhere in logcat.
 If a process of the app crashes, it stops there and gives the crash from logcat, symbolised with ndk-stack when
 --symbols names the unstripped engine's directory and ANDROID_NDK_ROOT is set.
 
@@ -235,6 +238,78 @@ def engine_pss(pid):
     if not m:
         raise SmokeFailure(f"no total PSS in dumpsys meminfo {pid}:\n{out[:2000]}")
     return int(m.group(1))
+
+
+def app_java_heap(pid):
+    """The UI process's Java heap in kB, from dumpsys meminfo's App Summary."""
+    m = re.search(r"Java Heap:\s+(\d+)", shell(f"dumpsys meminfo {pid}"))
+    return int(m.group(1)) if m else None
+
+
+def frame_stats():
+    """The UI's drawn frames since the last reset: dumpsys gfxinfo's count, janky share and percentiles."""
+    out = shell(f"dumpsys gfxinfo {PKG}")
+    stats = {}
+    for key, pattern in (("frames", r"Total frames rendered:\s+(\d+)"), ("janky", r"Janky frames:\s+\d+ \(([\d.]+)%\)"),
+                         ("p50ms", r"50th percentile:\s+(\d+)ms"), ("p90ms", r"90th percentile:\s+(\d+)ms"),
+                         ("p99ms", r"99th percentile:\s+(\d+)ms")):
+        m = re.search(pattern, out)
+        stats[key] = float(m.group(1)) if m else None
+    return stats
+
+
+SCROLLBACK = 10000
+CATCH_UP = 10000
+
+
+def scrollback_costs(dev, engine_pid, result):
+    """What a game's scrollback length of 10,000 lines costs: the screen's Java heap and the engine's PSS for the lines
+    kept, the drawn frames of a scroll through them, and the catch-up of a UI that comes back after the game wrote
+    10,000 lines in the background, in time and bytes. Only measured, to docs/architecture.md's "Costs", as the
+    emulator's numbers are not a phone's."""
+    dev.command("lua", code=f'setConsoleBufferSize("main", {SCROLLBACK}, 1000) clearWindow()')
+    dev.wait("the console to empty", lambda s: s["linesKept"] == 0 and not s.get("tail"), 30)
+    time.sleep(MEMORY_SETTLE_S)
+    ui_pid = dev.command("state")["uiPid"]
+    before = {"uiHeapKb": dev.command("heap")["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
+              "enginePssKb": engine_pss(engine_pid)}
+    # From the engine's Lua, as the game's connection may have ended: lines of 60 characters in three colours
+    started = time.monotonic()
+    dev.command("lua", code='for i = 1, %d do cecho(string.format("<red>Line %%07d<reset> of the flood, some filler text '
+                            'to look like a <cyan>room\\n", i)) end echo("FLOOD DONE\\n")' % (SCROLLBACK + 2000))
+    state = dev.wait("the flood on screen", lambda s: line_with(s, "FLOOD DONE"), 300)
+    flood_s = time.monotonic() - started
+    time.sleep(MEMORY_SETTLE_S)
+    state = dev.command("heap")
+    kept = state["linesKept"]
+    after = {"uiHeapKb": state["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
+             "enginePssKb": engine_pss(engine_pid)}
+    result.update({"device": state["heap"], "maxLines": state["maxLines"],
+                   "scrollbackStatus": state["status"].get("scrollback"), "linesKept": kept,
+                   "floodSeconds": round(flood_s, 1), "before": before, "after": after,
+                   "uiBytesPerLine": (after["uiHeapKb"] - before["uiHeapKb"]) * 1024 // max(kept, 1)})
+
+    shell("dumpsys gfxinfo " + PKG + " reset")
+    width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
+    for _ in range(10):
+        shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
+    result["scrollFrames"] = frame_stats()
+
+    # Lines the game writes while the UI is away: the Activity stops, the UI detaches, and catches up as it comes back
+    dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '
+                            'missed in the background\\n") end echo("CATCH-UP DONE\\n") end)' % CATCH_UP)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(20)
+    started = time.monotonic()
+    shell(f"am start -n {ACTIVITY}")
+    state = dev.wait("the catch-up on screen", lambda s: line_with(s, "CATCH-UP DONE"), 120)
+    result["catchUpSeconds"] = round(time.monotonic() - started, 1)
+    sample = {"t": "line", "seq": 123456, "text": f"catch-up {CATCH_UP // 2} of the lines the screen missed in the background",
+              "runs": [[0, 60, -1, -1, 0, 0]], "prompt": False, "time": 1766000000000, "replay": True}
+    replayed = min(CATCH_UP, int(state["status"].get("scrollback") or 2000))
+    result["catchUpLines"] = replayed
+    result["catchUpBytesAbout"] = replayed * (4 + len(json.dumps(sample, separators=(",", ":"))))
+    result["linesKeptAfterCatchUp"] = state["linesKept"]
 
 
 # One AudioTrack or AAudio stream per line, its id (piid from API 30, ID before) ahead of its process
@@ -601,6 +676,16 @@ def run(dev, apk):
         json.dump({"pssKb": pss}, f, indent=1)
     ok(f"engine PSS by profiles open: {pss} kB; each profile after the first adds about "
        f"{(pss[3] - pss[1]) // 2} kB (ControlBridge::maxOpenProfiles caps them)")
+
+    step("scrollback in the front game: the screen's and the engine's memory for 10,000 lines, a scroll, a catch-up")
+    scrollback = {}
+    try:
+        scrollback_costs(dev, engine_pid, scrollback)
+    finally:
+        with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
+            json.dump(scrollback, f, indent=1)
+        log(f"scrollback: {json.dumps(scrollback)}")
+    ok("scrollback measured")
 
     step("kill the :engine process: the UI starts a new engine and attaches to it")
     dev.screenshot("before-kill.png")

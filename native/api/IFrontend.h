@@ -540,6 +540,10 @@ struct ErrorConsoleEntry
 class IFrontend
 {
 public:
+    // The fewest lines of the main console a UI keeps and the frontend replays to one (status scrollback), whatever
+    // the profile's scrollback length
+    static constexpr int leastScrollbackLines = 2000;
+
     virtual ~IFrontend() = default;
     // time: when the game's text arrived, or the profile wrote it, in milliseconds since the epoch, as the console's
     // timestamps show it. lineId: what lineUpdated names the line by, 0 for a line it never does.

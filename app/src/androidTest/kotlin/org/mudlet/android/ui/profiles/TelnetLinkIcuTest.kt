@@ -28,6 +28,13 @@ class TelnetLinkIcuTest {
     }
 
     @Test
+    fun takesAnUnderscoreAsDesktopsQtDoes() {
+        assertEquals("under_score.xn--bcher-kva.example", host("telnet://under_score.bücher.example"))
+        assertEquals("a_b.xn--bcher-kva.example", host("telnet://a\uFF3Fb.bücher.example"))
+        assertNull(host("telnet://a!b.bücher.example"))
+    }
+
+    @Test
     fun refusesAJoinerWhereItJoinsNothing() {
         assertNull(host("telnet://a\u200Db.example"))
     }

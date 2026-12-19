@@ -35,6 +35,8 @@ class TelnetLinkTest {
 
     private fun refused(text: String) = assertNull("$text is refused", TelnetLink.parse(text))
 
+    private fun refused(why: String, text: String) = assertNull("$text is refused: $why", TelnetLink.parse(text))
+
     @Test
     fun aLinkWithNoPortIsForTelnetsPortAndTelnetsForTls() {
         val plain = link("telnet://achaea.com")
@@ -102,8 +104,23 @@ class TelnetLinkTest {
 
     @Test
     fun aUnicodeNameKeepsTheAsciiRules() {
-        refused("telnet://under_score.bücher.example")
+        refused("telnet://a!b.bücher.example")
         refused("telnet://-a.bücher.example")
+        refused("parenthesised one maps to (1)", "telnet://\u2474.example")
+        refused("fullwidth ! maps to !", "telnet://a\uFF01b.bücher.example")
+    }
+
+    @Test
+    fun takesAnUnderscoreAsDesktopsQtDoes() {
+        assertEquals("under_score.example", link("telnet://Under_Score.example").host)
+        assertEquals("_service.example", link("telnet://_service.example").host)
+        assertEquals("under_score.xn--bcher-kva.example", link("telnet://under_score.bücher.example").host)
+        assertEquals("a fullwidth low line maps to one", "a_b.xn--bcher-kva.example", link("telnet://a\uFF3Fb.bücher.example").host)
+        assertEquals("xn--b_cher-3ya.example", link("telnet://bü_cher.example").host)
+        assertEquals("no address: no resolver reads one with \"_\"", "1_0.0.0.1", link("telnet://1_0.0.0.1").host)
+        assertEquals("_game", link("telnet://_game.example").newProfile(emptyList())?.name)
+        refused("telnet://-_.example")
+        refused("telnet://_-.example")
     }
 
     @Test
@@ -144,9 +161,9 @@ class TelnetLinkTest {
         refused("telnet://")
         refused("telnet://:23")
         refused("telnet://hero@")
-        refused("telnet://under_score.example")
         refused("telnet://a..b")
         refused("telnet://-a.example")
+        refused("telnet://a-.example")
         refused("telnet://a%2eexample")
         refused("telnet://1.2.3")
         refused("telnet://256.0.0.1")

@@ -23,6 +23,10 @@ Commands a client may send (one per line):
   identify        -> each way a game asks what the client is called: DO TTYPE and its SEND, DO NEW-ENVIRON and a SEND
                      of the user variable CLIENT_NAME, WILL MSDP, WILL GMCP, WILL ATCP, and WILL MXP with a <VERSION>
                      request; then "Identify sent". The answers are in SUBNEGOTIATIONS, and MXP's is a line in RECEIVED
+  truecolour      -> TRUECOLOUR_LINE: orange 24-bit text, then 24-bit text on a deep blue background
+  room            -> GMCP Room.Info with ROOM_INFO, the Town Square as IRE's games send it, then "You are in the Town
+                     Square."
+  msdp            -> IAC WILL MSDP and the MSDP variable HEALTH with 100, then "MSDP sent"
   quit            -> close
 Any other line gets "Huh?", without the line, so a password the client sends never comes back as text.
 
@@ -83,6 +87,11 @@ BANNER = (
 _LAST_LINE = BANNER.rindex(b"\r\n", 0, -len(PROMPT) - 2) + 2
 BANNER_PROMPT_LATE = (BANNER[:_LAST_LINE], BANNER[_LAST_LINE : -len(PROMPT)], PROMPT)
 BANNER_PAUSE_S = 0.1
+# A line in 24-bit colour, foreground and background
+TRUECOLOUR_LINE = b"\x1b[38;2;255;128;0morange 24-bit\x1b[0m \x1b[48;2;0;64;128mon deep blue\x1b[0m\r\n"
+# GMCP Room.Info's JSON for the Town Square, as IRE's games send it
+ROOM_INFO = {"num": 1001, "name": "Town Square", "area": "Town", "environment": "Urban", "coords": "1,0,0,0",
+             "exits": {"n": 1002, "e": 1003}}
 # A game that has sent no GA (yet): its prompt has neither a line feed nor GA after it
 LOGIN_BANNER = b"Welcome\r\nLogin: "
 
@@ -248,6 +257,14 @@ class Session(threading.Thread):
                          + bytes([IAC, DO, NEW_ENVIRON, IAC, SB, NEW_ENVIRON, SEND, ENVIRON_USERVAR]) + b"CLIENT_NAME" + bytes([IAC, SE])
                          + bytes([IAC, WILL, MSDP, IAC, WILL, GMCP, IAC, WILL, ATCP, IAC, WILL, MXP])
                          + b"\x1b[1z<VERSION>\r\nIdentify sent\r\n")
+        elif line == "truecolour":
+            conn.sendall(TRUECOLOUR_LINE)
+        elif line == "room":
+            conn.sendall(bytes([IAC, SB, GMCP]) + b"Room.Info " + json.dumps(ROOM_INFO).encode() + bytes([IAC, SE])
+                         + b"You are in the Town Square.\r\n")
+        elif line == "msdp":
+            conn.sendall(bytes([IAC, WILL, MSDP, IAC, SB, MSDP, MSDP_VAR]) + b"HEALTH" + bytes([MSDP_VAL]) + b"100"
+                         + bytes([IAC, SE]) + b"MSDP sent\r\n")
         elif line == "quit":
             conn.sendall(b"Bye\r\n")
             return False

@@ -298,7 +298,9 @@ def scrollback_costs(dev, engine_pid, result):
     # Lines the game writes while the UI is away: the Activity stops, the UI detaches, and catches up as it comes back
     dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '
                             'missed in the background\\n") end echo("CATCH-UP DONE\\n") end)' % CATCH_UP)
-    shell("input keyevent KEYCODE_HOME")
+    # Covered by Settings, not sent Home: on a TV the launcher then shows windows of its own, which take the focus from
+    # the instrumented tests that follow
+    shell("am start -W -a android.settings.SETTINGS")
     time.sleep(20)
     started = time.monotonic()
     shell(f"am start -n {ACTIVITY}")

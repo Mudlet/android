@@ -2455,8 +2455,9 @@ void MudletProfile::reportScrollback()
 
 void MudletProfile::lineSent()
 {
-    if (++mLinesSinceScrollbackRead >= 1000) {
-        reportScrollback();
+    // Queued: a line is sent from THeadlessSession's lineShown handler, in which it refuses to be read
+    if (++mLinesSinceScrollbackRead == 1000) {
+        QMetaObject::invokeMethod(this, &MudletProfile::reportScrollback, Qt::QueuedConnection);
     }
 }
 

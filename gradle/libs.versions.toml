@@ -20,7 +20,7 @@ navigation = "2.9.6"
 # Where a foldable folds, for the game screen half open as a laptop is (TabletopFold)
 window = "1.5.0"
 junit = "4.13.2"
-json = "20260814"
+json = "20261213"
 # Instrumented tests (androidTest), run on the emulator by native/tests/android_instrumented.py
 androidx-test = "1.7.0"
 androidx-test-junit = "1.3.0"

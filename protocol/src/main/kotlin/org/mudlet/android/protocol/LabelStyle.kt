@@ -740,8 +740,10 @@ data class LabelStyle(
             "border-width" -> boxLength(splitTopLevel(value, ' ').first())?.let { copy(borderWidth = it) } ?: this
 
             // Qt reads the top edge's style off the first, which is native only by that name
-            "border-style" -> (value.lowercase().takeIf { it in BORDER_STYLES }?.let { copy(borderStyled = it != "none") } ?: this)
-                .copy(nativeBorder = splitTopLevel(value, ' ').firstOrNull().equals("native", ignoreCase = true))
+            "border-style" -> splitTopLevel(value, ' ').firstOrNull().let { top ->
+                (top?.lowercase()?.takeIf { it in BORDER_STYLES }?.let { copy(borderStyled = it != "none") } ?: this)
+                    .copy(nativeBorder = top.equals("native", ignoreCase = true))
+            }
 
             // Not drawn, but each takes the native border away as `border` and `border-style` do
             "border-top" -> copy(nativeBorder = borderParts(value).style.equals("native", ignoreCase = true))

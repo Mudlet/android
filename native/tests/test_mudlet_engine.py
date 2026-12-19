@@ -410,7 +410,7 @@ def tls_checks(plain_port):
     statuses = [(m["key"], m["value"]) for m in msgs if m["t"] == "status"]
     check(("connection", "connected") not in statuses, f"no connection over an untrusted certificate: {statuses}")
     check(not any("Red bold" in t for t in texts_of(msgs)), "and none of the game's text")
-    check([r for r, _ in fake_telnet.TLS_HANDSHAKES] == ["failed"],
+    check([r for r, *_ in fake_telnet.TLS_HANDSHAKES] == ["failed"],
           f"the server saw the handshake end unfinished: {fake_telnet.TLS_HANDSHAKES}")
     m = seen_or_next(c, lambda m: m["t"] == "certificateRefused", msgs, 0, timeout=10, what="certificateRefused")
     check(m.get("refused") is True and m.get("selfSigned") is True and m.get("expired") is False and m.get("others") is False,
@@ -458,7 +458,7 @@ def tls_checks(plain_port):
     c.send({"t": "send", "text": "tls"})
     m = c.wait_for(lambda m: m["t"] in ("line", "tail") and m["text"].startswith("TLS: "), collect=msgs)
     check(m["text"].startswith("TLS: TLSv1."), f"the game sees an encrypted connection: {m['text']}")
-    check([r for r, _ in fake_telnet.TLS_HANDSHAKES] == ["failed", "ok"], f"handshakes: {fake_telnet.TLS_HANDSHAKES}")
+    check([r for r, *_ in fake_telnet.TLS_HANDSHAKES] == ["failed", "ok"], f"handshakes: {fake_telnet.TLS_HANDSHAKES}")
 
     # An expired certificate is still refused: accepting self-signed ones lets only that error past
     c.send({"t": "disconnect"})
@@ -557,9 +557,9 @@ def secure_offer(plain_port):
     wait_status(c, "connection", lambda v: v == "connected", msgs)
     # The fake game notes its side of the handshake after the engine may already say it is connected
     deadline = time.monotonic() + 5
-    while "ok" not in [r for r, _ in fake_telnet.TLS_HANDSHAKES[handshakes:]] and time.monotonic() < deadline:
+    while "ok" not in [r for r, *_ in fake_telnet.TLS_HANDSHAKES[handshakes:]] and time.monotonic() < deadline:
         time.sleep(0.05)
-    check("ok" in [r for r, _ in fake_telnet.TLS_HANDSHAKES[handshakes:]], f"the game's port saw a handshake: {fake_telnet.TLS_HANDSHAKES[handshakes:]}")
+    check("ok" in [r for r, *_ in fake_telnet.TLS_HANDSHAKES[handshakes:]], f"the game's port saw a handshake: {fake_telnet.TLS_HANDSHAKES[handshakes:]}")
     c.send({"t": "send", "text": "tls"})
     m = c.wait_for(lambda m: m["t"] in ("line", "tail") and m["text"].startswith("TLS: "), collect=msgs)
     check(m["text"].startswith("TLS: TLSv1."), f"the game sees an encrypted connection: {m['text']}")

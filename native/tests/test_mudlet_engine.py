@@ -128,8 +128,8 @@ def main():
                        clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
-        checks = secure_offer
-        checks(port)
+        for checks in (secure_offer, secure_offer_busy):
+            checks(port)
     except Exception as e:
         # A wait that timed out, or an engine that did not start: the rest cannot run, but the log says why
         check(False, f"stopped in {checks.__name__}: {e!r}")
@@ -571,6 +571,100 @@ def secure_offer(plain_port):
     c.send({"t": "connect", "host": "localhost", "port": tls_port, "tls": True})
     m = wait_status(c, "connection", lambda v: v == "connected" or v.startswith("error:"), msgs)
     check(m["value"] == "connected", f"a connect with the secure port and TLS is taken: {m['value']}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+
+
+def secure_offer_busy(plain_port):
+    """An answer to the game's offer of its secure port while another profile loads, refused as the profile is busy,
+    with the offer standing: the offer is made again once that load has ended, once for any number of such refusals,
+    and is answered then. The other profile's script asks for a file as it loads, so its load waits for the pick's
+    answer while the engine reads the sockets."""
+    tls_port = fake_telnet.start_in_thread(tls=self_signed_context())
+    profile, loader = "Secure Busy", "Secure Busy Loader"
+    proc, c = start_engine(profile)
+    c.close()
+    ctl = Client(SOCK, profile_sockets=True)
+    listed = []
+    ctl.wait_for(lambda m: m["t"] == "synced", collect=listed)
+
+    def ask(msg):
+        return ctl.ask(msg, timeout=30, collect=listed, answers=("profiles", "openProfiles", "error"))
+
+    def socket_of(name, since):
+        """The socket of the open profile name once it has loaded, as the control socket said since listed[since]."""
+        def loaded(m):
+            return m["t"] == "openProfiles" and any(p["name"] == name and p["state"] == "loaded" for p in m["profiles"])
+        told = [m for m in listed[since:] if loaded(m)]
+        m = told[-1] if told else ctl.wait_for(loaded, timeout=60, collect=listed)
+        return next(p["socket"] for p in m["profiles"] if p["name"] == name)
+
+    ask({"t": "saveProfile", "name": profile, "host": "localhost", "port": plain_port, "tls": False, "login": "",
+         "autoReconnect": False})
+    ask({"t": "saveProfile", **profile_checks.profile(loader, 1)})
+    since = len(listed)
+    ask({"t": "openProfile", "name": loader, "connect": False})
+    loading = Client(socket_of(loader, since))
+    frames = []
+    loading.wait_for(lambda m: m["t"] == "synced", collect=frames)
+    # Not as it is made or turned on, when it runs too, but as it loads; permScript makes it off
+    loading.send({"t": "runLua", "code": 'madeNow = true permScript("Pick as it loads", "", '
+                                         '[[if not madeNow then madeNow = true invokeFileDialog(true, "As it loads") end]]) '
+                                         'enableScript("Pick as it loads")'})
+    m = wait_status(loading, "luaResult", lambda v: True, frames)
+    check(m["value"] == "ran", f"the loader's script is made: {m}")
+    ctl.send({"t": "setAppState", "active": False, "minimized": False})
+    m = wait_status(ctl, "save", lambda v: True, listed)
+    check(m["value"] == "saved", f"and saved: {m}")
+    ctl.send({"t": "setAppState", "active": True, "minimized": False})
+    loading.close()
+    ask({"t": "closeProfile", "name": loader})
+    ctl.wait_for(lambda m: m["t"] == "openProfiles" and not m["profiles"], timeout=30, collect=listed)
+
+    since = len(listed)
+    ask({"t": "openProfile", "name": profile, "connect": False})
+    offer = Client(socket_of(profile, since))
+    msgs = []
+    offer.wait_for(lambda m: m["t"] == "synced", collect=msgs)
+    offer.send({"t": "connect", "host": "localhost", "port": plain_port, "tls": False})
+    wait_status(offer, "connection", lambda v: v == "connected", msgs)
+    offer.send({"t": "send", "text": f"mssp {tls_port}"})
+    offer.wait_for(lambda m: m["t"] == "secureOffer" and m["offered"], timeout=10, collect=msgs)
+
+    def answer(accept):
+        """answerSecureOffer on the profile's socket: why it was refused, or None once the offer is taken."""
+        offer.next_id += 1
+        request_id = f"answer{offer.next_id}"
+        offer.send({"t": "answerSecureOffer", "accept": accept, "id": request_id})
+        m = offer.wait_for(lambda m: (m["t"] == "error" and m.get("re") == request_id)
+                           or (m["t"] == "secureOffer" and not m["offered"]), timeout=10, collect=msgs)
+        return m.get("message")
+
+    since = len(listed)
+    ctl.send({"t": "openProfile", "name": loader, "connect": False, "alongside": True})
+    pick = seen_or_none(ctl, lambda m: m["t"] == "pickFile", listed, since, timeout=60)
+    check(pick is not None and pick.get("title") == "As it loads", f"the loader's script asks for a file as it loads: {pick}")
+    if pick is None:
+        stop_engine(proc)
+        return
+    busy = "answerSecureOffer: the profile is busy; answer again in a moment"
+    refused = [answer(False), answer(False)]
+    check(refused == [busy, busy], f"two answers while the other profile loads are refused as busy: {refused}")
+    mark = len(msgs)
+    ctl.send({"t": "answerPickFile", "id": pick["id"], "path": ""})
+    socket_of(loader, since)
+    again = seen_or_none(offer, lambda m: m["t"] == "secureOffer" and m["offered"], msgs, mark, timeout=10)
+    check(again is not None, f"the offer is made again once the other profile has loaded: {msgs[mark:][-5:]}")
+    try:
+        offer.wait_for(lambda m: False, timeout=3, collect=msgs)
+    except TimeoutError:
+        pass
+    made = [m for m in msgs[mark:] if m["t"] == "secureOffer" and m["offered"]]
+    check(len(made) == 1, f"and only once for the two refusals: {made}")
+    taken = answer(False)
+    check(taken is None, f"the offer made again is answered: {taken}")
+    offer.close()
+    ctl.close()
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

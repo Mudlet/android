@@ -338,6 +338,8 @@ private:
     bool mMapDownloadCancelled = false;
     // The game's offer of its secure port waits for the player's answer
     bool mSecureOffer = false;
+    // An answer to it was refused as the profile was busy: it is offered again once no profile loads
+    bool mSecureOfferAgain = false;
     // A replay is being recorded, with the replays in the log folder as it began, as libmudlet does not say which file
     // a recording is saved to; and the file of the last one saved
     bool mRecording = false;

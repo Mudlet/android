@@ -2579,8 +2579,19 @@ QString MudletProfile::answerSecureOffer(bool accept)
     if (!mSecureOffer) {
         return QStringLiteral("the game has offered no secure port to answer");
     }
-    // A save waiting to be applied would put back the address a yes replaces
+    // A save waiting to be applied would put back the address a yes replaces. A UI that puts the offer away on a refusal
+    // has nothing left to answer, so it is offered again once no profile loads: a save waits only for a load, and is
+    // applied first, as what waits for one runs in the order it was asked.
     if (mSaved || mEngine.loadingOther(this)) {
+        if (!mSecureOfferAgain) {
+            mSecureOfferAgain = true;
+            mEngine.later(this, [this] {
+                mSecureOfferAgain = false;
+                if (mSecureOffer && loaded()) {
+                    mFrontend->secureOffer(true);
+                }
+            });
+        }
         return QStringLiteral("the profile is busy; answer again in a moment");
     }
     // Before the answer, which closes the connection. Mudlet lets the offer go even when it does not take the answer.

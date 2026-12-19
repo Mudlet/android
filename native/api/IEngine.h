@@ -188,7 +188,8 @@ public:
     // Aborts that download, as the Abort of Mudlet's progress dialog does, while it still can be
     virtual QString cancelMapDownload() = 0;
     // Answers IFrontend::secureOffer() as the GUI's Yes and No do: yes stores the secure port with TLS on and connects
-    // there; no connects again where it was and stops the profile asking. Else why it was not taken.
+    // there; no connects again where it was and stops the profile asking. Else why it was not taken. When it is refused
+    // as the profile is busy, the offer stands and IFrontend::secureOffer(true) comes again once no profile loads.
     virtual QString answerSecureOffer(bool accept) = 0;
     // The GUI's emergency stop: true turns off the profile's triggers, aliases, timers and key bindings and keeps events
     // from its scripts, false turns on again what it turned off, as IFrontend::scriptsStopped() follows. Else why not.

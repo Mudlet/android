@@ -29,7 +29,7 @@ Any other line gets "Huh?", without the line, so a password the client sends nev
 A banner given as a tuple goes out part by part, BANNER_PAUSE_S apart.
 
 Given an ssl.SSLContext, it speaks TLS on its port: each connection's handshake comes first, and its outcome is
-appended to TLS_HANDSHAKES.
+appended to TLS_HANDSHAKES, with what the client sent after it.
 """
 import json
 import socket
@@ -52,8 +52,11 @@ FLOOD_TIMES = []
 ACCEPTED = []
 # time.perf_counter() just before the latest "banner" went out, and before ga-partial's "line-end"
 SENT = {}
-# ("ok", protocol) or ("failed", why) for each TLS connection, in the order their handshakes ended
+# ["ok", protocol, bytes the client sent after it] or ["failed", why, 0] for each TLS connection, in the order their
+# handshakes ended
 TLS_HANDSHAKES = []
+# When this module was loaded, which the TLS connections' times count from
+STARTED = time.monotonic()
 # Every line any client sent, in order
 RECEIVED = []
 # (columns, rows) of every NAWS any client sent, in order
@@ -98,13 +101,22 @@ class Session(threading.Thread):
         conn = self.conn
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         if self.tls is not None:
+            # Said as it happens, with when: the client's report comes only once it ends, and a handshake that
+            # never ends shows only here
+            started = time.monotonic()
+            print(f"fake game over TLS: a connection at {started - STARTED:.1f} s", flush=True)
             try:
                 conn = self.conn = self.tls.wrap_socket(conn, server_side=True)
             except (ssl.SSLError, OSError) as e:
-                TLS_HANDSHAKES.append(("failed", str(e)))
+                TLS_HANDSHAKES.append(["failed", str(e), 0])
+                print(f"fake game over TLS: its handshake failed after {time.monotonic() - started:.1f} s: {e}",
+                      flush=True)
                 conn.close()
                 return
-            TLS_HANDSHAKES.append(("ok", conn.version()))
+            self.handshake = ["ok", conn.version(), 0]
+            TLS_HANDSHAKES.append(self.handshake)
+            print(f"fake game over TLS: its handshake ended after {time.monotonic() - started:.1f} s, "
+                  f"{conn.version()}", flush=True)
         SENT["banner"] = time.perf_counter()
         for n, part in enumerate(self.banner):
             if n:
@@ -117,6 +129,8 @@ class Session(threading.Thread):
                 data = conn.recv(65536)
                 if not data:
                     return
+                if self.tls is not None:
+                    self.handshake[2] += len(data)
                 i = 0
                 while i < len(data):
                     b = data[i]

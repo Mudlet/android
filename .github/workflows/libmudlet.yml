@@ -426,12 +426,15 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.device == 'tv' && 'tv_1080p' || '' }}
           cores: 4
-          ram-size: ${{ matrix.memory == 'low' && '1536M' || '4096M' }}
-          heap-size: ${{ matrix.memory == 'low' && '128M' || '' }}
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.memory == 'low' && '-prop ro.config.low_ram=true' || '' }}
+          ram-size: ${{ matrix.memory == 'low' && '1024M' || '4096M' }}
           disk-size: 6G
           # one line: the action runs each line of a script in a shell of its own
           script: >-
+            if [ "${{ matrix.memory }}" = low ]; then adb root; sleep 5; adb wait-for-device;
+            adb shell setprop ro.config.low_ram true; adb shell setprop dalvik.vm.heapgrowthlimit 128m;
+            adb shell stop; adb shell start; sleep 20; adb wait-for-device;
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 20;
+            adb shell getprop ro.config.low_ram; adb shell getprop dalvik.vm.heapgrowthlimit; fi;
             python3 native/tests/android_smoke.py --apk app/build/outputs/apk/debug/app-debug.apk --out device-tests
             --symbols native/build-android-x86_64-mudlet/enginehost
 

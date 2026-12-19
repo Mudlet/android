@@ -261,9 +261,9 @@ def engine_basics(port):
     # The ring keeps the profile's scrollback length, as status scrollback tells the UI
     msgs = []
     m = c.ask({"t": "setSettings", "values": {"consoleBufferSize": 2500}}, answers=("settings", "error"), collect=msgs)
-    told = [x["value"] for x in msgs if x["t"] == "status" and x["key"] == "scrollback"]
-    told = told[-1] if told else wait_status(c, "scrollback", lambda v: True, msgs, timeout=10)["value"]
-    check(m.get("values") == {"consoleBufferSize": 2500} and told == "2500", f"status scrollback follows the length: {told}")
+    told = seen_or_none(c, lambda x: x["t"] == "status" and x["key"] == "scrollback", msgs, 0, timeout=10)
+    check(m.get("values") == {"consoleBufferSize": 2500} and told and told["value"] == "2500",
+          f"status scrollback follows the length: {told}")
 
     # A flood: every line, in order
     msgs = []
@@ -5037,9 +5037,12 @@ def scrollback_ring():
     game.wait_for(lambda m: m["t"] == "synced", collect=seen)
 
     def scrollback(since=0, timeout=10):
-        """The last status scrollback from seen[since:], or the next one."""
+        """The last status scrollback from seen[since:], or the next one; None for none."""
         told = [m["value"] for m in seen[since:] if m["t"] == "status" and m["key"] == "scrollback"]
-        return told[-1] if told else wait_status(game, "scrollback", lambda v: True, seen, timeout=timeout)["value"]
+        if told:
+            return told[-1]
+        m = seen_or_none(game, lambda m: m["t"] == "status" and m["key"] == "scrollback", seen, len(seen), timeout)
+        return m and m["value"]
 
     def flood(n, tag):
         since = len(seen)
@@ -5088,7 +5091,10 @@ def scrollback_ring():
     game.send({"t": "runLua", "code": 'setConsoleBufferSize("main", 2700, 100)'})
     flood(1100, "script")
     told = scrollback(since)
-    check(told == "2700", f"a script's setConsoleBufferSize() on the main console is taken within 1000 lines: {told}")
+    flood(1000, "after")
+    lines, gap = replayed()
+    check(told == "2700" and len(lines) == 2700,
+          f"a script's setConsoleBufferSize() on the main console is taken within 1000 lines: {told}, {len(lines)}")
 
     # A UI that leaves out profileSockets is replayed from the control socket's ring, which follows the front profile's
     game.close()
@@ -5096,9 +5102,8 @@ def scrollback_ring():
     legacy = Client(SOCK)
     got = []
     legacy.wait_for(lambda m: m["t"] == "synced", timeout=30, collect=got)
-    flood_lines = [m for m in lines_of(got) if m["text"].startswith("script ")]
-    check(len(lines_of(got)) == 2700, f"and the control socket's ring, for a UI without profileSockets, keeps as many: "
-                                      f"{len(lines_of(got))}, {len(flood_lines)} of the last flood")
+    check(len(lines_of(got)) == 2700 and lines_of(got)[-1]["text"] == "after done",
+          f"and the control socket's ring, for a UI without profileSockets, keeps as many: {len(lines_of(got))}")
     legacy.close()
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")

@@ -1,5 +1,6 @@
 package org.mudlet.android.debug
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -23,7 +24,8 @@ import org.mudlet.android.ui.UiLine
  * "Android" if absent; --es login; --es password), which saves the profile, stores the password as the profile editor
  * does and opens the profile with the password read back, as the profile list's Connect does; openAlongside (--es
  * profile, --es host, --ei port), which saves that profile and opens it beside those open, where it becomes the front;
- * lua (--es code); send (--es text); kill (the :engine process, as the low-memory killer would). Every command answers with the UI's
+ * lua (--es code); send (--es text); heap (collects the garbage, then puts the Java heap in use and what bounds the
+ * screen's lines in the state's "heap"); kill (the :engine process, as the low-memory killer would). Every command answers with the UI's
  * state as base64 JSON in the broadcast's result data: result code 0 if the command was carried out, 1 if not, with
  * "error" saying why. A connect's profile requests are answered later: "profileAnswer" in the state is "waiting", "ok"
  * or the engine's reason for refusing one, and "open" lists each open profile with its status profile.
@@ -68,6 +70,11 @@ class SmokeTestReceiver : BroadcastReceiver() {
                 if (text == null) "send needs --es text" else sendOrError(Requests.send(text))
             }
 
+            "heap" -> {
+                heap = javaHeap(context)
+                null
+            }
+
             "kill" -> if (c.enginePid > 0) {
                 c.killEngineProcess()
                 null
@@ -104,6 +111,21 @@ class SmokeTestReceiver : BroadcastReceiver() {
         return if (profileAnswer == "waiting") null else profileAnswer
     }
 
+    private fun javaHeap(context: Context): JSONObject {
+        val runtime = Runtime.getRuntime()
+        repeat(3) {
+            runtime.gc()
+            System.runFinalization()
+        }
+        val manager = context.getSystemService(ActivityManager::class.java)
+        return JSONObject()
+            .put("usedKb", (runtime.totalMemory() - runtime.freeMemory()) / 1024)
+            .put("memoryClassMb", manager.memoryClass)
+            .put("lowRam", manager.isLowRamDevice)
+            
+            .put("consoleMaxLines", org.mudlet.android.engine.EngineScrollback.maxLines(context))
+    }
+
     // To the front profile, the one the connect opened
     private fun sendOrError(message: JSONObject): String? = notSentError(EngineClient.front.send(message))
 
@@ -126,6 +148,9 @@ class SmokeTestReceiver : BroadcastReceiver() {
             // The engine's statuses and the front profile's, as the self-test screen shows them
             .put("status", JSONObject(c.engineStatus + p.status))
             .put("lines", lines)
+            .put("linesKept", p.lines.size)
+            .put("maxLines", org.mudlet.android.ui.ProfileSession.MAX_LINES)
+            .put("heap", heap ?: JSONObject.NULL)
             .put("tail", p.tail?.toJson() ?: JSONObject.NULL)
             .put("profiles", JSONArray(c.profiles.orEmpty().map { it.toJson() }))
             .put("profileAnswer", profileAnswer)
@@ -161,6 +186,9 @@ class SmokeTestReceiver : BroadcastReceiver() {
     private companion object {
         // The answer to the last connect's profile requests, which come after its broadcast was answered
         var profileAnswer = ""
+
+        // The last heap command's measure, which later commands' states carry too
+        var heap: JSONObject? = null
 
         // Enough for the banner and the test's own lines; a broadcast's result travels in one binder transaction
         const val LINES = 60

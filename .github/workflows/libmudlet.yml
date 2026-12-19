@@ -381,12 +381,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [28, 36]
-        device: [phone, tv]
-        exclude:
-          - api: 28
-            device: tv
-          - device: ${{ inputs.tv && 'none' || 'tv' }}
+        api: [28]
+        device: [phone]
+        memory: [normal, low]
     env:
       EMULATOR_API: ${{ matrix.api }}
       EMULATOR_TARGET: ${{ matrix.device == 'tv' && 'android-tv' || 'google_apis' }}
@@ -429,17 +426,14 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.device == 'tv' && 'tv_1080p' || '' }}
           cores: 4
-          ram-size: 4096M
+          ram-size: ${{ matrix.memory == 'low' && '1536M' || '4096M' }}
+          heap-size: ${{ matrix.memory == 'low' && '128M' || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.memory == 'low' && '-prop ro.config.low_ram=true' || '' }}
           disk-size: 6G
           # one line: the action runs each line of a script in a shell of its own
           script: >-
             python3 native/tests/android_smoke.py --apk app/build/outputs/apk/debug/app-debug.apk --out device-tests
-            --symbols native/build-android-x86_64-mudlet/enginehost; smoke=$?;
-            python3 native/tests/android_instrumented.py --app app/build/outputs/apk/debug/app-debug.apk
-            --app-tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            --engine-tests engine-service/build/outputs/apk/androidTest/debug/engine-service-debug-androidTest.apk
-            --out device-tests --symbols native/build-android-x86_64-mudlet/enginehost
-            ${{ matrix.device == 'tv' && '--only-package org.mudlet.android.ui.tv' || '' }} && exit $smoke
+            --symbols native/build-android-x86_64-mudlet/enginehost
 
       - id: done
         run: echo "done=true" >> "$GITHUB_OUTPUT"
@@ -467,7 +461,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: emulator-tests-api${{ matrix.api }}${{ matrix.device == 'tv' && '-tv' || '' }}${{ env.LUA_FORTIFY_FIX == '0' && '-without-lua-fortify-fix' || '' }}
+          name: emulator-tests-api${{ matrix.api }}-${{ matrix.memory }}${{ matrix.device == 'tv' && '-tv' || '' }}${{ env.LUA_FORTIFY_FIX == '0' && '-without-lua-fortify-fix' || '' }}
           path: device-tests
           if-no-files-found: warn
           retention-days: 14

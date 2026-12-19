@@ -237,6 +237,76 @@ def engine_pss(pid):
     return int(m.group(1))
 
 
+def app_java_heap(pid):
+    """The UI process's Java heap in kB, from dumpsys meminfo's App Summary."""
+    m = re.search(r"Java Heap:\s+(\d+)", shell(f"dumpsys meminfo {pid}"))
+    return int(m.group(1)) if m else None
+
+
+def frame_stats():
+    """The UI's drawn frames since the last reset: dumpsys gfxinfo's count, janky share and percentiles."""
+    out = shell(f"dumpsys gfxinfo {PKG}")
+    stats = {}
+    for key, pattern in (("frames", r"Total frames rendered:\s+(\d+)"), ("janky", r"Janky frames:\s+\d+ \(([\d.]+)%\)"),
+                         ("p50ms", r"50th percentile:\s+(\d+)ms"), ("p90ms", r"90th percentile:\s+(\d+)ms"),
+                         ("p99ms", r"99th percentile:\s+(\d+)ms")):
+        m = re.search(pattern, out)
+        stats[key] = float(m.group(1)) if m else None
+    return stats
+
+
+SCROLLBACK = 10000
+CATCH_UP = 10000
+
+
+def scrollback_costs(dev, engine_pid):
+    """What a game's scrollback length of 10,000 lines costs: the screen's Java heap and the engine's PSS for the lines
+    kept, the drawn frames of a scroll through them, and the catch-up of a UI that comes back after the game wrote
+    10,000 lines in the background, in time and bytes. Only measured, to docs/architecture.md's "Costs", as the
+    emulator's numbers are not a phone's."""
+    dev.command("lua", code=f'setConsoleBufferSize("main", {SCROLLBACK}, 1000) clearWindow()')
+    dev.wait("the console to empty", lambda s: s["linesKept"] == 0 and not s.get("tail"), 30)
+    time.sleep(MEMORY_SETTLE_S)
+    ui_pid = dev.command("state")["uiPid"]
+    before = {"uiHeapKb": dev.command("heap")["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
+              "enginePssKb": engine_pss(engine_pid)}
+    started = time.monotonic()
+    dev.command("send", text=f"flood {SCROLLBACK + 2000}")
+    state = dev.wait("the flood on screen", lambda s: line_with(s, "FLOOD DONE"), 300)
+    flood_s = time.monotonic() - started
+    time.sleep(MEMORY_SETTLE_S)
+    state = dev.command("heap")
+    kept = state["linesKept"]
+    after = {"uiHeapKb": state["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
+             "enginePssKb": engine_pss(engine_pid)}
+    result = {"device": state["heap"], "maxLines": state["maxLines"], "scrollbackStatus": state["status"].get("scrollback"),
+              "linesKept": kept, "floodSeconds": round(flood_s, 1), "before": before, "after": after,
+              "uiBytesPerLine": (after["uiHeapKb"] - before["uiHeapKb"]) * 1024 // max(kept, 1)}
+
+    shell("dumpsys gfxinfo " + PKG + " reset")
+    width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
+    for _ in range(10):
+        shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
+    result["scrollFrames"] = frame_stats()
+
+    # Lines the game writes while the UI is away: the Activity stops, the UI detaches, and catches up as it comes back
+    dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '
+                            'missed in the background\n") end echo("CATCH-UP DONE\n") end)' % CATCH_UP)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(20)
+    started = time.monotonic()
+    shell(f"am start -n {ACTIVITY}")
+    state = dev.wait("the catch-up on screen", lambda s: line_with(s, "CATCH-UP DONE"), 120)
+    result["catchUpSeconds"] = round(time.monotonic() - started, 1)
+    sample = {"t": "line", "seq": 123456, "text": f"catch-up {CATCH_UP // 2} of the lines the screen missed in the background",
+              "runs": [[0, 60, -1, -1, 0, 0]], "prompt": False, "time": 1766000000000, "replay": True}
+    replayed = min(CATCH_UP, int(state["status"].get("scrollback") or 2000))
+    result["catchUpLines"] = replayed
+    result["catchUpBytesAbout"] = replayed * (4 + len(json.dumps(sample, separators=(",", ":"))))
+    result["linesKeptAfterCatchUp"] = state["linesKept"]
+    return result
+
+
 # One AudioTrack or AAudio stream per line, its id (piid from API 30, ID before) ahead of its process
 PLAYER = re.compile(r"\b(?:piid|ID):(\d+)\b.*?u/pid:\s*(\d+)/(\d+).*?state:\s*(\w+).*?usage=(\w+)")
 
@@ -584,6 +654,12 @@ def run(dev, apk):
             said = adb("logcat", "-d", "-s", "QtTextToSpeech:*", "TextToSpeech:*", check=False).splitlines()[-10:]
             raise SmokeFailure(f"{e}; text to speech in logcat: {said}")
         ok(f"the first ttsSpeak() is spoken, with ttsSpeechStarted, by {engines[0]}")
+
+    step("scrollback: the screen's and the engine's memory for 10,000 lines, a scroll through them, a catch-up")
+    scrollback = scrollback_costs(dev, engine_pid)
+    with open(os.path.join(dev.out, "scrollback.json"), "w") as f:
+        json.dump(scrollback, f, indent=1)
+    ok(f"scrollback: {json.dumps(scrollback)}")
 
     step("memory per profile: the engine's PSS with one, two and three profiles open")
     pss = {1: engine_pss(engine_pid)}

@@ -273,8 +273,10 @@ def scrollback_costs(dev, engine_pid, result):
     ui_pid = dev.command("state")["uiPid"]
     before = {"uiHeapKb": dev.command("heap")["heap"]["usedKb"], "uiDumpsysHeapKb": app_java_heap(ui_pid),
               "enginePssKb": engine_pss(engine_pid)}
+    # From the engine's Lua, as the game's connection may have ended: lines of 60 characters in three colours
     started = time.monotonic()
-    dev.command("send", text=f"flood {SCROLLBACK + 2000}")
+    dev.command("lua", code='for i = 1, %d do cecho(string.format("<red>Line %%07d<reset> of the flood, some filler text '
+                            'to look like a <cyan>room\\n", i)) end echo("FLOOD DONE\\n")' % (SCROLLBACK + 2000))
     state = dev.wait("the flood on screen", lambda s: line_with(s, "FLOOD DONE"), 300)
     flood_s = time.monotonic() - started
     time.sleep(MEMORY_SETTLE_S)

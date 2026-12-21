@@ -94,6 +94,7 @@ fun ProfileListScreen(
     onOpenSelfTest: (() -> Unit)?,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenRemote: () -> Unit = {},
     selected: String? = null,
 ) {
     val context = LocalContext.current
@@ -187,6 +188,7 @@ fun ProfileListScreen(
     MudletScaffold(
         stringResource(R.string.profiles_title),
         actions = {
+            HoverTip(stringResource(R.string.remote_title)) { IconButton(onOpenRemote) { Icon(painterResource(R.drawable.ic_computer), it) } }
             HoverTip(stringResource(R.string.settings_title)) { IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), it) } }
             HoverTip(stringResource(R.string.about_title)) { IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_help), it) } }
         },

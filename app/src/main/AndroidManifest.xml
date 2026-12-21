@@ -82,6 +82,13 @@
                 <data android:mimeType="application/x-zip" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
+            <!-- Text shared with Mudlet: desktop Mudlet's pairing link for playing through it (RemotePlay), whose https
+                 address is the player's own introducing server, which no app link can name -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- Hands a shared map file, from the cache's map-files folder alone, to the app the player shares it with -->

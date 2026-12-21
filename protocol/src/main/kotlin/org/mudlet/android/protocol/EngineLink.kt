@@ -30,6 +30,8 @@ class EngineLink(
     private val profileSockets: Boolean = false,
     // On the control socket: the UI opens the web pages scripts ask for (docs/protocol.md, openUrl)
     private val opensUrls: Boolean = false,
+    // How long to wait before the next connect after [attempt] failed ones
+    private val retryDelay: (attempt: Int) -> Long = { retryDelayMs(it) },
 ) {
     /** stop() waits for an [onDetached] or [onConnectFailed] under way, so neither may wait for stop()'s thread. */
     interface Listener {
@@ -150,7 +152,7 @@ class EngineLink(
             } catch (e: IOException) {
                 attempt++
                 if (!tellWhileLive(g) { listener.onConnectFailed(attempt, e) }) break
-                if (waitForRetry(retryDelayMs(attempt))) attempt = 0
+                if (waitForRetry(retryDelay(attempt))) attempt = 0
                 continue
             }
             // Under the lock stop() holds: it closes the transport it finds, so one taken after it would stay open

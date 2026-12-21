@@ -254,8 +254,8 @@ TalkBack on (`AppNavigation.kt`).
 
 Play's Data safety form asks what the app collects (sends off the device) and shares (passes to a third party), and
 how. The answers below come from what the code does. Mudlet runs no server the app talks to, and the Mudlet team
-receives nothing from it. Everything the app sends goes to the game server the player chose, or to addresses that game
-or the player's scripts name. The answer is therefore **no data collected, no data shared**.
+receives nothing from it. Everything the app sends goes to the game server the player chose, to addresses that game
+or the player's scripts name, or to the PC the player paired with. The answer is therefore **no data collected, no data shared**.
 
 ### The answers
 
@@ -288,7 +288,13 @@ functionality.
   every copy and no other header of its own (`app/src/main/kotlin/org/mudlet/android/data/PackageRepository.kt`,
   `HTTPS`). The requests carry no user data; what comes back stays on the device, the index in the profile's folder
   where Mudlet's own mpkg package keeps it.
-- The app's libraries are AndroidX, Compose, `org.json` and Qt (`[libraries]` in `gradle/libs.versions.toml`): no
+- The third is playing through Mudlet on the player's own PC or server, once the player has paired with it and while
+  its screen is open (`RemotePlay`). The UI process connects over TLS to the introducing server the pairing link
+  names, asks Google's public STUN server for the phone's internet address, and then talks to the player's computer
+  over a WebRTC data channel, encrypted from end to end and checked against the pairing's certificate
+  (`RemoteConnector`, [`protocol.md`](protocol.md#playing-through-mudlet-on-a-pc)). The game's text and what the player
+  types go to that computer alone.
+- The app's libraries are AndroidX, Compose, `org.json`, Qt (`[libraries]` in `gradle/libs.versions.toml`) and libdatachannel: no
   analytics, advertising, crash reporting or Firebase SDK.
 - The engine connects to the host and port of the profile the player opens (`MudletProfile::connectProfile`, in
   `native/enginehost/MudletProfile.cpp`).

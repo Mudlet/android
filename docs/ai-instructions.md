@@ -78,7 +78,8 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
   - the values the enum settings in `settings` store, their constants' names, such as `scriptEditorDesign`'s `CURRENT`,
     `WORKBENCH`, `ONE_PAGE` and `RECIPES`;
   - `PasswordStore`'s file `passwords/profiles.json`, its keys (the lowercased profile name, and `proxy:` before it
-    for the proxy's password) and KeyStore alias `profile-passwords`;
+    for the proxy's password; `remote:pc` for the pairing with Mudlet on a PC, `RemotePairing`'s JSON) and KeyStore
+    alias `profile-passwords`;
   - the engine's files: `files/mudlet/` (`profiles/<name>/`, `profile-order.json`, and what Mudlet keeps under the
     organisation and application name `Mudlet` that `MudletEngine.cpp` gives Qt), `engine-session.json` and
     `engine-stopped`;

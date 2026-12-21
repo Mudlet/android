@@ -37,6 +37,9 @@ class PasswordStore(context: Context) {
 
         // No name made in the app or Mudlet holds a colon (Profile::newNameProblem), so no game's key is a proxy's
         PROXY("proxy:"),
+
+        // The pairing with a Mudlet on a PC (RemotePairing's JSON, its secret within), stored under the name "pc"
+        REMOTE("remote:"),
     }
 
     fun has(profile: String, kind: Kind = Kind.GAME): Boolean = read()?.has(key(profile, kind)) ?: false

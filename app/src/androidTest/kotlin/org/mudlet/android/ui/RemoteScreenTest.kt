@@ -1,0 +1,305 @@
+package org.mudlet.android.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
+import androidx.test.rule.GrantPermissionRule
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+import org.mudlet.android.R
+import org.mudlet.android.data.PasswordStore
+import org.mudlet.android.protocol.RemoteException
+import org.mudlet.android.protocol.RemotePairing
+import org.mudlet.android.protocol.RemoteRefusal
+import org.mudlet.android.ui.game.Announcer
+import org.mudlet.android.ui.remote.RemotePlay
+import java.util.Base64
+
+/** Mudlet on a PC, as [RemotePlay] reaches it, played by a fake engine's one profile. */
+internal class FakePc : AutoCloseable {
+    val mudlet = FakeEngine(open = listOf(GAME))
+    private val usual = RemotePlay.connector
+
+    /** Why the PC cannot be reached, if it cannot. */
+    @Volatile var refusal: RemoteRefusal? = null
+
+    init {
+        RemotePlay.connector = {
+            refusal?.let { why -> throw RemoteException(why, "the test's") }
+            mudlet.connectToGame(GAME) to "host host"
+        }
+    }
+
+    fun next(): FakeEngine.Connection = mudlet.nextOnGame(GAME)
+
+    override fun close() {
+        RemotePlay.connector = usual
+        mudlet.close()
+    }
+
+    companion object {
+        private const val GAME = "On the PC"
+        private val PAIRING = JSONObject().put("s", "wss://meet.example/ws").put("id", "AAAAAAAAAAAAAAAAAAAAAA")
+            .put("fp", List(32) { "AB" }.joinToString(":")).put("k", "A".repeat(43))
+        val LINK = "https://meet.example/#" + Base64.getUrlEncoder().withoutPadding().encodeToString(PAIRING.toString().toByteArray())
+
+        fun share(context: Context, text: String) = context.startActivity(
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+
+        /** Leaves no pairing for the next test, as the store and [RemotePlay] outlast one. */
+        fun forget() {
+            RemotePlay.offered = null
+            RemotePlay.forget()
+        }
+    }
+}
+
+/**
+ * Playing through Mudlet on a PC (docs/architecture.md, "Playing through Mudlet on a PC"), from the pairing link another
+ * app shares: nothing is paired with until the player says so, then the PC's game shows and takes commands, picks up
+ * where it was when the player comes back, and says why when the PC cannot be reached.
+ */
+@RunWith(AndroidJUnit4::class)
+class RemoteScreenTest {
+    private val fake = FakeEngineRule()
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(GameLinkTest.TIMEOUT_MS)).around(fake)
+        .around(if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS) else RuleChain.emptyRuleChain())
+        .around(compose)
+
+    private lateinit var pc: FakePc
+
+    @Before
+    fun attach() {
+        compose.enableAccessibilityChecksOfWhatShows()
+        fake.engine.nextSession()
+        pc = FakePc()
+        compose.runOnIdle { FakePc.forget() }
+    }
+
+    @After
+    fun forget() {
+        compose.runOnIdle {
+            Announcer.touchExplorationOverride = null
+            FakePc.forget()
+        }
+        pc.close()
+    }
+
+    @Test
+    fun aSharedPairingLinkIsPairedWithOnlyOnceThePlayerSaysSo() {
+        FakePc.share(compose.activity.applicationContext, "Pair with me: ${FakePc.LINK}")
+        waitFor(hasText(text(R.string.remote_pair_offered)))
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+        compose.runOnIdle {
+            assertNull(RemotePlay.pairing)
+            assertNull(RemotePlay.session)
+        }
+
+        activate(hasText(text(R.string.remote_pair)))
+        pc.next()
+        waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
+        compose.runOnIdle { assertEquals(RemotePairing.parse(FakePc.LINK), RemotePlay.pairing) }
+        assertNotNull(PasswordStore(compose.activity).get("pc", PasswordStore.Kind.REMOTE)?.let { RemotePairing.fromJson(JSONObject(it)) })
+    }
+
+    @Test
+    fun textThatIsNoPairingLinkIsNotOffered() {
+        FakePc.share(compose.activity.applicationContext, "https://meet.example/#news")
+        compose.waitForIdle()
+        Thread.sleep(GameLinkTest.QUIET_MS.toLong())
+        compose.runOnIdle { assertNull(RemotePlay.offered) }
+        compose.onNodeWithText(text(R.string.profiles_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theGameOnThePcShowsAndTakesCommandsAndNothingItDoesNotKnowIsAsked() {
+        val game = play()
+        game.send(line(1, "Welcome to the game."))
+        waitFor(hasText("Welcome to the game."))
+        game.send(status("profile", "On the PC loaded"))
+        game.send(status("connection", "connected"))
+        waitFor(hasText(text(R.string.remote_game_disconnect)))
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+
+        val input = compose.onNode(hasSetTextAction())
+        input.performTextInput("look")
+        input.performImeAction()
+        assertEquals("look", game.receive("send").getString("text"))
+        activate(hasText(text(R.string.remote_game_disconnect)))
+        game.receive("disconnect")
+        game.send(status("connection", "disconnected"))
+        activate(hasText(text(R.string.remote_game_connect)))
+        game.receive("connect")
+        val asked = game.received.map { it.getString("t") }.toSet()
+        assertEquals("only what Mudlet on a PC takes", emptySet<String>(), asked - TAKEN_BY_THE_PC)
+    }
+
+    @Test
+    fun comingBackAsksOnlyForTheLinesMissed() {
+        val game = play()
+        game.send(line(1, "before"))
+        waitFor(hasText("before"))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        val back = pc.next()
+        assertEquals(1L, back.hello.getLong("lastSeq"))
+        back.send(line(2, "while away"))
+        waitFor(hasText("while away"))
+        compose.onNodeWithText("before").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkBackReadsTheGamesNewLines() {
+        val game = play()
+        game.send(JSONObject().put("t", "synced").put("seq", 0))
+        compose.runOnIdle { Announcer.touchExplorationOverride = true }
+        game.send(line(1, "A rat scurries in."))
+        compose.waitUntil(WAIT_MS) { compose.runOnIdle { Announcer.current?.text?.contains("A rat scurries in.") == true } }
+    }
+
+    @Test
+    fun aPcThatCannotBeReachedSaysWhyAndTryAgainTriesAtOnce() {
+        pc.refusal = RemoteRefusal.NO_PATH
+        pair()
+        waitFor(hasText(text(R.string.remote_refused_no_path)))
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+        pc.refusal = null
+        activate(hasText(text(R.string.remote_try_again)))
+        pc.next()
+        waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
+    }
+
+    @Test
+    fun forgettingThePcEndsTheGameAndAsksForAPairingAgain() {
+        play()
+        activate(hasContentDescription(text(R.string.remote_forget)))
+        activate(GameLinkTest.inDialog(text(R.string.remote_forget_confirm)))
+        waitFor(hasText(text(R.string.remote_pair_intro)))
+        compose.runOnIdle { assertNull(RemotePlay.session) }
+        assertFalse(PasswordStore(compose.activity).has("pc", PasswordStore.Kind.REMOTE))
+    }
+
+    private fun pair() {
+        FakePc.share(compose.activity.applicationContext, FakePc.LINK)
+        activate(hasText(text(R.string.remote_pair)))
+    }
+
+    private fun play(): FakeEngine.Connection {
+        pair()
+        val game = pc.next()
+        waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
+        return game
+    }
+
+    private fun line(seq: Long, text: String) = JSONObject().put("t", "line").put("seq", seq).put("text", text)
+        .put("runs", JSONArray()).put("prompt", false).put("time", 0)
+
+    private fun status(key: String, value: String) = JSONObject().put("t", "status").put("key", key).put("value", value)
+
+    private fun text(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+
+    private fun waitFor(matcher: SemanticsMatcher) = GameLinkTest.waitFor(compose, matcher)
+
+    private fun activate(label: SemanticsMatcher) = GameLinkTest.activate(compose, label)
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        val TAKEN_BY_THE_PC = setOf("hello", "ping", "send", "sendHidden", "dismissHidden", "connect", "disconnect")
+    }
+}
+
+/** The pairing and the reasons a PC cannot be reached in the debug build's pseudo-locales, none cut short. */
+@RunWith(Parameterized::class)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+class RemoteScreenPseudoLocaleTest(private val locale: String) {
+    private val fake = FakeEngineRule()
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(MainThreadTimeout(GameLinkTest.TIMEOUT_MS)).around(fake)
+        .around(GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS))
+        .around(AppLocaleRule(locale))
+        .around(compose)
+
+    private lateinit var pc: FakePc
+
+    @Before
+    fun attach() {
+        compose.enableAccessibilityChecksOfWhatShows()
+        fake.engine.nextSession()
+        pc = FakePc()
+        compose.runOnIdle { FakePc.forget() }
+    }
+
+    @After
+    fun forget() {
+        compose.runOnIdle { FakePc.forget() }
+        pc.close()
+    }
+
+    @Test
+    fun thePairingAndTheLongestReasonFit() {
+        pc.refusal = RemoteRefusal.NO_PATH
+        FakePc.share(compose.activity.applicationContext, FakePc.LINK)
+        assertFits(R.string.remote_pair_offered)
+        assertFits(R.string.remote_pair)
+        GameLinkTest.activate(compose, hasText(compose.activity.getString(R.string.remote_pair)))
+        assertFits(R.string.remote_refused_no_path)
+        assertFits(R.string.remote_try_again)
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    private fun assertFits(@StringRes id: Int) {
+        val text = compose.activity.getString(id)
+        GameLinkTest.waitFor(compose, hasText(text))
+        val layouts = ArrayList<TextLayoutResult>()
+        compose.onAllNodes(hasText(text), useUnmergedTree = true).onFirst().fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        assertTrue("$locale: no layout for \"$text\"", layouts.isNotEmpty())
+        for (layout in layouts) {
+            assertFalse("$locale: \"$text\" is cut short", layout.hasVisualOverflow || (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        }
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun locales() = listOf("en-XA", "ar-XB")
+    }
+}

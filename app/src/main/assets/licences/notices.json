@@ -21,7 +21,8 @@
     "libc++_shared.so": ["libcxx"],
     "libcrypto_3.so": ["openssl"],
     "libssl_3.so": ["openssl"],
-    "libandroidx.graphics.path.so": ["androidx-native"]
+    "libandroidx.graphics.path.so": ["androidx-native"],
+    "libmudletrtc.so": ["mudlet-android", "libdatachannel", "libjuice", "usrsctp", "plog"]
   },
   "pomLicences": {
     "Apache-2.0": "Apache-2.0",
@@ -101,6 +102,44 @@
       "copyright": "Copyright (c) 1998-2025 The OpenSSL Project Authors",
       "url": "https://www.openssl.org/",
       "source": "https://github.com/openssl/openssl/releases/tag/openssl-3.5.9"
+    },
+    {
+      "id": "libdatachannel",
+      "group": "native",
+      "name": "libdatachannel",
+      "version": "0.25.0",
+      "licence": "MPL-2.0",
+      "copyright": "Copyright (c) 2019-2025 Paul-Louis Ageneau",
+      "url": "https://libdatachannel.org/",
+      "source": "https://github.com/paullouisageneau/libdatachannel/tree/af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc"
+    },
+    {
+      "id": "libjuice",
+      "group": "native",
+      "name": "libjuice",
+      "version": "1.7.6",
+      "licence": "MPL-2.0",
+      "copyright": "Copyright (c) 2020 Paul-Louis Ageneau",
+      "url": "https://github.com/paullouisageneau/libjuice",
+      "source": "https://github.com/paullouisageneau/libjuice/tree/9924b454794e00237192c799b7d07d9c7b00af2e"
+    },
+    {
+      "id": "usrsctp",
+      "group": "native",
+      "name": "usrsctp",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2015, Randall Stewart and Michael Tuexen",
+      "url": "https://github.com/sctplab/usrsctp",
+      "source": "https://github.com/sctplab/usrsctp/tree/6a768c4618ca2442cfda21064075f84ff94c1863"
+    },
+    {
+      "id": "plog",
+      "group": "native",
+      "name": "plog",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2022 Sergey Podobry",
+      "url": "https://github.com/SergiusTheBest/plog",
+      "source": "https://github.com/SergiusTheBest/plog/tree/94899e0b926ac1b0f4750bfbd495167b4a6ae9ef"
     },
     {
       "id": "androidx-native",

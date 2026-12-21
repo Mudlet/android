@@ -123,6 +123,7 @@ jobs:
               - scripts/check-licences.py
               - scripts/qt-attributions.py
               - scripts/build-openssl.sh
+              - scripts/build-rtc.sh
               - scripts/build-ffmpeg.sh
             mudlet-scripts: &mudlet-scripts
               - scripts/build-mudlet-deps.sh
@@ -210,6 +211,7 @@ jobs:
               - native/**
               - protocol/**
               - docs/protocol.md
+              - scripts/build-rtc.sh
               - *gradle
               - *mudlet-scripts
               - *shared

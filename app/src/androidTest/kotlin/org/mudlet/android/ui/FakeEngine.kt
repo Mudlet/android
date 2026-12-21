@@ -67,6 +67,12 @@ class FakeEngine(open: List<String> = emptyList()) : AutoCloseable {
         }
     }
 
+    /** For [RemotePlay.connector][org.mudlet.android.ui.remote.RemotePlay.connector]: the open profile [name] alone, as Mudlet on a PC serves it. */
+    fun connectToGame(name: String): Transport = connect(server(name).path)
+
+    /** The next UI that attached to the open profile [name] through [connectToGame]. */
+    fun nextOnGame(name: String): Connection = server(name).next(ATTACH_TIMEOUT_MS)
+
     /**
      * The next UI that attached, once it has said hello on the control socket and been answered, and, while a profile is
      * open, on the front profile's socket too.

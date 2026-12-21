@@ -22,3 +22,26 @@
     public static void gameText(android.content.Context, java.lang.String, long, java.lang.String, boolean);
     public static void gameClosed(android.content.Context, java.lang.String);
 }
+
+# Implemented in libmudletrtc (native/rtc/MudletRtc.cpp), the UI process's WebRTC, each bound by its JNI name
+-keep class org.mudlet.android.protocol.NativeRtc {
+    native <methods>;
+}
+
+# Called from C++ (native/rtc/MudletRtc.cpp) by name and signature on the object the app gave it, on libdatachannel's
+# threads; the implementations' names too, as the call finds the method on the object's own class
+-keep interface org.mudlet.android.protocol.PeerEvents { *; }
+-keep interface org.mudlet.android.protocol.SocketEvents { *; }
+-keepclassmembers class * implements org.mudlet.android.protocol.PeerEvents {
+    public void onGathered(java.lang.String);
+    public void onOpen();
+    public void onMessage(java.lang.String);
+    public void onClosed();
+    public void onDisconnected(boolean);
+}
+-keepclassmembers class * implements org.mudlet.android.protocol.SocketEvents {
+    public void onOpen();
+    public void onMessage(java.lang.String);
+    public void onClosed();
+    public void onError(java.lang.String);
+}

@@ -11,8 +11,8 @@ What the app is and how it is built is in [`README.md`](README.md) and [`docs/ar
 | `engine-service/` | `:engine-service`: `EngineService` in the `:engine` process, and the Qt libraries `scripts/build-apk.sh` stages into `engine-service/qtdeploy/` |
 | `protocol/` | `:protocol`, plain Kotlin/JVM: the socket protocol and `EngineLink`, the script windows' state and layout, what a label draws, with the JVM tests |
 | `suggest/` | `:suggest`, plain Kotlin/JVM with no dependencies: the input line's command suggestions and the session that loads, feeds and saves them, with the JVM tests |
-| `native/` | C++: the engine host (`enginehost/`), the engine interface (`api/`), the host tests (`tests/`) |
-| `scripts/` | Builds (APK, release and its source bundle, OpenSSL, FFmpeg, libmudlet and its dependencies), `check-apk.sh`, `check-apk-size.sh` with the size budget `apk-size-budget.txt`, `check-licences.py`, `release-plan.sh` (what a stable release publishes) and `ci-push-base.sh` (what CI compares a push to main with), each with its test, `lint.sh` and the strings and citations checks it runs, `check-strings.py` and `check-doc-citations.py`, `launcher-icons.py`, and `sync-mudlet-games.py`, which copies Mudlet's games into the profile list |
+| `native/` | C++: the engine host (`enginehost/`), the engine interface (`api/`), the WebRTC library the UI process plays through a PC with (`rtc/`), the host tests (`tests/`) |
+| `scripts/` | Builds (APK, release and its source bundle, OpenSSL, FFmpeg, libmudletrtc, libmudlet and its dependencies), `check-apk.sh`, `check-apk-size.sh` with the size budget `apk-size-budget.txt`, `check-licences.py`, `release-plan.sh` (what a stable release publishes) and `ci-push-base.sh` (what CI compares a push to main with), each with its test, `lint.sh` and the strings and citations checks it runs, `check-strings.py` and `check-doc-citations.py`, `launcher-icons.py`, and `sync-mudlet-games.py`, which copies Mudlet's games into the profile list |
 | `docs/` | [`architecture.md`](docs/architecture.md), [`protocol.md`](docs/protocol.md), [`ptb.md`](docs/ptb.md), [`release.md`](docs/release.md) and its [`release-notes.md`](docs/release-notes.md), [`device-pass.md`](docs/device-pass.md) (trying the app on a real phone, for testers), [`translations.md`](docs/translations.md), [`launcher-icon.md`](docs/launcher-icon.md), [`store-listing.md`](docs/store-listing.md), [`privacy-policy.md`](docs/privacy-policy.md), [`licences.md`](docs/licences.md), [`decisions/`](docs/decisions), [`foundation-checklist.md`](docs/foundation-checklist.md), [`roadmap.md`](docs/roadmap.md), [`plan.md`](docs/plan.md) (what the app still needs, lane by lane), [`phase-f.md`](docs/phase-f.md), [`multi-profile.md`](docs/multi-profile.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`ai-instructions.md`](docs/ai-instructions.md) (coding agents' instructions, which `CLAUDE.md` and `AGENTS.md` link to) |
 | `.agents/skills/` | Longer procedures for coding agents (running on the emulator, bumping Qt); `.claude/skills` links to it |
 | `crowdin.yml` | What Crowdin translates and where the translations go ([`docs/translations.md`](docs/translations.md)) |
@@ -74,6 +74,12 @@ qtspeech and qtsvg for `gcc_64`, as the engine is libmudlet. There is no smaller
 ```sh
 # :protocol's JVM tests without an engine (EngineLinkJvmTest is then skipped, but fails with CI=true, as on CI)
 ./gradlew :protocol:test
+
+# Playing through Mudlet on a PC, over real WebRTC against a stand-in for the PC (RemoteNativeJvmTest is skipped
+# without it, but fails with CI=true). run_jvm_client_test.sh below does both. Needs CMake and OpenSSL's headers
+HOST=1 scripts/build-rtc.sh native/rtc-host
+./gradlew :protocol:test --tests '*RemoteNativeJvmTest' -PrtcLib=$PWD/native/rtc-host/lib/libmudletrtc.so \
+    -PfakePc=$PWD/native/rtc-host/bin/fake-remote-pc
 
 # :suggest's tests, with Gradle or with kotlinc and JUnit 4 alone (no Android SDK)
 ./gradlew :suggest:test

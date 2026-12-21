@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -463,14 +464,23 @@ class RemoteScreenPseudoLocaleTest(private val locale: String) {
         val text = compose.activity.getString(id)
         GameLinkTest.waitFor(compose, hasText(text))
         val layouts = ArrayList<TextLayoutResult>()
-        compose.onAllNodes(hasText(text), useUnmergedTree = true).onFirst().fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val node = compose.onAllNodes(hasText(text), useUnmergedTree = true).onFirst().fetchSemanticsNode()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         assertTrue("$locale: no layout for \"$text\"", layouts.isNotEmpty())
+        // Not hasVisualOverflow, which counts a line narrower than the width it was offered (PseudoLocaleTest)
         for (layout in layouts) {
-            assertFalse("$locale: \"$text\" is cut short", layout.hasVisualOverflow || (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+            assertFalse("$locale: \"$text\" is cut short", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+            assertFalse("$locale: \"$text\" has more lines than it may show", layout.multiParagraph.didExceedMaxLines)
+            assertTrue("$locale: \"$text\" is taller than its box", layout.multiParagraph.height <= layout.size.height + SLACK_PX)
         }
+        val width = compose.onRoot().fetchSemanticsNode().size.width
+        val bounds = node.boundsInRoot
+        assertTrue("$locale: \"$text\" at $bounds is outside the screen's width $width", bounds.left >= -SLACK_PX && bounds.right <= width + SLACK_PX)
     }
 
     companion object {
+        private const val SLACK_PX = 1f
+
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun locales() = listOf("en-XA", "ar-XB")

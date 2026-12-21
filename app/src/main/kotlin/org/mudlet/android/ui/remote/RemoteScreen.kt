@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import org.mudlet.android.R
@@ -51,6 +54,7 @@ import org.mudlet.android.ui.game.InputLine
 import org.mudlet.android.ui.game.canDisconnect
 import org.mudlet.android.ui.game.text
 import org.mudlet.android.ui.game.trouble
+import org.mudlet.android.ui.keyboardOnCentre
 
 /**
  * Playing through Mudlet on the player's PC ([RemotePlay]): until the phone is paired, or while a shared pairing link
@@ -64,6 +68,7 @@ fun RemoteScreen(onBack: () -> Unit) {
     var forgetAsked by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val pairingShown = pairing == null || offered != null
+    LaunchedEffect(Unit) { RemotePlay.readAgain() }
     // Back from a shared link's question leaves, as the title bar's does, rather than showing the game under it
     BackHandler(enabled = offered != null, onBack = onBack)
     MudletScaffold(
@@ -76,7 +81,7 @@ fun RemoteScreen(onBack: () -> Unit) {
         },
     ) { padding ->
         if (pairingShown) {
-            Pairing(offered, Modifier.padding(padding).fillMaxSize())
+            Pairing(offered, replaces = pairing != null, Modifier.padding(padding).fillMaxSize())
         } else {
             LifecycleStartEffect(Unit) {
                 RemotePlay.start()
@@ -102,28 +107,34 @@ fun RemoteScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Pairing(offered: String?, modifier: Modifier) {
-    var link by rememberSaveable(offered) { mutableStateOf(offered.orEmpty()) }
+private fun Pairing(offered: String?, replaces: Boolean, modifier: Modifier) {
+    // Not saveable: the link holds the pairing's secret, and saved state leaves the process
+    var link by remember(offered) { mutableStateOf(offered.orEmpty()) }
     var problem by remember { mutableStateOf<Int?>(null) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(if (offered != null) R.string.remote_pair_offered else R.string.remote_pair_intro))
+        if (replaces) Text(stringResource(R.string.remote_pair_replaces))
+        val keys = keyboardOnCentre()
         OutlinedTextField(
             link,
             {
                 link = it
                 problem = null
             },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().then(keys.modifier),
+            readOnly = keys.readOnly,
             label = { Text(stringResource(R.string.remote_pair_link)) },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             isError = problem != null,
             supportingText = problem?.let { { Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
             maxLines = 4,
         )
         Button(
             {
+                val paired = RemotePairing.parse(link)
                 problem = when {
-                    RemotePairing.parse(link) == null -> R.string.remote_pair_invalid
-                    !RemotePlay.pair(link) -> R.string.remote_pair_not_stored
+                    paired == null -> R.string.remote_pair_invalid
+                    !RemotePlay.pair(paired) -> R.string.remote_pair_not_stored
                     else -> null
                 }
             },
@@ -135,6 +146,13 @@ private fun Pairing(offered: String?, modifier: Modifier) {
 @Composable
 private fun RemoteGame(session: ProfileSession, modifier: Modifier) {
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val notSent = session.sendError?.let { stringResource(R.string.send_error, it) }
+    LaunchedEffect(notSent) {
+        if (notSent == null) return@LaunchedEffect
+        session.sendErrorShown()
+        Toast.makeText(context, notSent, Toast.LENGTH_LONG).show()
+    }
     Column(modifier) {
         ChannelStatus(session)
         Console(
@@ -172,6 +190,8 @@ private fun RemoteGame(session: ProfileSession, modifier: Modifier) {
 private fun ChannelStatus(session: ProfileSession) {
     val refusal = RemotePlay.refusal.takeIf { !session.attached }
     val game = ConnectionState.of(session.attached, session.status["connection"], dropped = session.dropped, unreachable = session.unreachable)
+    // Mudlet there says "<name> loaded" of the profile in front, "<name> closed" once it closes, and nothing before one opens
+    val noProfile = session.attached && session.status["profile"]?.endsWith(" loaded") != true
     val colors = MaterialTheme.colorScheme
     val trouble = refusal != null || game.trouble
     Surface(
@@ -183,15 +203,18 @@ private fun ChannelStatus(session: ProfileSession) {
                 val channel = when {
                     refusal != null -> refusal.message()
                     !session.attached -> R.string.remote_connecting
-                    RemotePlay.sameNetwork(RemotePlay.path) -> R.string.remote_connected_same_network
+                    RemotePlay.sameNetwork -> R.string.remote_connected_same_network
                     else -> R.string.remote_connected_internet
                 }
                 Text(stringResource(channel), style = MaterialTheme.typography.bodyMedium)
-                if (session.attached) Text(stringResource(R.string.remote_game_state, game.text()), style = MaterialTheme.typography.bodyMedium)
+                if (session.attached) {
+                    val state = if (noProfile) stringResource(R.string.remote_no_profile) else stringResource(R.string.remote_game_state, game.text())
+                    Text(state, style = MaterialTheme.typography.bodyMedium)
+                }
             }
             val button = when {
                 refusal != null -> R.string.remote_try_again to { RemotePlay.retry() }
-                !session.attached -> null
+                !session.attached || noProfile -> null
                 game.canDisconnect -> R.string.remote_game_disconnect to { session.disconnect() }
                 else -> R.string.remote_game_connect to { session.reconnect() }
             }
@@ -203,11 +226,13 @@ private fun ChannelStatus(session: ProfileSession) {
 }
 
 @StringRes
-internal fun RemoteRefusal.message(): Int = when (this) {
+private fun RemoteRefusal.message(): Int = when (this) {
     RemoteRefusal.INTRODUCER_UNREACHABLE -> R.string.remote_refused_introducer
     RemoteRefusal.PC_OFFLINE -> R.string.remote_refused_offline
     RemoteRefusal.NOT_PAIRED -> R.string.remote_refused_not_paired
     RemoteRefusal.WRONG_PC -> R.string.remote_refused_wrong_pc
     RemoteRefusal.NO_PATH -> R.string.remote_refused_no_path
+    RemoteRefusal.OTHER_VERSION -> R.string.remote_refused_version
+    RemoteRefusal.ENDED -> R.string.remote_refused_ended
     RemoteRefusal.FAILED -> R.string.remote_refused_failed
 }

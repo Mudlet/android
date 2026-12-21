@@ -8,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
 import java.util.Base64
@@ -59,7 +58,8 @@ class RemoteLinkTest {
                 override fun send(text: String) = !closed.get() && toPc.add(text)
                 override fun path() = "host host"
                 override fun close() {
-                    if (closed.compareAndSet(false, true)) closedPeers.put(number)
+                    // Not put(), which throws on a thread that was interrupted
+                    if (closed.compareAndSet(false, true)) closedPeers.add(number)
                 }
             }
         }
@@ -88,7 +88,7 @@ class RemoteLinkTest {
 
     private fun answer(fingerprint: String) = JSONObject().put("t", "answer").put("sdp", FakeRtc.sdp(fingerprint)).toString()
 
-    private fun connector(rtc: Rtc, openMs: Long = 5000, disconnectedMs: Long = 200) = RemoteConnector({ pairing }, rtc, gatherMs = 2000, openMs = openMs, disconnectedMs = disconnectedMs)
+    private fun connector(rtc: Rtc, openMs: Long = 5000, quietMs: Long = 60_000) = RemoteConnector(pairing, rtc, gatherMs = 2000, openMs = openMs, quietMs = quietMs)
 
     private fun connecting(c: RemoteConnector): Future<Transport> = pool.submit<Transport> { c.connect() }
 
@@ -100,8 +100,7 @@ class RemoteLinkTest {
             if (cause is RemoteException) return cause.refusal
             throw e
         }
-        fail("connected, where it should have been refused")
-        error("unreachable")
+        throw AssertionError("connected, where it should have been refused")
     }
 
     private fun link(): String {
@@ -137,9 +136,25 @@ class RemoteLinkTest {
         assertNull(RemotePairing.parse(with("s", "ws://intro.example.org/ws")))
         assertNull(RemotePairing.parse(with("s", "https://intro.example.org/ws")))
         assertNotNull(RemotePairing.parse(with("s", "ws://127.0.0.1:8765/ws")))
+        // A name anyone can register, not this device
+        assertNull(RemotePairing.parse(with("s", "ws://127.evil.example/ws")))
         assertNull(RemotePairing.parse(with("fp", "AB:CD")))
         assertNull(RemotePairing.parse(with("id", "short")))
         assertNull(RemotePairing.parse(with("k", "AAEC")))
+    }
+
+    @Test
+    fun aServersSchemeIsPassedOnInLowerCaseAsLibdatachannelTakesIt() {
+        val json = JSONObject(pairing.toJson()).put("s", "WSS://intro.example.org/ws")
+        assertEquals("wss://intro.example.org/ws", RemotePairing.fromJson(json.toString())?.server)
+    }
+
+    @Test
+    fun aLongSharedTextIsLookedThroughAtOnce() {
+        val t0 = System.nanoTime()
+        assertNull(RemotePairing.parse("a".repeat(40_000)))
+        assertNull(RemotePairing.parse("https://".repeat(5_000)))
+        assertTrue("took ${(System.nanoTime() - t0) / 1_000_000} ms", System.nanoTime() - t0 < TimeUnit.MILLISECONDS.toNanos(500))
     }
 
     @Test
@@ -223,23 +238,24 @@ class RemoteLinkTest {
     }
 
     @Test
-    fun aConnectionWithoutAPathForAWhileEnds() {
+    fun aConnectionThatGoesQuietEndsAndOneThatAnswersDoesNot() {
         val rtc = FakeRtc()
         rtc.pcAnswers = { _, socket, peer ->
             socket.onMessage(answer(pcFingerprint))
             peer.onOpen()
         }
-        val transport = connecting(connector(rtc, disconnectedMs = 300)).get(5, TimeUnit.SECONDS)
+        val transport = connecting(connector(rtc, quietMs = 200)).get(5, TimeUnit.SECONDS)
         val peer = rtc.peers.peek()!!
-        val ended = pool.submit<Int> { transport.input.read() }
-        // A blip shorter than that is ridden out
-        peer.onDisconnected(true)
-        Thread.sleep(100)
-        peer.onDisconnected(false)
-        Thread.sleep(400)
+        val ended = pool.submit<Unit> { while (transport.input.read() != -1) Unit }
+        peer.onMessage("""{"t":"hello","v":54,"pid":7,"instance":"pc-1"}""")
+        repeat(4) {
+            val ping = JSONObject(rtc.toPc.poll(5, TimeUnit.SECONDS)!!)
+            assertEquals("ping", ping.getString("t"))
+            peer.onMessage("""{"t":"pong","id":${ping.getLong("id")}}""")
+        }
         assertFalse(ended.isDone)
-        peer.onDisconnected(true)
-        assertEquals(-1, ended.get(5, TimeUnit.SECONDS))
+        // The path goes, which WebRTC does not tell of for up to half a minute
+        ended.get(5, TimeUnit.SECONDS)
     }
 
     @Test
@@ -305,6 +321,23 @@ class RemoteLinkTest {
     }
 
     @Test
+    fun aTransportClosesOnAnInterruptedThread() {
+        // As EngineLink.stop() leaves the link's thread; what a thread throws there ends the app
+        val rtc = FakeRtc()
+        rtc.pcAnswers = { _, socket, peer ->
+            socket.onMessage(answer(pcFingerprint))
+            peer.onOpen()
+        }
+        val transport = connecting(connector(rtc)).get(5, TimeUnit.SECONDS)
+        pool.submit {
+            Thread.currentThread().interrupt()
+            transport.close()
+        }.get(5, TimeUnit.SECONDS)
+        assertNotNull("the peer is closed", rtc.closedPeers.poll(5, TimeUnit.SECONDS))
+        assertEquals(-1, transport.input.read())
+    }
+
+    @Test
     fun aLinkWaitsBetweenTriesAsLongAsItIsGiven() {
         val asked = LinkedBlockingQueue<Int>()
         val listener = object : EngineLink.Listener {
@@ -323,6 +356,60 @@ class RemoteLinkTest {
         } finally {
             link.stop()
         }
+    }
+
+    // A link to a PC that lets every connect in and then does [pc] with it, and what the link's waits were asked for
+    private fun waitsWith(tries: Int, failures: LinkedBlockingQueue<IOException>, pc: (hello: JSONObject, peer: PeerEvents) -> Unit): List<Int> {
+        val rtc = FakeRtc()
+        rtc.pcAnswers = { _, socket, peer ->
+            socket.onMessage(answer(pcFingerprint))
+            peer.onOpen()
+            pc(JSONObject(rtc.toPc.take()), peer)
+        }
+        val asked = LinkedBlockingQueue<Int>()
+        val c = connector(rtc)
+        val link = EngineLink(
+            { c.connect() },
+            object : EngineLink.Listener {
+                override fun onAttached(hello: EngineMessage.Hello, sameInstance: Boolean) {}
+                override fun onMessage(message: EngineMessage) {}
+                override fun onDetached(reason: String) {}
+                override fun onConnectFailed(attempt: Int, error: IOException) = failures.put(error)
+            },
+            retryDelay = {
+                asked.add(it)
+                1
+            },
+            settledMs = 60_000,
+        )
+        link.start()
+        try {
+            return List(tries) { asked.poll(5, TimeUnit.SECONDS) ?: error("the link did not wait") }
+        } finally {
+            link.stop()
+        }
+    }
+
+    @Test
+    fun aPcOfAnotherVersionIsToldAndNotAskedOverAndOver() {
+        val failures = LinkedBlockingQueue<IOException>()
+        val waits = waitsWith(3, failures) { _, peer ->
+            peer.onMessage("""{"t":"error","message":"expected hello with v=53"}""")
+            peer.onClosed()
+        }
+        assertEquals(listOf(1, 2, 3), waits)
+        assertTrue("${failures.peek()}", failures.peek() is HelloRefusedException)
+    }
+
+    @Test
+    fun aPhoneAnotherTookOverFromWaitsLongerEachTime() {
+        val failures = LinkedBlockingQueue<IOException>()
+        val waits = waitsWith(3, failures) { _, peer ->
+            peer.onMessage("""{"t":"hello","v":54,"pid":7,"instance":"pc-1"}""")
+            peer.onClosed()
+        }
+        assertEquals(listOf(1, 2, 3), waits)
+        assertTrue("${failures.peek()}", failures.peek() is ConnectionEndedException)
     }
 
     @Test

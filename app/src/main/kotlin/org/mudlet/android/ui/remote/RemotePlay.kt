@@ -9,9 +9,9 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.json.JSONException
-import org.json.JSONObject
 import org.mudlet.android.data.PasswordStore
+import org.mudlet.android.protocol.ConnectionEndedException
+import org.mudlet.android.protocol.HelloRefusedException
 import org.mudlet.android.protocol.NativeRtc
 import org.mudlet.android.protocol.RemoteConnector
 import org.mudlet.android.protocol.RemoteException
@@ -19,6 +19,7 @@ import org.mudlet.android.protocol.RemotePairing
 import org.mudlet.android.protocol.RemoteRefusal
 import org.mudlet.android.protocol.Transport
 import org.mudlet.android.ui.ProfileSession
+import java.io.IOException
 
 /**
  * Playing through Mudlet on the player's PC or a server (docs/protocol.md, "Playing through Mudlet on a PC"): the
@@ -38,18 +39,27 @@ object RemotePlay {
     val pairing: RemotePairing? get() = stored.value
 
     // Read when first asked for, not as the app starts: the KeyStore is slow to open
-    private val stored by lazy { mutableStateOf(PasswordStore(app).get(STORED_AS, PasswordStore.Kind.REMOTE)?.let(::decode)) }
+    private val stored by lazy { mutableStateOf(read()) }
+
+    private fun read() = PasswordStore(app).get(STORED_AS, PasswordStore.Kind.REMOTE)?.let(RemotePairing::fromJson)
+
+    /** Looks for a stored pairing again while there is none, as the KeyStore can fail to read one that is there. */
+    fun readAgain() {
+        if (pairing == null) stored.value = read()
+    }
 
     /** A pairing link shared with the app, for the pairing screen to offer, until the player has answered it. */
     var offered by mutableStateOf<String?>(null)
 
-    /** Why the last connect failed; null once one succeeds, and before any has been tried. */
+    /** Why the last connect failed; null once the PC has said hello, and from [start] or [retry] until the next one fails. */
     var refusal by mutableStateOf<RemoteRefusal?>(null)
         private set
 
-    /** The kinds of address the open channel goes between, as [RemoteConnector.path] has them; empty until one opens. */
-    var path by mutableStateOf("")
-        private set
+    // The kinds of address the open channel goes between, as RemoteConnector.path has them; empty until one opens
+    private var path by mutableStateOf("")
+
+    /** Whether the open channel is within one network, as Mudlet on the PC tells it: between both ends' own addresses. */
+    val sameNetwork: Boolean get() = path == "host host"
 
     /** Whether the game on the PC is what the player sees, from [start] to [stop]. */
     var shown by mutableStateOf(false)
@@ -66,10 +76,9 @@ object RemotePlay {
         if (!::app.isInitialized) app = context.applicationContext
     }
 
-    /** Pairs with the PC of the pairing link [text], in place of any before. False if it is no pairing link or could not be stored. */
-    fun pair(text: String): Boolean {
-        val paired = RemotePairing.parse(text) ?: return false
-        if (!PasswordStore(app).set(STORED_AS, paired.toJson().toString(), PasswordStore.Kind.REMOTE)) return false
+    /** Pairs with the PC of [paired], in place of any before. False if it could not be stored. */
+    fun pair(paired: RemotePairing): Boolean {
+        if (!PasswordStore(app).set(STORED_AS, paired.toJson(), PasswordStore.Kind.REMOTE)) return false
         endSession()
         stored.value = paired
         offered = null
@@ -88,6 +97,7 @@ object RemotePlay {
     fun start() {
         val paired = pairing ?: return
         shown = true
+        refusal = null
         val game = session ?: ProfileSession("", null, app, connect = { connect(paired) }).also { session = it }
         game.start()
     }
@@ -100,6 +110,7 @@ object RemotePlay {
 
     /** Tries again at once, rather than when the link's wait after the last failure ends. */
     fun retry() {
+        refusal = null
         session?.wake()
     }
 
@@ -123,34 +134,28 @@ object RemotePlay {
         } catch (e: UnsatisfiedLinkError) {
             throw RemoteException(RemoteRefusal.FAILED, "libmudletrtc could not be loaded: ${e.message}")
         }
-        val connector = RemoteConnector({ paired }, NativeRtc, caFile = { RemoteCertificates.file(app) })
+        val connector = RemoteConnector(paired, NativeRtc, caFile = { RemoteCertificates.file(app) })
         return connector.connect() to connector.path
     }
 
     // On the link's thread
-    private fun connect(paired: RemotePairing): Transport = try {
+    private fun connect(paired: RemotePairing): Transport {
         val (transport, opened) = connector(paired)
-        report(paired, null, opened)
-        transport
-    } catch (e: RemoteException) {
-        Log.w(TAG, "Mudlet on the PC was not reached: ${e.refusal}")
-        report(paired, e.refusal, "")
-        throw e
+        // Not once another PC has been paired with, whose session this is then no news of
+        main.post { if (pairing === paired) path = opened }
+        return transport
     }
 
-    // Not once another PC has been paired with, whose session this is then no news of
-    private fun report(paired: RemotePairing, why: RemoteRefusal?, opened: String) = main.post {
-        if (pairing !== paired) return@post
-        refusal = why
-        path = opened
+    /** The link of [game] is attached to the PC ([failure] null), or failed to connect or stay connected with [failure]. */
+    fun onLink(game: ProfileSession, failure: IOException?) {
+        if (session !== game) return
+        if (failure != null) Log.w(TAG, "Mudlet on the PC was not reached", failure)
+        refusal = when (failure) {
+            null -> null
+            is RemoteException -> failure.refusal
+            is HelloRefusedException -> RemoteRefusal.OTHER_VERSION
+            is ConnectionEndedException -> RemoteRefusal.ENDED
+            else -> RemoteRefusal.FAILED
+        }
     }
-
-    private fun decode(json: String): RemotePairing? = try {
-        RemotePairing.fromJson(JSONObject(json))
-    } catch (_: JSONException) {
-        null
-    }
-
-    /** Whether a channel between the address kinds [path] is within one network, as Mudlet on the PC tells it: both ends' own addresses. */
-    fun sameNetwork(path: String): Boolean = path == "host host"
 }

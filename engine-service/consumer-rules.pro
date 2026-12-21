@@ -37,7 +37,6 @@
     public void onOpen();
     public void onMessage(java.lang.String);
     public void onClosed();
-    public void onDisconnected(boolean);
 }
 -keepclassmembers class * implements org.mudlet.android.protocol.SocketEvents {
     public void onOpen();

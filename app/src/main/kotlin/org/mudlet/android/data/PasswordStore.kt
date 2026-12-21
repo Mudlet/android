@@ -24,7 +24,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * The profiles' passwords, the game's and the proxy's ([Kind]), which the app sends with each `openProfile` and the
- * engine never keeps. Each is encrypted with an AES-GCM key that never leaves the Android KeyStore, in a private file
+ * engine never keeps, and the pairing with Mudlet on a PC, which only the app uses. Each is encrypted with an AES-GCM key that never leaves the Android KeyStore, in a private file
  * that backups and device transfers leave out and a restore does not keep ([BackupScope]). Names match ignoring case,
  * as the engine's do.
  */
@@ -74,7 +74,7 @@ class PasswordStore(context: Context) {
     }
 
     /**
-     * Every stored password, the proxies' too, for a problem report to take out of what it sends; null if any of them,
+     * Every stored password, the proxies' and the pairing with a PC too, for a problem report to take out of what it sends; null if any of them,
      * or the file, cannot be read now.
      */
     fun all(): List<String>? {

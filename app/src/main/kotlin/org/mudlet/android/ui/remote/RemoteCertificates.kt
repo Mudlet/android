@@ -16,31 +16,24 @@ import java.security.cert.X509Certificate
 internal object RemoteCertificates {
     private const val TAG = "RemoteCertificates"
 
-    @Volatile private var written: String? = null
+    private var written: String? = null
 
     /** The file's path, written once in the process; null if Android's store could not be read or the file written. */
+    @Synchronized
     fun file(context: Context): String? {
         written?.let { return it }
-        synchronized(this) {
-            written?.let { return it }
-            val pem = try {
-                systemAuthorities()
-            } catch (e: GeneralSecurityException) {
-                Log.w(TAG, "Android's certificate authorities could not be read", e)
-                return null
-            } catch (e: IOException) {
-                Log.w(TAG, "Android's certificate authorities could not be read", e)
-                return null
-            }
+        return try {
+            val pem = systemAuthorities()
             val file = File(context.noBackupFilesDir, "remote/certificate-authorities.pem")
-            return try {
-                file.parentFile?.mkdirs()
-                file.writeText(pem)
-                file.path.also { written = it }
-            } catch (e: IOException) {
-                Log.w(TAG, "the certificate authorities could not be written", e)
-                null
-            }
+            file.parentFile?.mkdirs()
+            file.writeText(pem)
+            file.path.also { written = it }
+        } catch (e: GeneralSecurityException) {
+            Log.w(TAG, "Android's certificate authorities could not be read", e)
+            null
+        } catch (e: IOException) {
+            Log.w(TAG, "the certificate authorities could not be read or written", e)
+            null
         }
     }
 
@@ -56,5 +49,5 @@ internal object RemoteCertificates {
         return pem.toString()
     }
 
-    internal fun pem(der: ByteArray): String = "-----BEGIN CERTIFICATE-----\n" + Base64.encodeToString(der, Base64.DEFAULT) + "-----END CERTIFICATE-----\n"
+    private fun pem(der: ByteArray): String = "-----BEGIN CERTIFICATE-----\n" + Base64.encodeToString(der, Base64.DEFAULT) + "-----END CERTIFICATE-----\n"
 }

@@ -936,7 +936,8 @@ chose.
    fingerprint (as its SDP writes it, in uppercase) under the pairing's secret, which proves the phone is paired
    without showing the secret to the introducing server.
 2. The PC checks `mac` and answers. The app gets `{"t":"answer","sdp"}`, or `{"t":"error","reason"}`: `pc-offline`
-   and `not-paired` are told apart, anything else is a plain failure.
+   and `not-paired` are told apart, anything else is a plain failure. Forgetting its paired phones gives the PC a new
+   `id` as well as a new secret, so a phone it forgot gets `pc-offline`.
 3. The app takes the answer only if its one fingerprint is the pairing's `fp`; DTLS then holds the PC to it. An
    introducing server that puts itself between the two therefore fails here or at step 2.
 4. The channel opens within 30 s or the attempt has failed. There is no relay: where no direct path exists, the app
@@ -952,9 +953,15 @@ the control socket's messages.
   `synced`, `pong` and `error`.
 - `instance` and `lastSeq` work as below, so an app that comes back gets only the lines it missed.
 
-The app holds the channel only while its screen is shown. A channel that has had no path for 4 s, as when the phone
-moved from Wi-Fi to mobile data, is given up and made again; after a failed attempt the app waits 1 s, then twice as
-long each time up to 30 s.
+The app holds the channel only while its screen is shown. WebRTC tells of a path that is gone, as when the phone moved
+from Wi-Fi to mobile data, only after 18 to 30 s, so the app sends a `ping` every 5 s (its `id` 0) and gives the channel
+up once nothing has come for 5 s: within 10 s of the path going. After a failed attempt the app waits 1 s, then twice as
+long each time up to 30 s. A channel that ends within a minute counts as a failed attempt:
+
+- Mudlet answers a `hello` of another version with an `error` and closes the channel. The app then says that the two
+  versions do not work together.
+- Mudlet plays with one phone at a time, the newest taking the place of the one before, which is not told why its
+  channel closed. Two phones that both show the screen take it from each other, each after a longer wait.
 
 ## Attaching: hello, instance and lastSeq
 

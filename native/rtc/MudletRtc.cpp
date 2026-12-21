@@ -162,12 +162,6 @@ public:
             env->CallVoidMethod(object, method, value);
         });
     }
-    void call(const char* name, bool value)
-    {
-        callWith(name, "(Z)V", [value](JNIEnv* env, jobject object, jmethodID method) {
-            env->CallVoidMethod(object, method, static_cast<jboolean>(value));
-        });
-    }
     // onClosed, at most once, whether the channel or the whole connection closed first
     void closed()
     {
@@ -294,19 +288,8 @@ JNIEXPORT jlong JNICALL Java_org_mudlet_android_protocol_NativeRtc_peerOffer(JNI
             }
         });
         peer->connection->onStateChange([told](rtc::PeerConnection::State state) {
-            switch (state) {
-            case rtc::PeerConnection::State::Disconnected:
-                told->call("onDisconnected", true);
-                break;
-            case rtc::PeerConnection::State::Connected:
-                told->call("onDisconnected", false);
-                break;
-            case rtc::PeerConnection::State::Failed:
-            case rtc::PeerConnection::State::Closed:
+            if (state == rtc::PeerConnection::State::Failed || state == rtc::PeerConnection::State::Closed) {
                 told->closed();
-                break;
-            default:
-                break;
             }
         });
         peer->channel = peer->connection->createDataChannel(fromJava(env, label));
@@ -349,7 +332,12 @@ JNIEXPORT jboolean JNICALL Java_org_mudlet_android_protocol_NativeRtc_peerSend(J
 {
     const auto& channel = peerOf(handle)->channel;
     try {
-        return channel->isOpen() && channel->send(fromJava(env, text));
+        if (!channel->isOpen()) {
+            return false;
+        }
+        // False says only that it waits for what was sent before it, not that it is lost
+        channel->send(fromJava(env, text));
+        return true;
     } catch (const std::exception&) {
         // Closed meanwhile, or a message larger than the PC takes
         return false;
@@ -413,7 +401,9 @@ JNIEXPORT jlong JNICALL Java_org_mudlet_android_protocol_NativeRtc_socketOpen(JN
 JNIEXPORT jboolean JNICALL Java_org_mudlet_android_protocol_NativeRtc_socketSend(JNIEnv* env, jclass, jlong handle, jstring text)
 {
     try {
-        return socketOf(handle)->socket->send(fromJava(env, text));
+        // False says only that it waits, as for peerSend
+        socketOf(handle)->socket->send(fromJava(env, text));
+        return true;
     } catch (const std::exception&) {
         return false;
     }

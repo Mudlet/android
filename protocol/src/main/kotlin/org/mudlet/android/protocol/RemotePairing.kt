@@ -29,11 +29,12 @@ class RemotePairing(val server: String, val id: String, val fingerprint: String,
     }
 
     /** The JSON the pairing link's fragment carries, which [fromJson] reads back. */
-    fun toJson(): JSONObject = JSONObject()
+    fun toJson(): String = JSONObject()
         .put("s", server)
         .put("id", id)
         .put("fp", fingerprint)
         .put("k", Base64.getUrlEncoder().withoutPadding().encodeToString(key))
+        .toString()
 
     override fun equals(other: Any?): Boolean = other is RemotePairing && other.server == server && other.id == id &&
         other.fingerprint == fingerprint && other.key.contentEquals(key)
@@ -45,29 +46,39 @@ class RemotePairing(val server: String, val id: String, val fingerprint: String,
 
     companion object {
         private val ID = Regex("[A-Za-z0-9_-]{16,64}")
+        private val LOOPBACK = Regex("127(\\.\\d{1,3}){3}")
         private val FINGERPRINT = Regex("([0-9A-F]{2}:){31}[0-9A-F]{2}")
+
+        // Several times a pairing link's length. Any app can share a text with this one, and in a long one without a
+        // space LINK tries every letter as the start of a link
+        private const val MAX_TEXT = 4096
 
         // The first link in a shared text, which may be the link alone or the link in a sentence
         private val LINK = Regex("[A-Za-z][A-Za-z0-9+.-]*://\\S+#[A-Za-z0-9_-]+")
 
         /** The pairing in [text], the link the QR code holds or text with that link in it; null if there is none. */
         fun parse(text: String): RemotePairing? {
+            if (text.length > MAX_TEXT) return null
             val link = LINK.find(text)?.value ?: return null
             val json = try {
                 String(Base64.getUrlDecoder().decode(link.substringAfter('#')), Charsets.UTF_8)
             } catch (_: IllegalArgumentException) {
                 return null
             }
-            return try {
-                fromJson(JSONObject(json))
-            } catch (_: JSONException) {
-                null
-            }
+            return fromJson(json)
         }
 
         /** A pairing from what [toJson] wrote, or a pairing link carries; null when any part of it is not usable. */
-        fun fromJson(json: JSONObject): RemotePairing? {
-            val server = json.optString("s")
+        fun fromJson(text: String): RemotePairing? {
+            val json = try {
+                JSONObject(text)
+            } catch (_: JSONException) {
+                return null
+            }
+            val url = json.optString("s")
+            val scheme = url.substringBefore("://")
+            // libdatachannel knows a scheme in lower case only
+            val server = scheme.lowercase(Locale.ROOT) + url.removePrefix(scheme)
             val id = json.optString("id")
             val fingerprint = json.optString("fp").uppercase(Locale.ROOT)
             val secret = try {
@@ -81,8 +92,8 @@ class RemotePairing(val server: String, val id: String, val fingerprint: String,
 
         /**
          * Whether the phone may reach an introducing server at [url]: over TLS, or plain only on this device, as
-         * Mudlet makes its pairing links (TRemoteAccess::webSocketUrl). Over plain WebSocket whoever is on the network
-         * path could pass the phone off to a PC of theirs, though not read the game: the fingerprint check stops that.
+         * Mudlet makes its pairing links (TRemoteAccess::webSocketUrl). The fingerprint check keeps another PC out either
+         * way, but over plain WebSocket whoever is on the network path sees the PC's id and both ends' addresses.
          */
         fun webSocketAllowed(url: String): Boolean {
             val uri = try {
@@ -93,7 +104,7 @@ class RemotePairing(val server: String, val id: String, val fingerprint: String,
             val host = uri.host ?: return false
             return when (uri.scheme?.lowercase(Locale.ROOT)) {
                 "wss" -> true
-                "ws" -> host.equals("localhost", ignoreCase = true) || host.startsWith("127.") || host == "[::1]"
+                "ws" -> host.equals("localhost", ignoreCase = true) || LOOPBACK.matches(host) || host == "[::1]"
                 else -> false
             }
         }

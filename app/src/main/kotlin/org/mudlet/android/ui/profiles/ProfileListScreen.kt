@@ -94,7 +94,7 @@ fun ProfileListScreen(
     onOpenSelfTest: (() -> Unit)?,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenRemote: () -> Unit = {},
+    onOpenRemote: () -> Unit,
     selected: String? = null,
 ) {
     val context = LocalContext.current

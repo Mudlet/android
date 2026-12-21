@@ -25,6 +25,7 @@ on:
       - scripts/build-apk.sh
       - scripts/build-ffmpeg.sh
       - scripts/build-openssl.sh
+      - scripts/build-rtc.sh
       - .github/actions/android-ffmpeg/**
       - .github/actions/android-openssl/**
       - scripts/build-release.sh

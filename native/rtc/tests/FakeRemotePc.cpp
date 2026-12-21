@@ -1,27 +1,32 @@
 // A stand-in for Mudlet on a PC letting a phone play through it (Mudlet/Mudlet#13425's TRemoteAccess), with the
 // introducing server in the same process, for :protocol's RemoteNativeJvmTest. As Mudlet does, it answers only an
 // offer whose mac proves the pairing's secret, answers with the one certificate the pairing names, takes one data
-// channel and speaks the engine protocol on it for one profile: hello with what the phone missed, lines, send, ping,
-// and error for anything else.
+// channel, the newest phone's in place of the one before, and speaks the part of the engine protocol the tests use on
+// it, for one profile: hello with what the phone missed, lines, send, ping, and error for anything else.
 //
-// Usage: fake-remote-pc [--offline | --no-path]
+// Usage: fake-remote-pc [--offline | --no-path | --tls <file>]
+// With --tls the introducing server speaks wss with a certificate for 127.0.0.1 that <file> is written to vouch for.
 // Prints "PAIRING <json>", the pairing link's JSON, then one line for each thing a test waits for. Reads commands on
 // stdin: "line <text>" (the game sends a line), "drop" (the connection is lost; the engine keeps its lines), "quit".
 
 #include <rtc/rtc.hpp>
 
 #include <openssl/crypto.h>
+#include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include <openssl/pem.h>
 #include <openssl/rand.h>
 #include <openssl/x509.h>
+#include <openssl/x509v3.h>
 
 #include <unistd.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <fstream>
 #include <iostream>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -59,14 +64,14 @@ std::string base64url(const unsigned char* data, size_t n)
 
 std::string hex(const unsigned char* data, size_t n, bool colons)
 {
-    static const char* digits = "0123456789ABCDEF";
+    const char* digits = colons ? "0123456789ABCDEF" : "0123456789abcdef";
     std::string out;
     for (size_t i = 0; i < n; ++i) {
         if (colons && i) {
             out += ':';
         }
-        out += colons ? digits[data[i] >> 4] : static_cast<char>(std::tolower(digits[data[i] >> 4]));
-        out += colons ? digits[data[i] & 15] : static_cast<char>(std::tolower(digits[data[i] & 15]));
+        out += digits[data[i] >> 4];
+        out += digits[data[i] & 15];
     }
     return out;
 }
@@ -192,6 +197,9 @@ Identity makeIdentity()
     X509_NAME* name = X509_get_subject_name(cert);
     X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("fake-remote-pc"), -1, -1, 0);
     X509_set_issuer_name(cert, name);
+    X509_EXTENSION* names = X509V3_EXT_conf_nid(nullptr, nullptr, NID_subject_alt_name, "IP:127.0.0.1");
+    X509_add_ext(cert, names, -1);
+    X509_EXTENSION_free(names);
     X509_sign(cert, key, EVP_sha256());
 
     auto pem = [](auto write) {
@@ -250,25 +258,19 @@ public:
         mGreeted = false;
     }
     void detach() { mChannel.reset(); }
+    bool serves(const std::shared_ptr<rtc::DataChannel>& channel) const { return channel && channel == mChannel; }
 
     void receive(const std::string& json)
     {
         const std::string type = stringMember(json, "t").value_or("");
-        if (type == "hello") {
-            if (numberMember(json, "v").value_or(0) != 54) {
-                send(R"({"t":"error","message":"expected hello with v=54"})");
-                mChannel->close();
-                return;
-            }
-            greet(json);
-            return;
-        }
-        if (!mGreeted) {
+        if (type == "hello" ? numberMember(json, "v").value_or(0) != 54 : !mGreeted) {
             send(R"({"t":"error","message":"expected hello with v=54"})");
             mChannel->close();
             return;
         }
-        if (type == "send") {
+        if (type == "hello") {
+            greet(json);
+        } else if (type == "send") {
             say("SEND " + stringMember(json, "text").value_or(""));
             addLine("You said: " + stringMember(json, "text").value_or(""));
         } else if (type == "ping") {
@@ -329,12 +331,24 @@ int main(int argc, char* argv[])
     rtc::InitLogger(rtc::LogLevel::Warning);
     const Identity identity = makeIdentity();
     Engine engine;
+    // The phone's connection; one that has not opened its channel yet; and those before, which are let go only as the
+    // process ends, as libdatachannel waits for a running callback, which may itself wait for gMutex
     std::shared_ptr<rtc::PeerConnection> peer;
+    std::shared_ptr<rtc::PeerConnection> pending;
+    std::vector<std::shared_ptr<rtc::PeerConnection>> retired;
+    std::vector<std::shared_ptr<rtc::DataChannel>> channels;
     std::vector<std::shared_ptr<rtc::WebSocket>> clients;
 
     rtc::WebSocketServer::Configuration config;
     config.port = 0;
     config.bindAddress = "127.0.0.1";
+    const bool tls = mode == "--tls" && argc > 2;
+    if (tls) {
+        std::ofstream(argv[2]) << identity.certificatePem;
+        config.enableTls = true;
+        config.certificatePemFile = identity.certificatePem;
+        config.keyPemFile = identity.keyPem;
+    }
     rtc::WebSocketServer server(config);
     server.onClient([&](std::shared_ptr<rtc::WebSocket> client) {
         const std::weak_ptr<rtc::WebSocket> weakClient = client;
@@ -371,12 +385,16 @@ int main(int argc, char* argv[])
             rtc::Configuration rtcConfig;
             rtcConfig.certificatePemFile = identity.certificatePem;
             rtcConfig.keyPemFile = identity.keyPem;
-            if (peer) {
-                peer->close();
+            if (pending) {
+                pending->close();
+                retired.push_back(std::move(pending));
             }
-            peer = std::make_shared<rtc::PeerConnection>(rtcConfig);
-            const std::weak_ptr<rtc::PeerConnection> weakPeer = peer;
-            peer->onGatheringStateChange([weakPeer, weakClient, mode](rtc::PeerConnection::GatheringState state) {
+            pending = std::make_shared<rtc::PeerConnection>(rtcConfig);
+            // Reading the certificate's PEM to its end leaves an error in OpenSSL's queue for this thread, which the next
+            // TLS read on it, the introducing server's with --tls, would take for its own and close the socket
+            ERR_clear_error();
+            const std::weak_ptr<rtc::PeerConnection> weakPeer = pending;
+            pending->onGatheringStateChange([weakPeer, weakClient, mode](rtc::PeerConnection::GatheringState state) {
                 const auto pc = weakPeer.lock();
                 const auto socket = weakClient.lock();
                 if (state != rtc::PeerConnection::GatheringState::Complete || !pc || !socket) {
@@ -388,29 +406,42 @@ int main(int argc, char* argv[])
                 }
                 socket->send("{\"t\":\"answer\",\"sdp\":" + jsonText(answer) + "}");
             });
-            peer->onDataChannel([&engine](std::shared_ptr<rtc::DataChannel> channel) {
+            pending->onDataChannel([&, weakPeer](std::shared_ptr<rtc::DataChannel> channel) {
                 const std::lock_guard lock(gMutex);
-                channel->onMessage([&engine](rtc::message_variant message) {
-                    if (const auto* json = std::get_if<std::string>(&message)) {
-                        const std::lock_guard lock(gMutex);
+                if (!pending || weakPeer.lock() != pending) {
+                    return;
+                }
+                if (peer) {
+                    engine.detach();
+                    peer->close();
+                    retired.push_back(std::move(peer));
+                }
+                peer = std::move(pending);
+                channels.push_back(channel);
+                const std::weak_ptr<rtc::DataChannel> weakChannel = channel;
+                channel->onMessage([&engine, weakChannel](rtc::message_variant message) {
+                    const std::lock_guard lock(gMutex);
+                    if (const auto* json = std::get_if<std::string>(&message); json && engine.serves(weakChannel.lock())) {
                         engine.receive(*json);
                     }
                 });
-                channel->onClosed([&engine]() {
+                channel->onClosed([&engine, weakChannel]() {
                     const std::lock_guard lock(gMutex);
-                    engine.detach();
-                    say("CLOSED");
+                    if (engine.serves(weakChannel.lock())) {
+                        engine.detach();
+                        say("CLOSED");
+                    }
                 });
                 engine.attach(channel);
                 say("OPEN");
             });
-            peer->setRemoteDescription(rtc::Description(mode == "--no-path" ? withoutCandidates(offer) : offer, rtc::Description::Type::Offer));
+            pending->setRemoteDescription(rtc::Description(mode == "--no-path" ? withoutCandidates(offer) : offer, rtc::Description::Type::Offer));
         });
         const std::lock_guard lock(gMutex);
         clients.push_back(std::move(client));
     });
 
-    say("PAIRING {\"s\":\"ws://127.0.0.1:" + std::to_string(server.port()) + "/ws\",\"id\":" + jsonText(identity.id) + ",\"fp\":" + jsonText(identity.fingerprint)
+    say("PAIRING {\"s\":\"" + std::string(tls ? "wss" : "ws") + "://127.0.0.1:" + std::to_string(server.port()) + "/ws\",\"id\":" + jsonText(identity.id) + ",\"fp\":" + jsonText(identity.fingerprint)
         + ",\"k\":" + jsonText(base64url(identity.secret.data(), identity.secret.size())) + "}");
 
     std::string command;
@@ -422,7 +453,7 @@ int main(int argc, char* argv[])
             // As the phone's network going: the connection ends, the engine and its lines stay
             engine.detach();
             peer->close();
-            peer.reset();
+            retired.push_back(std::move(peer));
             say("DROPPED");
         }
     }

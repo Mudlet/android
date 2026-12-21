@@ -115,7 +115,7 @@ private object Routes {
  * The app's screens: the profile list, where it starts, a profile's editor, the game screen, the front profile's script
  * library with a screen for each item and one for its Lua variables, the settings with a screen for each of their
  * pages, About with a licence screen for each component it lists, its changelog and its "Take a UI tour" going to the
- * game screen's tour (which waits while [tourHeld]), and, in debug builds only, the self-test. On an expanded screen,
+ * game screen's tour (which waits while [tourHeld]), playing through Mudlet on a PC, and, in debug builds only, the self-test. On an expanded screen,
  * a profile's editor, a script item, a settings page and a component's licence open beside their list ([ListDetail]).
  * A release build has no route to the self-test, so R8 drops it.
  *

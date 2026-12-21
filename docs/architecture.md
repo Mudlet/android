@@ -696,7 +696,8 @@ The profile list's Import (`ui/profiles/ProfileImport.kt`) unpacks a picked `.zi
 password files left out), asks for a name no profile has, and moves the folder among the profiles whole
 (`ProfileArchive.install`). Another app can also open a `.zip` with Mudlet or share one with it (`MainActivity`'s
 VIEW and SEND filters, by `ProfileArchive.MIME_TYPES`; `ui/profiles/OpenWith.kt` tells a file from a `telnet://`
-link). As any app can send one unasked, nothing of it is written until the player confirms: `ProfileArchive.check`
+link and from shared text, which only a pairing link
+("Playing through Mudlet on a PC" below) is used as). As any app can send one unasked, nothing of it is written until the player confirms: `ProfileArchive.check`
 reads it through with the same checks and writes nothing, the dialog (`OpenedProfileFile`) shows the profile's name,
 its files and their size and asks for the name, and only then is it unpacked, checked again, and installed. A file
 opened in another app's task is passed on to the app's own with the grant to read it. Neither the file's URI nor its
@@ -746,13 +747,14 @@ phone's own engine is not part of it and goes on as it was.
   of the game meanwhile.
 - While it shows, TalkBack reads its new lines, and the phone's own games are in the background
   (`ProfileSession.front`).
-- `libmudletrtc.so` is loaded at the first connect. It is the only native library of the UI process, and links the
-  OpenSSL the APK carries for Qt. OpenSSL reads no certificate store of Android's, so `RemoteCertificates` writes the
+- `libmudletrtc.so` is loaded at the first connect. It is the one native library of the app's own that
+  the UI process loads, and links the OpenSSL the APK carries for Qt. OpenSSL reads no certificate store of Android's, so `RemoteCertificates` writes the
   system's authorities to a file for the introducing server's TLS; a user's own authorities are left out, as Android
   leaves them out for apps.
 
 `RemoteLinkTest` checks the handshake against a fake WebRTC, `RemoteNativeJvmTest` the native library over real
-WebRTC against `fake-remote-pc`, and `RemoteScreenTest` the screen on an emulator. Only a phone and a PC on real
+WebRTC against `fake-remote-pc`, `RemoteNativeTest` that the library loads and calls back on Android, and
+`RemoteScreenTest` the screen on an emulator. Only a phone and a PC on real
 networks show that a path is found through their routers.
 
 ### Backup and transfer to a new phone

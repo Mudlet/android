@@ -3,7 +3,7 @@
 # app plays through Mudlet on a PC (docs/protocol.md, "Playing through Mudlet on a PC"). For Android it links the OpenSSL
 # that scripts/build-openssl.sh built for Qt, which the APK already carries; with HOST=1 it is built against the
 # system's OpenSSL and JDK for :protocol's JVM tests, with the fake PC they connect to (native/rtc/tests).
-# Writes <prefix>/lib/libmudletrtc.so, with HOST=1 also <prefix>/bin/fake-remote-pc, and <prefix>/versions.txt.
+# Writes <prefix>/lib/libmudletrtc.so and, with HOST=1, <prefix>/bin/fake-remote-pc.
 #
 # Usage: ANDROID_NDK_ROOT=... OPENSSL_PREFIX=<a prefix from build-openssl.sh> scripts/build-rtc.sh <prefix>
 #        HOST=1 scripts/build-rtc.sh <prefix>
@@ -25,16 +25,32 @@ work=$(realpath -m "${WORK_DIR:-$prefix.work}")
 libdatachannel_commit=af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc
 submodules=(deps/plog deps/usrsctp deps/libjuice)
 
+# GitHub now and then drops a fetch, which every APK build does
+retry() {
+    local try
+    for try in 1 2 3; do
+        "$@" && return
+        [ "$try" = 3 ] || sleep $((try * 5))
+    done
+    return 1
+}
+
 src=$work/libdatachannel
 if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null)" != "$libdatachannel_commit" ]; then
     rm -rf "$src"
     git init -q "$src"
     git -C "$src" remote add origin https://github.com/paullouisageneau/libdatachannel.git
-    git -C "$src" fetch -q --depth 1 origin "$libdatachannel_commit"
+    retry git -C "$src" fetch -q --depth 1 origin "$libdatachannel_commit"
     git -C "$src" checkout -q FETCH_HEAD
 fi
 # The superproject's commit pins each submodule's
-git -C "$src" submodule update -q --init --depth 1 "${submodules[@]}"
+retry git -C "$src" submodule update -q --init --depth 1 "${submodules[@]}"
+# The About screen names the source of each by its commit, which moves with libdatachannel's
+for module in "${submodules[@]}"; do
+    commit=$(git -C "$src/$module" rev-parse HEAD)
+    grep -q "$commit" "$root/app/src/main/assets/licences/notices.json" \
+        || { echo "$module is at $commit, which app/src/main/assets/licences/notices.json does not name" >&2; exit 1; }
+done
 
 if [ "${FETCH_ONLY:-0}" = 1 ]; then
     mkdir -p "$prefix"
@@ -54,7 +70,8 @@ else
     ndk=${ANDROID_NDK_ROOT:?set ANDROID_NDK_ROOT}
     openssl=$(realpath "${OPENSSL_PREFIX:?set OPENSSL_PREFIX to a prefix from scripts/build-openssl.sh}")
     [ -f "$openssl/lib/libssl_3.so" ] || { echo "no libssl_3.so in $openssl/lib" >&2; exit 1; }
-    build=$work/build-android-$abi
+    # Of its own for each NDK and API level: an existing build tree keeps the compiler it was made with
+    build=$work/build-android-$abi-$api-$(sed -n 's/^Pkg.Revision *= *//p' "$ndk/source.properties")
     cmake -S "$root/native/rtc" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" \
         -DANDROID_PLATFORM="android-$api" -DLIBDATACHANNEL_SOURCE_DIR="$src" \
@@ -65,16 +82,10 @@ fi
 ninja -C "$build" -j"$jobs" "${target[@]}"
 
 mkdir -p "$prefix/lib"
+# Not stripped, as the engine's: the app's build strips it and keeps its symbol table for Play
+cp "$build/libmudletrtc.so" "$prefix/lib/"
 if [ "$host" = 1 ]; then
     mkdir -p "$prefix/bin"
-    cp "$build/libmudletrtc.so" "$prefix/lib/"
     cp "$build/fake-remote-pc" "$prefix/bin/"
-else
-    "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded -o "$prefix/lib/libmudletrtc.so" "$build/libmudletrtc.so"
 fi
-{
-    echo "libdatachannel $libdatachannel_commit"
-    if [ "$host" = 1 ]; then echo "host"; else echo "abi $abi, API $api, NDK $(sed -n 's/^Pkg.Revision *= *//p' "$ndk/source.properties")"; fi
-    echo "script $(sha256sum "$0" | cut -d' ' -f1)"
-} > "$prefix/versions.txt"
 echo "Built $prefix/lib/libmudletrtc.so"

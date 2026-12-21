@@ -3,7 +3,11 @@ package org.mudlet.android.ui
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Build
+import android.text.SpannableString
+import android.text.style.StyleSpan
+import android.view.accessibility.AccessibilityEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -23,6 +27,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,12 +45,17 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.mudlet.android.R
 import org.mudlet.android.data.PasswordStore
+import org.mudlet.android.protocol.FrameWriter
 import org.mudlet.android.protocol.RemoteException
 import org.mudlet.android.protocol.RemotePairing
 import org.mudlet.android.protocol.RemoteRefusal
+import org.mudlet.android.protocol.Transport
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.remote.RemotePlay
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Mudlet on a PC, as [RemotePlay] reaches it, played by a fake engine's one profile. */
 internal class FakePc : AutoCloseable {
@@ -55,11 +65,33 @@ internal class FakePc : AutoCloseable {
     /** Why the PC cannot be reached, if it cannot. */
     @Volatile var refusal: RemoteRefusal? = null
 
+    /** Whether it refuses the phone's hello, as Mudlet of another protocol version does. */
+    @Volatile var otherVersion = false
+
+    val connects = AtomicInteger()
+
     init {
         RemotePlay.connector = {
-            refusal?.let { why -> throw RemoteException(why, "the test's") }
-            mudlet.connectToGame(GAME) to "host host"
+            connects.incrementAndGet()
+            if (otherVersion) {
+                refusingHello() to "host host"
+            } else {
+                reached()
+            }
         }
+    }
+
+    private fun reached(): Pair<Transport, String> {
+        refusal?.let { why -> throw RemoteException(why, "the test's") }
+        return mudlet.connectToGame(GAME) to "host host"
+    }
+
+    private fun refusingHello() = object : Transport {
+        override val input = ByteArrayInputStream(
+            ByteArrayOutputStream().also { FrameWriter(it).write(JSONObject().put("t", "error").put("message", "expected hello with v=1")) }.toByteArray(),
+        )
+        override val output = ByteArrayOutputStream()
+        override fun close() = Unit
     }
 
     fun next(): FakeEngine.Connection = mudlet.nextOnGame(GAME)
@@ -71,11 +103,16 @@ internal class FakePc : AutoCloseable {
 
     companion object {
         private const val GAME = "On the PC"
-        private val PAIRING = JSONObject().put("s", "wss://meet.example/ws").put("id", "AAAAAAAAAAAAAAAAAAAAAA")
-            .put("fp", List(32) { "AB" }.joinToString(":")).put("k", "A".repeat(43))
-        val LINK = "https://meet.example/#" + Base64.getUrlEncoder().withoutPadding().encodeToString(PAIRING.toString().toByteArray())
+        val LINK = link("A")
 
-        fun share(context: Context, text: String) = context.startActivity(
+        /** The pairing link of the PC whose id is all [letter]s. */
+        fun link(letter: String): String {
+            val pairing = JSONObject().put("s", "wss://meet.example/ws").put("id", letter.repeat(22))
+                .put("fp", List(32) { "AB" }.joinToString(":")).put("k", "A".repeat(43))
+            return "https://meet.example/#" + Base64.getUrlEncoder().withoutPadding().encodeToString(pairing.toString().toByteArray())
+        }
+
+        fun share(context: Context, text: CharSequence) = context.startActivity(
             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
@@ -136,14 +173,51 @@ class RemoteScreenTest {
         pc.next()
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
         compose.runOnIdle { assertEquals(RemotePairing.parse(FakePc.LINK), RemotePlay.pairing) }
-        assertNotNull(PasswordStore(compose.activity).get("pc", PasswordStore.Kind.REMOTE)?.let { RemotePairing.fromJson(JSONObject(it)) })
+        assertNotNull(PasswordStore(compose.activity).get("pc", PasswordStore.Kind.REMOTE)?.let { RemotePairing.fromJson(it) })
+    }
+
+    @Test
+    fun aStyledPairingLinkIsOfferedToo() {
+        val styled = SpannableString(FakePc.LINK).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, 0) }
+        FakePc.share(compose.activity.applicationContext, styled)
+        waitFor(hasText(text(R.string.remote_pair_offered)))
+        compose.onNodeWithText(text(R.string.remote_pair_replaces)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLinkSharedWhilePairedSaysItReplacesThePcAndBackKeepsIt() {
+        play()
+        val paired = RemotePlay.pairing
+        FakePc.share(compose.activity.applicationContext, FakePc.link("B"))
+        waitFor(hasText(text(R.string.remote_pair_replaces)))
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor(hasText(text(R.string.profiles_title)))
+        compose.runOnIdle {
+            assertNull(RemotePlay.offered)
+            assertEquals(paired, RemotePlay.pairing)
+        }
+    }
+
+    @Test
+    fun aPastedLinkIsNotInTheSavedState() {
+        activate(hasContentDescription(text(R.string.remote_title)))
+        waitFor(hasText(text(R.string.remote_pair_intro)))
+        compose.onNode(hasSetTextAction()).performTextInput(FakePc.LINK)
+        waitFor(hasText(FakePc.LINK))
+        compose.activityRule.scenario.recreate()
+        waitFor(hasText(text(R.string.remote_pair_intro)))
+        compose.onNodeWithText(FakePc.LINK).assertDoesNotExist()
     }
 
     @Test
     fun textThatIsNoPairingLinkIsNotOffered() {
-        FakePc.share(compose.activity.applicationContext, "https://meet.example/#news")
-        compose.waitForIdle()
-        Thread.sleep(GameLinkTest.QUIET_MS.toLong())
+        val refused = text(R.string.remote_pair_invalid)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
+            { FakePc.share(compose.activity.applicationContext, "https://meet.example/#news") },
+            { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.text.any { line -> line.toString() == refused } },
+            WAIT_MS,
+        )
         compose.runOnIdle { assertNull(RemotePlay.offered) }
         compose.onNodeWithText(text(R.string.profiles_title)).assertIsDisplayed()
     }
@@ -169,6 +243,44 @@ class RemoteScreenTest {
         game.receive("connect")
         val asked = game.received.map { it.getString("t") }.toSet()
         assertEquals("only what Mudlet on a PC takes", emptySet<String>(), asked - TAKEN_BY_THE_PC)
+    }
+
+    @Test
+    fun hiddenInputGoesAsHiddenInput() {
+        val game = play()
+        game.send(JSONObject().put("t", "hiddenInput").put("wanted", true))
+        val input = compose.onNode(hasSetTextAction())
+        compose.waitUntil(WAIT_MS) { compose.runOnIdle { RemotePlay.session?.hiddenInput == true } }
+        input.performTextInput("hunter2")
+        input.performImeAction()
+        assertEquals("hunter2", game.receive("sendHidden").getString("text"))
+    }
+
+    @Test
+    fun aPcWithNoGameOpenSaysSoAndThatACommandWasNotSent() {
+        val game = play()
+        waitFor(hasText(text(R.string.remote_no_profile), substring = true))
+        compose.onNodeWithText(text(R.string.remote_game_connect)).assertDoesNotExist()
+        val input = compose.onNode(hasSetTextAction())
+        input.performTextInput("look")
+        input.performImeAction()
+        game.receive("send")
+        val notSent = text(R.string.send_error, "no profile is open")
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
+            { game.send(JSONObject().put("t", "error").put("message", "send: no profile is open")) },
+            { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.text.any { line -> line.toString() == notSent } },
+            WAIT_MS,
+        )
+    }
+
+    @Test
+    fun aPcOfAnotherVersionSaysSo() {
+        pc.otherVersion = true
+        pair()
+        waitFor(hasText(text(R.string.remote_refused_version)))
+        val after = pc.connects.get()
+        Thread.sleep(3_000)
+        assertTrue("asked ${pc.connects.get() - after} times in 3 s", pc.connects.get() - after <= 3)
     }
 
     @Test
@@ -200,8 +312,11 @@ class RemoteScreenTest {
         pair()
         waitFor(hasText(text(R.string.remote_refused_no_path)))
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+        // The waits after it are of 1, 2, 4 and then 8 s: in the last, only the button connects within 2 s
+        compose.waitUntil(15_000) { pc.connects.get() == 4 }
         pc.refusal = null
         activate(hasText(text(R.string.remote_try_again)))
+        compose.waitUntil(2_000) { pc.connects.get() == 5 }
         pc.next()
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
     }
@@ -283,6 +398,16 @@ class RemoteScreenPseudoLocaleTest(private val locale: String) {
         GameLinkTest.activate(compose, hasText(compose.activity.getString(R.string.remote_pair)))
         assertFits(R.string.remote_refused_no_path)
         assertFits(R.string.remote_try_again)
+        compose.onNode(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    @Test
+    fun theGamesStateFits() {
+        FakePc.share(compose.activity.applicationContext, FakePc.LINK)
+        GameLinkTest.activate(compose, hasText(compose.activity.getString(R.string.remote_pair)))
+        pc.next()
+        assertFits(R.string.remote_connected_same_network)
+        assertFits(R.string.remote_no_profile)
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()
     }
 

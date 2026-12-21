@@ -3,7 +3,6 @@ package org.mudlet.android.protocol
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -20,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * The phone's whole way to Mudlet on a PC, through libmudletrtc and libdatachannel at both ends: an introducing server,
  * the offer and its proof, the answer and its certificate, a direct data channel on this machine's own addresses, and
  * the engine protocol on it. The PC is native/rtc/tests/FakeRemotePc.cpp, which does what Mudlet/Mudlet#13425's does.
- * Run by native/tests/run_remote_jvm_test.sh, which builds both with scripts/build-rtc.sh and passes their paths.
+ * Run by native/tests/run_jvm_client_test.sh, which builds both with scripts/build-rtc.sh and passes their paths.
  */
 class RemoteNativeJvmTest {
     private val rtcLib = System.getProperty("rtcLib").orEmpty()
@@ -31,7 +30,7 @@ class RemoteNativeJvmTest {
     @Before
     fun setUp() {
         val given = rtcLib.isNotEmpty() && fakePc.isNotEmpty()
-        val unset = "rtcLib or fakePc not set; run native/tests/run_remote_jvm_test.sh"
+        val unset = "rtcLib or fakePc not set; run native/tests/run_jvm_client_test.sh"
         if (rtcRequired) assertTrue(unset, given) else assumeTrue(unset, given)
         assertTrue("no executable fake PC at $fakePc", File(fakePc).canExecute())
         NativeRtc.load(rtcLib)
@@ -42,8 +41,8 @@ class RemoteNativeJvmTest {
         processes.forEach { it.destroyForcibly().waitFor() }
     }
 
-    private inner class Pc(mode: String? = null) {
-        private val process = ProcessBuilder(listOfNotNull(fakePc, mode)).redirectError(ProcessBuilder.Redirect.INHERIT).start().also(processes::add)
+    private inner class Pc(vararg mode: String) {
+        private val process = ProcessBuilder(fakePc, *mode).redirectError(ProcessBuilder.Redirect.INHERIT).start().also(processes::add)
         private val said = LinkedBlockingQueue<String>()
         private val commands = OutputStreamWriter(process.outputStream)
         val pairing: RemotePairing
@@ -53,8 +52,11 @@ class RemoteNativeJvmTest {
                 BufferedReader(InputStreamReader(process.inputStream)).forEachLine { said.put(it) }
             }.apply { isDaemon = true }.start()
             val line = said.poll(10, TimeUnit.SECONDS) ?: error("the fake PC said nothing")
-            pairing = RemotePairing.fromJson(JSONObject(line.removePrefix("PAIRING "))) ?: error("unusable pairing: $line")
+            pairing = RemotePairing.fromJson(line.removePrefix("PAIRING ")) ?: error("unusable pairing: $line")
         }
+
+        /** Stops it dead without closing anything, as a network that goes does; [tearDown] still ends it. */
+        fun freeze() = check(ProcessBuilder("kill", "-STOP", "${process.pid()}").start().waitFor() == 0)
 
         fun command(text: String) {
             commands.write(text + "\n")
@@ -62,21 +64,16 @@ class RemoteNativeJvmTest {
         }
 
         /** The next thing it says that starts with [prefix], skipping others. */
-        fun awaitSaying(prefix: String, seconds: Long = 15): String {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
-            while (true) {
-                val left = deadline - System.nanoTime()
-                val line = (if (left > 0) said.poll(left, TimeUnit.NANOSECONDS) else null) ?: error("the fake PC never said $prefix")
-                if (line.startsWith(prefix)) return line
-            }
-        }
+        fun awaitSaying(prefix: String, seconds: Long = 15): String = said.await(seconds) { it.startsWith(prefix) } ?: error("the fake PC never said $prefix")
     }
 
     // No STUN: the two ends find each other on this machine's own addresses, as Mudlet's own test has them
-    private fun connector(pairing: RemotePairing, openMs: Long = 15_000) = RemoteConnector({ pairing }, NativeRtc, iceServers = emptyList(), openMs = openMs)
+    private fun connector(pairing: RemotePairing, openMs: Long = 15_000) = RemoteConnector(pairing, NativeRtc, iceServers = emptyList(), openMs = openMs)
 
-    private fun refusal(pairing: RemotePairing, openMs: Long = 15_000): RemoteRefusal = try {
-        connector(pairing, openMs).connect().close()
+    private fun refusal(pairing: RemotePairing, openMs: Long = 15_000) = refusal(connector(pairing, openMs))
+
+    private fun refusal(connector: RemoteConnector): RemoteRefusal = try {
+        connector.connect().close()
         error("connected, where it should have been refused")
     } catch (e: RemoteException) {
         e.refusal
@@ -94,14 +91,7 @@ class RemoteNativeJvmTest {
         }
         override fun onDetached(reason: String) {}
 
-        fun await(seconds: Long = 15, test: (EngineMessage) -> Boolean): EngineMessage {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
-            while (true) {
-                val left = deadline - System.nanoTime()
-                val m = (if (left > 0) messages.poll(left, TimeUnit.NANOSECONDS) else null) ?: error("no such message")
-                if (test(m)) return m
-            }
-        }
+        fun await(test: (EngineMessage) -> Boolean): EngineMessage = messages.await(15, test) ?: error("no such message")
 
         fun awaitLine(text: String) = await { it is EngineMessage.Line && it.text == text }
     }
@@ -160,10 +150,62 @@ class RemoteNativeJvmTest {
     }
 
     @Test
+    fun aPathThatIsGoneIsNoticedWithinSeconds() {
+        val pc = Pc()
+        val transport = connector(pc.pairing).connect()
+        FrameWriter(transport.output).write(Requests.hello(null, 0, profileSockets = false, opensUrls = false))
+        val reader = FrameReader(transport.input)
+        while (reader.read() !is EngineMessage.Synced) Unit
+        pc.freeze()
+        val t0 = System.nanoTime()
+        try {
+            while (true) reader.read()
+        } catch (_: IOException) {
+        }
+        val seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - t0)
+        transport.close()
+        assertTrue("noticed after $seconds s", seconds <= 2 * RemoteConnector.QUIET_MS / 1000 + 1)
+    }
+
+    @Test
+    fun aLongPasteIsAllSent() {
+        val pc = Pc()
+        val transport = connector(pc.pairing).connect()
+        val writer = FrameWriter(transport.output)
+        writer.write(Requests.hello(null, 0, profileSockets = false, opensUrls = false))
+        // More than the data channel's own buffers hold, which it queues
+        repeat(100) { writer.write(Requests.send("$it " + "x".repeat(60_000))) }
+        val last = generateSequence { pc.awaitSaying("SEND", 60) }.first { it.startsWith("SEND 99 ") }
+        transport.close()
+        assertTrue(last.length > 60_000)
+    }
+
+    @Test
     fun anAnswerNotFromThePairedCertificateIsRefused() {
         val pc = Pc()
         val other = RemotePairing(pc.pairing.server, pc.pairing.id, "00:".repeat(31) + "00", pc.pairing.secret)
         assertEquals(RemoteRefusal.WRONG_PC, refusal(other))
+    }
+
+    @Test
+    fun theNewestPhoneTakesThePlaceOfTheOneBefore() {
+        val pc = Pc()
+        val first = connector(pc.pairing).connect()
+        pc.awaitSaying("OPEN")
+        val second = connector(pc.pairing).connect()
+        pc.awaitSaying("OPEN")
+        assertEquals("the first phone's channel ends", -1, first.input.read())
+        FrameWriter(second.output).write(Requests.hello(null, 0, profileSockets = false, opensUrls = false))
+        assertTrue(FrameReader(second.input).read() is EngineMessage.Hello)
+        first.close()
+        second.close()
+    }
+
+    @Test
+    fun aPcWhosePhonesWereForgottenIsOffline() {
+        // Forgetting them gives Mudlet a new id, so the introducing server knows none by the old one
+        val pairing = Pc().pairing
+        assertEquals(RemoteRefusal.PC_OFFLINE, refusal(RemotePairing(pairing.server, "B".repeat(22), pairing.fingerprint, pairing.secret)))
     }
 
     @Test
@@ -172,6 +214,22 @@ class RemoteNativeJvmTest {
         val stranger = RemotePairing(pc.pairing.server, pc.pairing.id, pc.pairing.fingerprint, ByteArray(32) { 7 })
         assertEquals(RemoteRefusal.NOT_PAIRED, refusal(stranger))
         pc.awaitSaying("REFUSED not-paired")
+    }
+
+    @Test
+    fun anIntroducerIsTrustedOnlyByTheAuthoritiesGiven() {
+        val authority = File.createTempFile("introducer", ".pem")
+        try {
+            val pairing = Pc("--tls", authority.path).pairing
+            assertTrue(pairing.server, pairing.server.startsWith("wss://"))
+            RemoteConnector(pairing, NativeRtc, caFile = { authority.path }, iceServers = emptyList(), openMs = 15_000).connect().close()
+            assertEquals("trusts none without them", RemoteRefusal.INTRODUCER_UNREACHABLE, refusal(pairing))
+            Pc("--tls", authority.path)
+            val another = RemoteConnector(pairing, NativeRtc, caFile = { authority.path }, iceServers = emptyList(), openMs = 15_000)
+            assertEquals("nor by another's", RemoteRefusal.INTRODUCER_UNREACHABLE, refusal(another))
+        } finally {
+            authority.delete()
+        }
     }
 
     @Test
@@ -198,11 +256,22 @@ class RemoteNativeJvmTest {
         pc.awaitSaying("OPEN")
         transport.close()
         transport.close()
-        assertNotNull(pc.awaitSaying("CLOSED"))
+        pc.awaitSaying("CLOSED")
         try {
             FrameWriter(transport.output).write(Requests.send("too late"))
             error("a write after close went out")
         } catch (_: IOException) {
+        }
+    }
+
+    private companion object {
+        /** The next one [test] takes, skipping others; null once [seconds] have passed without. */
+        fun <T : Any> LinkedBlockingQueue<T>.await(seconds: Long, test: (T) -> Boolean): T? {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
+            while (true) {
+                val next = poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ?: return null
+                if (test(next)) return next
+            }
         }
     }
 }

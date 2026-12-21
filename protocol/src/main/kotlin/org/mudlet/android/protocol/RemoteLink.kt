@@ -2,13 +2,13 @@ package org.mudlet.android.protocol
 
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
@@ -33,9 +33,6 @@ interface PeerEvents {
 
     /** The channel or the connection ended. Once only. */
     fun onClosed()
-
-    /** The connection lost its path (true), which may come back by itself, or has it again (false). */
-    fun onDisconnected(disconnected: Boolean)
 }
 
 interface RtcPeer {
@@ -74,10 +71,13 @@ enum class RemoteRefusal {
     /** The introducing server in the pairing could not be reached. */
     INTRODUCER_UNREACHABLE,
 
-    /** The introducing server has no PC by the pairing's id: Mudlet is not running there, or not letting phones in. */
+    /**
+     * The introducing server has no PC by the pairing's id: Mudlet is not running there, or not letting phones in, or
+     * its paired phones were forgotten, which gives it a new id.
+     */
     PC_OFFLINE,
 
-    /** The PC refused the pairing's proof: it was paired again, or forgot its phones. */
+    /** The PC refused the pairing's proof, so this phone does not hold the secret that goes with the PC's id. */
     NOT_PAIRED,
 
     /** The answer came from a certificate other than the pairing's, so it was not the paired PC that answered. */
@@ -85,6 +85,12 @@ enum class RemoteRefusal {
 
     /** The PC answered, but no direct path between it and the phone was found. There is no relay. */
     NO_PATH,
+
+    /** The PC's Mudlet speaks another version of the protocol. */
+    OTHER_VERSION,
+
+    /** The connection opened and soon ended: Mudlet was closed there, or another phone took this one's place. */
+    ENDED,
 
     /** Anything else, such as a PC that could not set up the connection. */
     FAILED,
@@ -100,14 +106,13 @@ class RemoteException(val refusal: RemoteRefusal, detail: String) : IOException(
  * picks up after the last line it has.
  */
 class RemoteConnector(
-    /** Read at each connect, so that pairing again takes effect at the next. */
-    private val pairing: () -> RemotePairing?,
+    private val pairing: RemotePairing,
     private val rtc: Rtc,
     private val caFile: () -> String? = { null },
     private val iceServers: List<String> = STUN,
     private val gatherMs: Long = GATHER_MS,
     private val openMs: Long = OPEN_MS,
-    private val disconnectedMs: Long = DISCONNECTED_MS,
+    private val quietMs: Long = QUIET_MS,
 ) {
     /** How the last connection reached the PC, as [RtcPeer.path] gives it. */
     @Volatile var path = ""
@@ -124,10 +129,8 @@ class RemoteConnector(
 
     /** Blocks until the channel is open; [RemoteException] says why it could not be. */
     fun connect(): Transport {
-        val paired = pairing() ?: throw RemoteException(RemoteRefusal.NOT_PAIRED, "this phone holds no pairing")
         val events = LinkedBlockingQueue<Event>()
         val transport = ChannelTransport()
-        val lostTimer = DisconnectTimer(disconnectedMs, transport)
         val peer = rtc.offer(
             iceServers,
             LABEL,
@@ -139,7 +142,6 @@ class RemoteConnector(
                     transport.end()
                     events.put(Event.ChannelClosed)
                 }
-                override fun onDisconnected(disconnected: Boolean) = lostTimer.disconnected(disconnected)
             },
         )
         transport.peer = peer
@@ -150,7 +152,7 @@ class RemoteConnector(
                 ?: throw RemoteException(RemoteRefusal.FAILED, "no offer within $gatherMs ms")
             val own = RemoteSdp.fingerprint(offer) ?: throw RemoteException(RemoteRefusal.FAILED, "the offer has no single SHA-256 fingerprint")
             socket = rtc.webSocket(
-                paired.server,
+                pairing.server,
                 caFile(),
                 object : SocketEvents {
                     override fun onOpen() = events.put(Event.SocketOpen)
@@ -159,7 +161,7 @@ class RemoteConnector(
                     override fun onError(error: String) = events.put(Event.SocketEnded(error))
                 },
             )
-            val offerMessage = JSONObject().put("t", "offer").put("id", paired.id).put("sdp", offer).put("mac", paired.proof(own)).toString()
+            val offerMessage = JSONObject().put("t", "offer").put("id", pairing.id).put("sdp", offer).put("mac", pairing.proof(own)).toString()
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(openMs)
             var reached = false
             var answered = false
@@ -168,7 +170,7 @@ class RemoteConnector(
                 val event = (if (left > 0) events.poll(left, TimeUnit.NANOSECONDS) else null) ?: throw when {
                     answered -> RemoteException(RemoteRefusal.NO_PATH, "no direct path within $openMs ms")
                     reached -> RemoteException(RemoteRefusal.PC_OFFLINE, "no answer within $openMs ms")
-                    else -> RemoteException(RemoteRefusal.INTRODUCER_UNREACHABLE, "${paired.server} did not open within $openMs ms")
+                    else -> RemoteException(RemoteRefusal.INTRODUCER_UNREACHABLE, "${pairing.server} did not open within $openMs ms")
                 }
                 when (event) {
                     is Event.Gathered -> {}
@@ -189,7 +191,7 @@ class RemoteConnector(
 
                             "answer" -> if (!answered) {
                                 val sdp = message.optString("sdp")
-                                if (RemoteSdp.fingerprint(sdp) != paired.fingerprint) {
+                                if (RemoteSdp.fingerprint(sdp) != pairing.fingerprint) {
                                     throw RemoteException(RemoteRefusal.WRONG_PC, "the answer's certificate is not the paired PC's")
                                 }
                                 peer.answer(sdp)
@@ -200,7 +202,7 @@ class RemoteConnector(
 
                     // Once answered, the server's part is over: the channel opens or not without it
                     is Event.SocketEnded -> if (!answered) {
-                        throw RemoteException(RemoteRefusal.INTRODUCER_UNREACHABLE, "${paired.server}: ${event.why}")
+                        throw RemoteException(RemoteRefusal.INTRODUCER_UNREACHABLE, "${pairing.server}: ${event.why}")
                     }
 
                     Event.ChannelOpen -> break
@@ -213,10 +215,10 @@ class RemoteConnector(
             }
             socket.close()
             path = peer.path()
+            transport.endWhenQuiet(quietMs)
             return transport
         } catch (e: Exception) {
             socket?.close()
-            lostTimer.cancel()
             transport.close()
             // stop() interrupts the link's thread to end a wait here; the flag stays for the link to see
             if (e is InterruptedException) Thread.currentThread().interrupt()
@@ -234,8 +236,13 @@ class RemoteConnector(
         // Mudlet gives the phone's channel 30 s from its offer to open (TRemotePeer::csmOpenTimeoutMs)
         const val OPEN_MS = 30_000L
 
-        // A Wi-Fi blip comes back within this; WebRTC itself calls the connection failed only after about 30 s
-        const val DISCONNECTED_MS = 4000L
+        // libdatachannel tells of a path that is gone, as when the phone leaves its Wi-Fi, only after 18 to 30 s, and
+        // takes what is sent until then. Mudlet answers a ping at once, so with nothing heard for this long it is gone
+        const val QUIET_MS = 5000L
+
+        // More than MAX_RETRY_MS: of two phones that take the one place at the PC from each other, each then waits
+        // longer every time, up to that
+        const val SETTLED_MS = 60_000L
 
         // Each try is a round trip through the introducing server and a search for a path, not a socket's connect
         const val FIRST_RETRY_MS = 1000L
@@ -253,18 +260,6 @@ class RemoteConnector(
             Thread(r, "remote-timer").apply { isDaemon = true }
         }
     }
-
-    // Ends the transport once the connection has been without a path for [ms]
-    private class DisconnectTimer(private val ms: Long, private val transport: ChannelTransport) {
-        private var pending: java.util.concurrent.ScheduledFuture<*>? = null
-
-        @Synchronized fun disconnected(disconnected: Boolean) {
-            pending?.cancel(false)
-            pending = if (disconnected) timers.schedule({ transport.end() }, ms, TimeUnit.MILLISECONDS) else null
-        }
-
-        @Synchronized fun cancel() = disconnected(false)
-    }
 }
 
 /**
@@ -275,21 +270,32 @@ internal class ChannelTransport : Transport {
     @Volatile var peer: RtcPeer? = null
     private val frames = LinkedBlockingQueue<ByteArray>()
 
+    @Volatile private var heard = false
+
+    @Volatile private var watch: ScheduledFuture<*>? = null
+
+    /** Ends the input once nothing has come for [ms], for which it asks the PC for a sign of life that often. */
+    fun endWhenQuiet(ms: Long) {
+        watch = RemoteConnector.timers.scheduleWithFixedDelay({
+            if (heard) {
+                heard = false
+                // Only once the PC has said hello, before which it refuses a ping: until then nothing has been heard
+                peer?.send(Requests.ping(0).toString())
+            } else {
+                end()
+            }
+        }, ms, ms, TimeUnit.MILLISECONDS)
+    }
+
     fun deliver(text: String) {
-        val json = text.toByteArray(Charsets.UTF_8)
-        val frame = ByteArray(4 + json.size)
-        val n = json.size
-        frame[0] = (n ushr 24).toByte()
-        frame[1] = (n ushr 16).toByte()
-        frame[2] = (n ushr 8).toByte()
-        frame[3] = n.toByte()
-        json.copyInto(frame, 4)
-        frames.put(frame)
+        heard = true
+        frames.add(frame(text.toByteArray(Charsets.UTF_8)))
     }
 
     /** What has come stays readable; then the input ends. */
     fun end() {
-        frames.put(END)
+        // Not put(), which throws on the link's thread when stop() has interrupted it
+        frames.add(END)
     }
 
     override val input: InputStream = object : InputStream() {
@@ -301,7 +307,7 @@ internal class ChannelTransport : Transport {
                 val frame = frames.take()
                 if (frame === END) {
                     // Left for every later read, which must end too
-                    frames.put(END)
+                    frames.add(END)
                     return false
                 }
                 current = frame
@@ -323,28 +329,16 @@ internal class ChannelTransport : Transport {
     }
 
     override val output: OutputStream = object : OutputStream() {
-        private val pending = ByteArrayOutputStream()
+        override fun write(b: Int) = throw IOException("only whole frames")
 
-        override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
-
-        @Synchronized override fun write(b: ByteArray, off: Int, len: Int) {
-            pending.write(b, off, len)
-            val bytes = pending.toByteArray()
-            var at = 0
-            while (bytes.size - at >= 4) {
-                val n = ((bytes[at].toInt() and 0xff) shl 24) or ((bytes[at + 1].toInt() and 0xff) shl 16) or
-                    ((bytes[at + 2].toInt() and 0xff) shl 8) or (bytes[at + 3].toInt() and 0xff)
-                if (bytes.size - at - 4 < n) break
-                val json = String(bytes, at + 4, n, Charsets.UTF_8)
-                at += 4 + n
-                if (peer?.send(json) != true) throw IOException("the data channel is closed")
-            }
-            pending.reset()
-            pending.write(bytes, at, bytes.size - at)
+        // One whole frame, as FrameWriter writes each with one write()
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            if (peer?.send(String(b, off + 4, len - 4, Charsets.UTF_8)) != true) throw IOException("the data channel is closed")
         }
     }
 
     override fun close() {
+        watch?.cancel(false)
         end()
         peer?.close()
     }

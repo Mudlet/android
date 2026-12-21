@@ -39,9 +39,9 @@ Mudlet is a client for text-based online games (MUDs). Those games are run by ot
   privacy statement covers that.
 - **Your own PC, if you pair with it.** You can play through Mudlet on your PC or a server of yours, with the pairing
   link it gives you. What you type, passwords too, then goes to that computer, encrypted all the way. To find each
-  other, the two use the introducing server named in that link, which sees both internet addresses but never your
-  game, and Mudlet asks a public server of Google's (`stun.l.google.com`) which internet address this phone has;
-  Google sees that address, as any website would. Mudlet does none of this until you pair, and only while that screen
+  other, the two use the introducing server named in that link, which sees both internet addresses and both
+  addresses on their own networks but never your game, and Mudlet asks public servers of Google's
+  (`stun.l.google.com` and `stun1.l.google.com`) which internet address this phone has; Google sees that address, as any website would. Mudlet does none of this until you pair, and only while that screen
   is open.
 - **No one else.** Mudlet does not contact the Mudlet team, check for updates (but for the test build's check above),
   show ads, measure how you use it or send crash reports. On Android, Mudlet's desktop features that contact other

@@ -297,7 +297,7 @@ class ProfileSession internal constructor(
 
     private val main = Handler(Looper.getMainLooper())
     private val link: EngineLink? = when {
-        connect != null -> EngineLink(connect, listener(), retryDelay = RemoteConnector::retryDelayMs)
+        connect != null -> EngineLink(connect, listener(), retryDelay = RemoteConnector::retryDelayMs, settledMs = RemoteConnector.SETTLED_MS)
         socket == null -> null
         else -> EngineLink({ EngineClient.connector(this.socket!!) }, listener())
     }
@@ -797,6 +797,7 @@ class ProfileSession internal constructor(
             post {
                 attached = true
                 attaches++
+                if (remote) RemotePlay.onLink(this@ProfileSession, null)
                 // The engine's answers to sends on the old connection went with it
                 sendsAwaitingClear.clear()
                 if (!sameInstance) {
@@ -1004,6 +1005,8 @@ class ProfileSession internal constructor(
                         // The connection stays as it was, so a drop after this is no answer's doing
                         disconnectAsked = false
                         secureOfferRefusal = reason
+                    } else if (remote && request in REFUSED_WITHOUT_A_PROFILE) {
+                        sendError = reason
                     } else if (request == "playReplay") {
                         replayRefusal = reason
                     } else if (request in REPLAY_REQUESTS) {
@@ -1042,7 +1045,14 @@ class ProfileSession internal constructor(
 
         // The control socket's link restarts an engine that is gone; this one only keeps trying
         override fun onConnectFailed(attempt: Int, error: IOException) {
-            post { linkState = "not reachable (attempt $attempt: ${error.message})" }
+            post {
+                linkState = "not reachable (attempt $attempt: ${error.message})"
+                if (remote) {
+                    // An onAttached from before a stop() may have been posted after it
+                    attached = false
+                    RemotePlay.onLink(this@ProfileSession, error)
+                }
+            }
         }
     }
 
@@ -1222,6 +1232,9 @@ class ProfileSession internal constructor(
 
         // How long after a send the engine's emptying of its line (an empty commandLine) is taken as that send's
         private const val SEND_CLEAR_WINDOW_MS = 3000L
+
+        // What Mudlet on a PC answers with an error, "<request>: no profile is open", while it has none
+        private val REFUSED_WITHOUT_A_PROFILE = setOf("send", "sendHidden", "dismissHidden", "connect", "disconnect")
 
         // How long after a send, sendHidden or dismissHidden a status sendError is taken as its answer
         private const val SEND_ERROR_WINDOW_MS = 5000L

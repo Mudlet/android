@@ -2,7 +2,7 @@
 # a PC"): libdatachannel, data channels and WebSockets only, under a JNI layer (MudletRtc.cpp). scripts/build-rtc.sh
 # fetches libdatachannel and builds this for an Android ABI, or with HOST=1 for the JVM tests, with the fake PC they
 # connect to.
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.25)
 project(mudletrtc LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)

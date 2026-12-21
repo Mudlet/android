@@ -244,7 +244,7 @@ class RemoteLinkTest {
             socket.onMessage(answer(pcFingerprint))
             peer.onOpen()
         }
-        val transport = connecting(connector(rtc, quietMs = 200)).get(5, TimeUnit.SECONDS)
+        val transport = connecting(connector(rtc, quietMs = 500)).get(5, TimeUnit.SECONDS)
         val peer = rtc.peers.peek()!!
         val ended = pool.submit<Unit> { while (transport.input.read() != -1) Unit }
         peer.onMessage("""{"t":"hello","v":54,"pid":7,"instance":"pc-1"}""")

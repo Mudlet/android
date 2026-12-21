@@ -36,7 +36,8 @@
 
 namespace {
 
-std::mutex gMutex;
+// Recursive, as closing a channel tells its onClosed at once, on the same thread
+std::recursive_mutex gMutex;
 
 void say(const std::string& line)
 {

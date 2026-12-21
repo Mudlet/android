@@ -12,6 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -26,6 +27,7 @@ class RemoteNativeJvmTest {
     private val fakePc = System.getProperty("fakePc").orEmpty()
     private val rtcRequired = System.getProperty("rtcRequired").toBoolean()
     private val processes = ArrayList<Process>()
+    private val pool = Executors.newCachedThreadPool()
 
     @Before
     fun setUp() {
@@ -39,6 +41,7 @@ class RemoteNativeJvmTest {
     @After
     fun tearDown() {
         processes.forEach { it.destroyForcibly().waitFor() }
+        pool.shutdownNow()
     }
 
     private inner class Pc(vararg mode: String) {
@@ -68,7 +71,7 @@ class RemoteNativeJvmTest {
     }
 
     // No STUN: the two ends find each other on this machine's own addresses, as Mudlet's own test has them
-    private fun connector(pairing: RemotePairing, openMs: Long = 15_000) = RemoteConnector(pairing, NativeRtc, iceServers = emptyList(), openMs = openMs)
+    private fun connector(pairing: RemotePairing, openMs: Long = 15_000, quietMs: Long = RemoteConnector.QUIET_MS) = RemoteConnector(pairing, NativeRtc, iceServers = emptyList(), openMs = openMs, quietMs = quietMs)
 
     private fun refusal(pairing: RemotePairing, openMs: Long = 15_000) = refusal(connector(pairing, openMs))
 
@@ -164,7 +167,7 @@ class RemoteNativeJvmTest {
         }
         val seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - t0)
         transport.close()
-        assertTrue("noticed after $seconds s", seconds <= 2 * RemoteConnector.QUIET_MS / 1000 + 1)
+        assertTrue("noticed after $seconds s", seconds <= (RemoteConnector.MISSED_PINGS + 1) * RemoteConnector.QUIET_MS / 1000 + 1)
     }
 
     @Test
@@ -190,15 +193,27 @@ class RemoteNativeJvmTest {
     @Test
     fun theNewestPhoneTakesThePlaceOfTheOneBefore() {
         val pc = Pc()
-        val first = connector(pc.pairing).connect()
+        // Too long a watch to end the first channel itself, as it would for want of a hello
+        val first = connector(pc.pairing, quietMs = 600_000).connect()
         pc.awaitSaying("OPEN")
         val second = connector(pc.pairing).connect()
         pc.awaitSaying("OPEN")
-        assertEquals("the first phone's channel ends", -1, first.input.read())
+        assertEquals("the first phone's channel ends", -1, pool.submit<Int> { first.input.read() }.get(5, TimeUnit.SECONDS))
         FrameWriter(second.output).write(Requests.hello(null, 0, profileSockets = false, opensUrls = false))
         assertTrue(FrameReader(second.input).read() is EngineMessage.Hello)
         first.close()
         second.close()
+    }
+
+    @Test
+    fun aHelloOfAnotherVersionIsAnsweredWithAnErrorAndTheEnd() {
+        val pc = Pc()
+        val transport = connector(pc.pairing).connect()
+        FrameWriter(transport.output).write(Requests.hello(null, 0, profileSockets = false, opensUrls = false).put("v", 1))
+        assertTrue(FrameReader(transport.input).read() is EngineMessage.Error)
+        assertEquals(-1, pool.submit<Int> { transport.input.read() }.get(5, TimeUnit.SECONDS))
+        transport.close()
+        connector(pc.pairing).connect().close()
     }
 
     @Test

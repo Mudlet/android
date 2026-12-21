@@ -190,8 +190,11 @@ private fun RemoteGame(session: ProfileSession, modifier: Modifier) {
 private fun ChannelStatus(session: ProfileSession) {
     val refusal = RemotePlay.refusal.takeIf { !session.attached }
     val game = ConnectionState.of(session.attached, session.status["connection"], dropped = session.dropped, unreachable = session.unreachable)
-    // Mudlet there says "<name> loaded" of the profile in front, "<name> closed" once it closes, and nothing before one opens
-    val noProfile = session.attached && session.status["profile"]?.endsWith(" loaded") != true
+    // Mudlet there says "<name> loaded" of the profile in front and "<name> closed" once it closes. Before one opens it
+    // says nothing, which means so only once all it had to say on the attach has come, after the lines missed
+    val profile = session.status["profile"]
+    val profileOpen = session.attached && profile?.endsWith(" loaded") == true
+    val noProfile = session.attached && if (profile == null) session.caughtUp else !profileOpen
     val colors = MaterialTheme.colorScheme
     val trouble = refusal != null || game.trouble
     Surface(
@@ -207,15 +210,21 @@ private fun ChannelStatus(session: ProfileSession) {
                     else -> R.string.remote_connected_internet
                 }
                 Text(stringResource(channel), style = MaterialTheme.typography.bodyMedium)
-                if (session.attached) {
-                    val state = if (noProfile) stringResource(R.string.remote_no_profile) else stringResource(R.string.remote_game_state, game.text())
-                    Text(state, style = MaterialTheme.typography.bodyMedium)
+                val state = when {
+                    noProfile -> stringResource(R.string.remote_no_profile)
+                    profileOpen -> stringResource(R.string.remote_game_state, game.text())
+                    else -> null
                 }
+                if (state != null) Text(state, style = MaterialTheme.typography.bodyMedium)
             }
             val button = when {
-                refusal != null -> R.string.remote_try_again to { RemotePlay.retry() }
-                !session.attached || noProfile -> null
+                // Through each try too, so that the focus of TalkBack or of a TV's remote stays on it
+                !session.attached && RemotePlay.failed -> R.string.remote_try_again to { RemotePlay.retry() }
+
+                !profileOpen -> null
+
                 game.canDisconnect -> R.string.remote_game_disconnect to { session.disconnect() }
+
                 else -> R.string.remote_game_connect to { session.reconnect() }
             }
             if (button != null) {

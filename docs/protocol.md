@@ -954,8 +954,8 @@ the control socket's messages.
 - `instance` and `lastSeq` work as below, so an app that comes back gets only the lines it missed.
 
 The app holds the channel only while its screen is shown. WebRTC tells of a path that is gone, as when the phone moved
-from Wi-Fi to mobile data, only after 18 to 30 s, so the app sends a `ping` every 5 s (its `id` 0) and gives the channel
-up once nothing has come for 5 s: within 10 s of the path going. After a failed attempt the app waits 1 s, then twice as
+from Wi-Fi to mobile data, only after 18 to 30 s, so the app sends a `ping` every 3 s (its `id` 0) and gives the channel
+up once nothing has come three times in a row: 9 to 12 s after the path went, or Mudlet became too busy to answer. After a failed attempt the app waits 1 s, then twice as
 long each time up to 30 s. A channel that ends within a minute counts as a failed attempt:
 
 - Mudlet answers a `hello` of another version with an `error` and closes the channel. The app then says that the two

@@ -55,6 +55,10 @@ object RemotePlay {
     var refusal by mutableStateOf<RemoteRefusal?>(null)
         private set
 
+    /** Whether a connect has failed since [start], so that the player is offered [retry] until one succeeds. */
+    var failed by mutableStateOf(false)
+        private set
+
     // The kinds of address the open channel goes between, as RemoteConnector.path has them; empty until one opens
     private var path by mutableStateOf("")
 
@@ -98,6 +102,7 @@ object RemotePlay {
         val paired = pairing ?: return
         shown = true
         refusal = null
+        failed = false
         val game = session ?: ProfileSession("", null, app, connect = { connect(paired) }).also { session = it }
         game.start()
     }
@@ -118,6 +123,7 @@ object RemotePlay {
         session?.stop()
         session = null
         refusal = null
+        failed = false
         path = ""
     }
 
@@ -150,6 +156,7 @@ object RemotePlay {
     fun onLink(game: ProfileSession, failure: IOException?) {
         if (session !== game) return
         if (failure != null) Log.w(TAG, "Mudlet on the PC was not reached", failure)
+        failed = failure != null
         refusal = when (failure) {
             null -> null
             is RemoteException -> failure.refusal

@@ -164,6 +164,10 @@ class ProfileSession internal constructor(
     var attached by mutableStateOf(false)
         private set
 
+    /** Whether what the engine sends on an attach, its lines and then its status, has all come: the two are blank until then. */
+    var caughtUp by mutableStateOf(false)
+        private set
+
     /** How many times the link has attached: what was sent to the engine before is sent again after each. */
     var attaches by mutableIntStateOf(0)
         private set
@@ -365,12 +369,14 @@ class ProfileSession internal constructor(
     internal fun start() {
         link?.start()
         attached = false
+        caughtUp = false
         linkState = "connecting"
     }
 
     internal fun stop() {
         link?.stop()
         attached = false
+        caughtUp = false
         linkState = "detached"
     }
 
@@ -861,7 +867,14 @@ class ProfileSession internal constructor(
                     scheduleFlush()
                 }
 
-                is EngineMessage.Synced -> replaying = false
+                is EngineMessage.Synced -> {
+                    replaying = false
+                    post {
+                        // The status that came before it may still wait for its flush
+                        flush()
+                        caughtUp = true
+                    }
+                }
 
                 is EngineMessage.Proxy -> post {
                     (message.replyTo as? Number)?.toLong()?.let(proxyAnswers::remove)?.invoke(message.proxy, null)
@@ -1034,6 +1047,7 @@ class ProfileSession internal constructor(
             resetStatus()
             post {
                 attached = false
+                caughtUp = false
                 completions.clear()
                 directions.onDetached()
                 val unanswered = proxyAnswers.values.toList()

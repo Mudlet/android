@@ -237,8 +237,10 @@ class RemoteConnector(
         const val OPEN_MS = 30_000L
 
         // libdatachannel tells of a path that is gone, as when the phone leaves its Wi-Fi, only after 18 to 30 s, and
-        // takes what is sent until then. Mudlet answers a ping at once, so with nothing heard for this long it is gone
-        const val QUIET_MS = 5000L
+        // takes what is sent until then. So the app pings this often, and after MISSED_PINGS without a word the path is
+        // taken for gone. Mudlet answers between its other work, which a script or a map's load can hold up for seconds
+        const val QUIET_MS = 3000L
+        const val MISSED_PINGS = 3
 
         // More than MAX_RETRY_MS: of two phones that take the one place at the PC from each other, each then waits
         // longer every time, up to that
@@ -270,19 +272,30 @@ internal class ChannelTransport : Transport {
     @Volatile var peer: RtcPeer? = null
     private val frames = LinkedBlockingQueue<ByteArray>()
 
+    // Set false by the timer and true by what comes
     @Volatile private var heard = false
+
+    // Whether anything has come yet, and how many times in a row the timer has found nothing new; the timer's thread
+    private var greeted = false
+    private var silent = 0
 
     @Volatile private var watch: ScheduledFuture<*>? = null
 
-    /** Ends the input once nothing has come for [ms], for which it asks the PC for a sign of life that often. */
+    /** Asks the PC for a sign of life every [ms], and ends the input once none has come [RemoteConnector.MISSED_PINGS] times. */
     fun endWhenQuiet(ms: Long) {
         watch = RemoteConnector.timers.scheduleWithFixedDelay({
             if (heard) {
                 heard = false
-                // Only once the PC has said hello, before which it refuses a ping: until then nothing has been heard
-                peer?.send(Requests.ping(0).toString())
+                greeted = true
+                silent = 0
             } else {
-                end()
+                silent++
+            }
+            when {
+                silent >= RemoteConnector.MISSED_PINGS -> end()
+
+                // Not before the PC's hello, until when it refuses a ping
+                greeted -> peer?.send(Requests.ping(0).toString())
             }
         }, ms, ms, TimeUnit.MILLISECONDS)
     }

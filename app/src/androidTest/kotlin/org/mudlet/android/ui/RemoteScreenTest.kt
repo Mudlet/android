@@ -259,6 +259,11 @@ class RemoteScreenTest {
     @Test
     fun aPcWithNoGameOpenSaysSoAndThatACommandWasNotSent() {
         val game = play()
+        // While the lines missed still come, nothing is known of the PC's game
+        game.send(line(1, "from before"))
+        waitFor(hasText("from before"))
+        compose.onNode(hasText(text(R.string.remote_no_profile), substring = true)).assertDoesNotExist()
+        game.send(JSONObject().put("t", "synced").put("seq", 1))
         waitFor(hasText(text(R.string.remote_no_profile), substring = true))
         compose.onNodeWithText(text(R.string.remote_game_connect)).assertDoesNotExist()
         val input = compose.onNode(hasSetTextAction())
@@ -267,7 +272,13 @@ class RemoteScreenTest {
         game.receive("send")
         val notSent = text(R.string.send_error, "no profile is open")
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
-            { game.send(JSONObject().put("t", "error").put("message", "send: no profile is open")) },
+            {
+                game.send(JSONObject().put("t", "error").put("message", "send: no profile is open"))
+                // Compose's frames run only while the test waits for them, and the message is shown from one
+                compose.waitUntil(WAIT_MS) {
+                    compose.runOnIdle { RemotePlay.session?.let { "no profile is open" in it.linkState && it.sendError == null } == true }
+                }
+            },
             { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.text.any { line -> line.toString() == notSent } },
             WAIT_MS,
         )
@@ -405,7 +416,7 @@ class RemoteScreenPseudoLocaleTest(private val locale: String) {
     fun theGamesStateFits() {
         FakePc.share(compose.activity.applicationContext, FakePc.LINK)
         GameLinkTest.activate(compose, hasText(compose.activity.getString(R.string.remote_pair)))
-        pc.next()
+        pc.next().send(JSONObject().put("t", "synced").put("seq", 0))
         assertFits(R.string.remote_connected_same_network)
         assertFits(R.string.remote_no_profile)
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()

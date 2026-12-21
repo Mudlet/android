@@ -255,8 +255,9 @@ TalkBack on (`AppNavigation.kt`).
 Play's Data safety form asks what the app collects (sends off the device) and shares (passes to a third party), and
 how. The answers below come from what the code does. Mudlet runs no server the app talks to, and the Mudlet team
 receives nothing from it. Everything the app sends goes to the game server the player chose, to addresses that game
-or the player's scripts name, or to the PC the player paired with; to reach that PC, the phone's network addresses, and
-nothing else, go to the introducing server its pairing link names and to Google's public STUN servers. The answer is therefore **no data collected, no data shared**.
+or the player's scripts name, or to the PC the player paired with; to reach that PC, the
+introducing server its pairing link names gets the phone's network addresses, the PC's id and the certificate
+fingerprint and proof of this connection, and Google's public STUN servers see the phone's internet address. The answer is therefore **no data collected, no data shared**.
 
 ### The answers
 

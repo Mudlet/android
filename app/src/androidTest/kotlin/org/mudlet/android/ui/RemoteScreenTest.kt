@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -99,7 +100,15 @@ internal class FakePc : AutoCloseable {
         override fun close() = Unit
     }
 
-    fun next(): FakeEngine.Connection = mudlet.nextOnGame(GAME)
+    /** The next connection the phone made. The screen connects from an effect, whose frame runs only while [compose] waits. */
+    fun next(compose: ComposeTestRule): FakeEngine.Connection {
+        var made: FakeEngine.Connection? = null
+        compose.waitUntil("the phone connects to the fake PC", ATTACH_MS) {
+            made = mudlet.pollOnGame(GAME)
+            made != null
+        }
+        return made!!
+    }
 
     override fun close() {
         RemotePlay.connector = usual
@@ -108,6 +117,7 @@ internal class FakePc : AutoCloseable {
 
     companion object {
         private const val GAME = "On the PC"
+        private const val ATTACH_MS = 10_000L
         val LINK = link("A")
 
         /** The pairing link of the PC whose id is all [letter]s. */
@@ -175,7 +185,7 @@ class RemoteScreenTest {
         }
 
         activate(hasText(text(R.string.remote_pair)))
-        pc.next()
+        pc.next(compose)
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
         compose.runOnIdle { assertEquals(RemotePairing.parse(FakePc.LINK), RemotePlay.pairing) }
         assertNotNull(PasswordStore(compose.activity).get("pc", PasswordStore.Kind.REMOTE)?.let { RemotePairing.fromJson(it) })
@@ -306,7 +316,7 @@ class RemoteScreenTest {
         waitFor(hasText("before"))
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        val back = pc.next()
+        val back = pc.next(compose)
         assertEquals(1L, back.hello.getLong("lastSeq"))
         back.send(line(2, "while away"))
         waitFor(hasText("while away"))
@@ -320,7 +330,7 @@ class RemoteScreenTest {
         waitFor(hasText(text(R.string.remote_no_profile)))
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        val back = pc.next()
+        val back = pc.next(compose)
         back.send(line(1, "while away"))
         waitFor(hasText("while away"))
         compose.onNode(hasText(text(R.string.remote_no_profile), substring = true)).assertDoesNotExist()
@@ -353,7 +363,7 @@ class RemoteScreenTest {
         waitFor(hasText(text(R.string.remote_connecting)))
         compose.onNodeWithText(text(R.string.remote_try_again)).assertIsDisplayed()
         held.countDown()
-        pc.next()
+        pc.next(compose)
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
     }
 
@@ -374,7 +384,7 @@ class RemoteScreenTest {
 
     private fun play(caughtUp: Boolean = true): FakeEngine.Connection {
         pair()
-        val game = pc.next()
+        val game = pc.next(compose)
         if (caughtUp) game.send(SYNCED)
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
         return game
@@ -443,7 +453,7 @@ class RemoteScreenPseudoLocaleTest(private val locale: String) {
     fun theGamesStateFits() {
         FakePc.share(compose.activity.applicationContext, FakePc.LINK)
         GameLinkTest.activate(compose, hasText(compose.activity.getString(R.string.remote_pair)))
-        pc.next().send(JSONObject().put("t", "synced").put("seq", 0))
+        pc.next(compose).send(JSONObject().put("t", "synced").put("seq", 0))
         assertFits(R.string.remote_connected_same_network)
         assertFits(R.string.remote_no_profile)
         compose.onNode(isRoot()).tryPerformAccessibilityChecks()

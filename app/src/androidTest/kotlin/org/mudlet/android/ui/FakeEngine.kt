@@ -70,8 +70,8 @@ class FakeEngine(open: List<String> = emptyList()) : AutoCloseable {
     /** For [RemotePlay.connector][org.mudlet.android.ui.remote.RemotePlay.connector]: the open profile [name] alone, as Mudlet on a PC serves it. */
     fun connectToGame(name: String): Transport = connect(server(name).path)
 
-    /** The next UI that attached to the open profile [name] through [connectToGame]. */
-    fun nextOnGame(name: String): Connection = server(name).next(ATTACH_TIMEOUT_MS)
+    /** The next UI that attached to the open profile [name] through [connectToGame]; null if none has yet. */
+    fun pollOnGame(name: String): Connection? = server(name).poll()
 
     /**
      * The next UI that attached, once it has said hello on the control socket and been answered, and, while a profile is
@@ -216,6 +216,9 @@ class FakeEngine(open: List<String> = emptyList()) : AutoCloseable {
         /** The next connection the UI made to this socket. */
         fun next(timeoutMs: Long): Connection = attached.poll(timeoutMs, TimeUnit.MILLISECONDS)
             ?: throw AssertionError("the UI did not attach to ${profile ?: "the control socket"} of the fake engine within $timeoutMs ms")
+
+        /** As [next], without waiting: null if there is none yet. */
+        fun poll(): Connection? = attached.poll()
 
         /** As the engine process dying: every connection ends, and the socket is there again for the next engine. */
         fun dropConnections() = takeConnections().forEach(Connection::close)

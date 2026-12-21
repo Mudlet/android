@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mudlet remote</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font: 15px/1.35 ui-monospace, Menlo, monospace; }
+  body { display: flex; flex-direction: column; }
+  #status { padding: 6px 10px; background: #222; color: #9c9; font-family: -apple-system, system-ui, sans-serif; font-size: 13px; }
+  #status.bad { color: #e88; }
+  #output { flex: 1; overflow-y: auto; padding: 6px 10px; white-space: pre-wrap; word-break: break-word; }
+  form { display: flex; padding: 6px; background: #222; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  #input { flex: 1; font: inherit; font-size: 16px; padding: 8px; background: #000; color: #eee; border: 1px solid #444; border-radius: 6px; }
+  button { margin-left: 6px; font-size: 16px; }
+  #lan { margin: 0; font-size: 12px; background: #333; color: #aaa; border: 0; padding: 6px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<div id="status">Starting…</div>
+<button id="lan" type="button">Wi-Fi test: let the PC see this phone's local address (asks for the microphone)</button>
+<div id="output"></div>
+<form id="form" autocomplete="off">
+  <input id="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="command">
+  <button>Send</button>
+</form>
+<script>
+"use strict";
+const PROTOCOL_VERSION = 54;
+const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+const OPEN_TIMEOUT_MS = 20000;
+const MAX_LINES = 2000;
+
+const statusEl = document.getElementById("status");
+const output = document.getElementById("output");
+const input = document.getElementById("input");
+let tailEl = null;
+// Browsers hide the phone's local address behind a .local name unless the page may use the microphone. A native
+// app never hides it; this stands in for that, to show the PC can then connect on a LAN behind its firewall.
+let micStream = null;
+document.getElementById("lan").onclick = async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    document.getElementById("lan").textContent = "Wi-Fi test: local address shown (microphone open, not recorded)";
+    cleanUp();
+    connecting = false;
+    connect();
+  } catch (e) {
+    setStatus(`Microphone refused: ${e.message}`, true);
+  }
+};
+
+function setStatus(text, bad = false) {
+  statusEl.textContent = text;
+  statusEl.className = bad ? "bad" : "";
+}
+
+// SHA-256 and HMAC, in script because crypto.subtle exists only on HTTPS pages and a LAN test page is plain HTTP
+function sha256(data) {
+  const primes = [];
+  for (let n = 2; primes.length < 64; n++) {
+    if (primes.every(p => n % p)) primes.push(n);
+  }
+  const frac = x => (x - Math.floor(x)) * 0x100000000 >>> 0;
+  const K = primes.map(p => frac(Math.cbrt(p)));
+  const H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));
+  const bitLength = data.length * 8;
+  const padded = new Uint8Array(((data.length + 9 + 63) >> 6) << 6);
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(bitLength / 0x100000000));
+  view.setUint32(padded.length - 4, bitLength >>> 0);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      [h, g, f, e, d, c, b, a] = [g, f, e, (d + t1) >>> 0, c, b, a, (t1 + t2) >>> 0];
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  const out = new Uint8Array(32);
+  H.forEach((v, i) => new DataView(out.buffer).setUint32(i * 4, v));
+  return out;
+}
+
+function hmacSha256(key, message) {
+  const block = new Uint8Array(64);
+  block.set(key.length > 64 ? sha256(key) : key);
+  const pad = byte => block.map(b => b ^ byte);
+  const concat = (x, y) => { const r = new Uint8Array(x.length + y.length); r.set(x); r.set(y, x.length); return r; };
+  return sha256(concat(pad(0x5c), sha256(concat(pad(0x36), message))));
+}
+
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+const fromBase64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const fingerprintOf = sdp => (sdp.match(/a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/) || [])[1]?.toUpperCase();
+
+function loadPairing() {
+  if (location.hash.length > 1) {
+    try {
+      const json = new TextDecoder().decode(fromBase64url(location.hash.slice(1)));
+      const p = JSON.parse(json);
+      if (p.s && p.id && p.fp && p.k) {
+        localStorage.setItem("pairing", JSON.stringify(p));
+      }
+    } catch (e) {
+      setStatus("That pairing code could not be read.", true);
+    }
+    history.replaceState(null, "", location.pathname);
+  }
+  try {
+    return JSON.parse(localStorage.getItem("pairing"));
+  } catch {
+    return null;
+  }
+}
+
+const pairing = loadPairing();
+let peer = null;
+let channel = null;
+let connecting = false;
+let instance = null;
+let lastSeq = 0;
+let retryTimer = null;
+let everConnected = false;
+
+function addLine(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  output.insertBefore(div, tailEl);
+  while (output.childElementCount > MAX_LINES) output.firstElementChild.remove();
+}
+
+function showFrame(m) {
+  const atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 40;
+  switch (m.t) {
+  case "hello":
+    if (m.instance !== instance) {
+      if (instance !== null) addLine("--- a new engine run ---");
+      instance = m.instance;
+      lastSeq = 0;
+    }
+    break;
+  case "clear":
+    output.replaceChildren();
+    tailEl = null;
+    break;
+  case "line":
+    if (m.seq > lastSeq) {
+      addLine(m.text);
+      lastSeq = m.seq;
+    }
+    break;
+  case "tail":
+    if (!tailEl) {
+      tailEl = document.createElement("div");
+      output.appendChild(tailEl);
+    }
+    tailEl.textContent = m.text;
+    output.appendChild(tailEl);
+    break;
+  case "synced":
+    lastSeq = Math.max(lastSeq, m.seq || 0);
+    break;
+  }
+  if (atBottom) output.scrollTop = output.scrollHeight;
+}
+
+async function describePath(pc) {
+  const stats = await pc.getStats();
+  let pair = null;
+  stats.forEach(s => {
+    if (s.type === "transport" && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId);
+  });
+  if (!pair) stats.forEach(s => { if (s.type === "candidate-pair" && s.nominated && s.state === "succeeded") pair = s; });
+  const local = pair && stats.get(pair.localCandidateId);
+  const remote = pair && stats.get(pair.remoteCandidateId);
+  if (!local || !remote) return "directly";
+  const where = local.candidateType === "host" && remote.candidateType === "host" ? "on the same network" : "across the internet";
+  return `directly, ${where} (${local.candidateType} → ${remote.candidateType})`;
+}
+
+function cleanUp() {
+  if (channel) { channel.onclose = null; channel.close(); }
+  if (peer) { peer.onconnectionstatechange = null; peer.close(); }
+  channel = null;
+  peer = null;
+}
+
+// Once this phone has reached the PC, a failure is taken as passing, and retried
+function fail(text) {
+  cleanUp();
+  connecting = false;
+  setStatus(everConnected ? `${text} Retrying…` : text, true);
+  if (everConnected) scheduleRetry(5000);
+}
+
+// WebKit can still call a channel "open" after its connection failed, so a lost one is dropped here, not awaited
+function lost() {
+  cleanUp();
+  connecting = false;
+  setStatus("Connection lost, reconnecting…", true);
+  scheduleRetry(1000);
+}
+
+function scheduleRetry(ms) {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => { if (document.visibilityState === "visible") connect(); }, ms);
+}
+
+async function connect() {
+  if (connecting || (channel && channel.readyState === "open")) return;
+  if (!pairing) {
+    setStatus("Not paired: scan the QR code that Mudlet shows on your PC.", true);
+    return;
+  }
+  connecting = true;
+  cleanUp();
+  setStatus("Asking your PC to connect…");
+
+  const pc = new RTCPeerConnection({ iceServers: STUN });
+  const dc = pc.createDataChannel("mudlet", { ordered: true });
+  peer = pc;
+  channel = dc;
+
+  const gathered = new Promise(resolve => {
+    pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") resolve(); };
+    setTimeout(resolve, 4000);
+  });
+  await pc.setLocalDescription(await pc.createOffer());
+  await gathered;
+  if (peer !== pc) return;
+  const sdp = pc.localDescription.sdp;
+  const mac = hex(hmacSha256(fromBase64url(pairing.k), new TextEncoder().encode(fingerprintOf(sdp))));
+
+  const ws = new WebSocket(pairing.s);
+  const giveUp = setTimeout(() => {
+    ws.close();
+    if (peer === pc && dc.readyState !== "open") {
+      fail("Sorry, your phone and PC can't connect directly on the networks they're on now. " +
+           "Try the PC's Wi-Fi, or switch between Wi-Fi and mobile data.");
+    }
+  }, OPEN_TIMEOUT_MS);
+  ws.onopen = () => ws.send(JSON.stringify({ t: "offer", id: pairing.id, sdp, mac }));
+  ws.onerror = () => {
+    clearTimeout(giveUp);
+    fail("Can't reach the introducing server.");
+    if (!everConnected) scheduleRetry(5000);
+  };
+  ws.onmessage = async ev => {
+    const msg = JSON.parse(ev.data);
+    if (msg.t === "error") {
+      clearTimeout(giveUp);
+      ws.close();
+      fail(msg.reason === "pc-offline" ? "Your PC isn't online: is the Mudlet bridge running there?"
+         : msg.reason === "not-paired" ? "Your PC doesn't recognise this phone: scan its QR code again."
+         : `Refused: ${msg.reason}`);
+      return;
+    }
+    if (msg.t !== "answer" || peer !== pc) return;
+    if (fingerprintOf(msg.sdp) !== pairing.fp.toUpperCase()) {
+      clearTimeout(giveUp);
+      ws.close();
+      fail("The answer did not come from your PC, so the connection was refused.");
+      return;
+    }
+    setStatus("Finding a direct path…");
+    await pc.setRemoteDescription({ type: "answer", sdp: msg.sdp });
+  };
+
+  dc.onopen = async () => {
+    clearTimeout(giveUp);
+    // The introducing server's part is over
+    ws.close();
+    connecting = false;
+    everConnected = true;
+    const hello = { t: "hello", v: PROTOCOL_VERSION, client: "webrtc-poc" };
+    if (instance) Object.assign(hello, { instance, lastSeq });
+    dc.send(JSON.stringify(hello));
+    setStatus(`Connected ${await describePath(pc)}`);
+  };
+  dc.onmessage = ev => showFrame(JSON.parse(ev.data));
+  dc.onclose = () => { if (channel === dc) lost(); };
+  // "disconnected" can recover by itself, as when Wi-Fi blips; "failed" only comes after about 30 s
+  pc.onconnectionstatechange = () => {
+    if (channel !== dc || dc.readyState !== "open") return;
+    if (pc.connectionState === "failed") lost();
+    if (pc.connectionState === "disconnected") {
+      setTimeout(() => { if (channel === dc && pc.connectionState === "disconnected") lost(); }, 4000);
+    }
+  };
+}
+
+document.getElementById("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  if (channel && channel.readyState === "open") {
+    channel.send(JSON.stringify({ t: "send", text: input.value }));
+  }
+  input.select();
+});
+
+// iOS drops the connection while the page is in the background; reconnect on return and catch up from lastSeq
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") connect();
+});
+
+window.mudletRemote = { sha256, hmacSha256, hex };
+connect();
+</script>
+</body>
+</html>

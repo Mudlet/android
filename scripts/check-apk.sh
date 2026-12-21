@@ -39,15 +39,19 @@ mb() { awk -v b="$1" 'BEGIN { printf "%.1f MB", b / 1000000 }'; }
 # "_", the method with "_1" for "_"
 exported_patterns=$(sed -n '/global:/,/local:/{s/^ *\([^ :]*\);$/\1/p}' "$root/native/enginehost/libengine.map")
 [ -n "$exported_patterns" ] || { echo "::error::no global symbols read from native/enginehost/libengine.map"; exit 1; }
-natives=$({ grep -rl --include='*.kt' 'external fun' "$root/engine-service/src/main/kotlin" "$root/app/src/main/kotlin" \
-    || [ $? = 1 ]; } | while read -r kt; do
+natives_in() {
+  { grep -rl --include='*.kt' 'external fun' "$@" || [ $? = 1 ]; } | while read -r kt; do
       class=${kt#*/src/main/kotlin/}
       prefix="Java_$(sed 's/_/_1/g; s|/|_|g' <<< "${class%.kt}")_"
       sed -n 's/^[^/]*external fun \([A-Za-z0-9_]*\).*/\1/p' "$kt" | while read -r method; do
         echo "$prefix${method//_/_1}"
       done
-    done)
+    done
+}
+natives=$(natives_in "$root/engine-service/src/main/kotlin" "$root/app/src/main/kotlin")
 [ -n "$natives" ] || { echo "::error::no external fun read from the app's Kotlin"; exit 1; }
+rtc_natives=$(natives_in "$root/protocol/src/main/kotlin")
+[ -n "$rtc_natives" ] || { echo "::error::no external fun read from :protocol's NativeRtc"; exit 1; }
 
 cd "$apk_dir"
 apks=(*.apk)
@@ -86,6 +90,13 @@ for apk in "${apks[@]}"; do
   openssl_version=$(grep -m1 -oE '^OpenSSL 3\.[0-9]+\.[0-9]+' <<< "$(strings -a "$libs/libcrypto_3.so")" || true)
   [ -n "$openssl_version" ] || { echo "::error::$apk: libcrypto_3.so is not OpenSSL 3"; exit 1; }
   openssl_size=$(( $(stat -c %s "$libs/libcrypto_3.so") + $(stat -c %s "$libs/libssl_3.so") ))
+  # What the UI process plays through Mudlet on a PC with: NativeRtc's natives, and the OpenSSL it was built against
+  [ -f "$libs/libmudletrtc.so" ] || { echo "::error::$apk has no lib/$ABI/libmudletrtc.so"; exit 1; }
+  rtc_exports=$("$nm" -D --defined-only --format=just-symbols "$libs/libmudletrtc.so")
+  missing=$(grep -vxF -f <(printf '%s\n' "$rtc_exports") <<< "$rtc_natives" || [ $? = 1 ])
+  [ -z "$missing" ] || { echo "::error::$apk: libmudletrtc.so does not export $(paste -sd ' ' <<< "$missing")"; exit 1; }
+  grep -qxF libssl_3.so <<< "$("$readelf" -dW "$libs/libmudletrtc.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')" \
+    || { echo "::error::$apk: libmudletrtc.so does not load libssl_3.so"; exit 1; }
   # The engine exports only what native/enginehost/libengine.map names, and at least what is called from outside it:
   # main, which Qt looks up, and each JNI native the app's Kotlin declares
   exports=$("$nm" -D --defined-only --format=just-symbols "$libs/${ENGINE}_$ABI.so" | sed 's/@.*//')

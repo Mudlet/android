@@ -5,7 +5,7 @@
 > in [`store-listing.md`](store-listing.md#data-safety), which give the evidence in the code for each statement here;
 > change both together.
 
-**Effective date:** 2026-12-11; the file's
+**Effective date:** 2026-12-21; the file's
 [history](https://github.com/Mudlet/android/commits/main/docs/privacy-policy.md) shows every earlier version.
 
 This policy covers Mudlet for Android and Mudlet PTB, its nightly test build, made by the Mudlet team, a group of
@@ -37,6 +37,12 @@ Mudlet is a client for text-based online games (MUDs). Those games are run by ot
   package when you tap Install or Update. These requests name only the file they ask for and send nothing about you,
   your games or your device; GitHub sees them come from your internet address, as any website would, and GitHub's
   privacy statement covers that.
+- **Your own PC, if you pair with it.** You can play through Mudlet on your PC or a server of yours, with the pairing
+  link it gives you. What you type, passwords too, then goes to that computer, encrypted all the way. To find each
+  other, the two use the introducing server named in that link, which sees both internet addresses and both
+  addresses on their own networks but never your game, and Mudlet asks public servers of Google's
+  (`stun.l.google.com` and `stun1.l.google.com`) which internet address this phone has; Google sees that address, as any website would. Mudlet does none of this until you pair, and only while that screen
+  is open.
 - **No one else.** Mudlet does not contact the Mudlet team, check for updates (but for the test build's check above),
   show ads, measure how you use it or send crash reports. On Android, Mudlet's desktop features that contact other
   services, such as the updater and Discord status, are not built in.
@@ -45,7 +51,7 @@ Mudlet is a client for text-based online games (MUDs). Those games are run by ot
 
 - Your profiles (each game's address and your settings), your scripts and packages, maps, and the logs of your games if
   you turn logging on, in the app's private storage, which other apps cannot read.
-- Passwords and sign-in tokens Mudlet keeps for you are encrypted with a key held in the Android Keystore, on your
+- Passwords, sign-in tokens and the pairing with your PC that Mudlet keeps for you are encrypted with a key held in the Android Keystore, on your
   device.
 - A small file that lets Mudlet reconnect you if Android stops it in the background. It never holds a password.
 
@@ -55,8 +61,8 @@ Mudlet lets Android back up your profiles, scripts, packages, maps and settings 
 Android encrypts the backup with your phone's screen lock (PIN, pattern or password); without a screen lock there is no
 backup. When you move to a new phone with Android's transfer, by cable or over Wi-Fi, these go with you, and so do the
 logs of your games and the command suggestions Mudlet learned from what you typed. Logs and suggestions never go to a
-cloud backup. Your passwords, the sign-in tokens Mudlet keeps for games, and the small reconnect file never leave your
-phone: on a new phone, or after a restore, Mudlet asks you for each game's password again. You can turn backups off in
+cloud backup. Your passwords, the sign-in tokens Mudlet keeps for games, the pairing with your PC, and the small reconnect file
+never leave your phone: on a new phone, or after a restore, Mudlet asks you for each game's password again. You can turn backups off in
 your phone's settings, under Google or System, Backup. To stay within the 25 MB a cloud backup can hold, it keeps only
 the latest save of each game's map and profile; older saves go only to a new phone. A backup bigger than 25 MB all the
 same is not made at all.

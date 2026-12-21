@@ -254,14 +254,16 @@ TalkBack on (`AppNavigation.kt`).
 
 Play's Data safety form asks what the app collects (sends off the device) and shares (passes to a third party), and
 how. The answers below come from what the code does. Mudlet runs no server the app talks to, and the Mudlet team
-receives nothing from it. Everything the app sends goes to the game server the player chose, or to addresses that game
-or the player's scripts name. The answer is therefore **no data collected, no data shared**.
+receives nothing from it. Everything the app sends goes to the game server the player chose, to addresses that game
+or the player's scripts name, or to the PC the player paired with; to reach that PC, the
+introducing server its pairing link names gets the phone's network addresses, the PC's id and the certificate
+fingerprint and proof of this connection, and Google's public STUN servers see the phone's internet address. The answer is therefore **no data collected, no data shared**.
 
 ### The answers
 
 | Question | Answer | Why |
 |---|---|---|
-| Does the app collect or share any of the required user data types? | **No** | Below: everything the app sends goes to the game server the player chose, or to addresses that game or the player's scripts ask for |
+| Does the app collect or share any of the required user data types? | **No** | Below: everything the app sends goes to the game server the player chose, to addresses that game or the player's scripts ask for, or to the player's own PC and the servers that help find it |
 | Is all of the user data encrypted in transit? | Not asked once the answer above is No | Games choose plain telnet or TLS; Mudlet offers TLS where the game does |
 | Do you provide a way for users to request that their data is deleted? | Not asked once the answer above is No | The app keeps data only on the device; uninstalling or clearing its storage deletes it |
 
@@ -288,7 +290,13 @@ functionality.
   every copy and no other header of its own (`app/src/main/kotlin/org/mudlet/android/data/PackageRepository.kt`,
   `HTTPS`). The requests carry no user data; what comes back stays on the device, the index in the profile's folder
   where Mudlet's own mpkg package keeps it.
-- The app's libraries are AndroidX, Compose, `org.json` and Qt (`[libraries]` in `gradle/libs.versions.toml`): no
+- The third is playing through Mudlet on the player's own PC or server, once the player has paired with it and while
+  its screen is open (`RemotePlay`). The UI process connects over TLS to the introducing server the pairing link
+  names, asks Google's public STUN servers for the phone's internet address, and then talks to the player's computer
+  over a WebRTC data channel, encrypted from end to end and checked against the pairing's certificate
+  (`RemoteConnector`, [`protocol.md`](protocol.md#playing-through-mudlet-on-a-pc)). The game's text and what the player
+  types go to that computer alone.
+- The app's libraries are AndroidX, Compose, `org.json`, Qt (`[libraries]` in `gradle/libs.versions.toml`) and libdatachannel: no
   analytics, advertising, crash reporting or Firebase SDK.
 - The engine connects to the host and port of the profile the player opens (`MudletProfile::connectProfile`, in
   `native/enginehost/MudletProfile.cpp`).

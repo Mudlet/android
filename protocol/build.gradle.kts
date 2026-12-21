@@ -28,6 +28,10 @@ tasks.test {
     systemProperty("engineBin", providers.gradleProperty("engineBin").getOrElse(""))
     systemProperty("fakePort", providers.gradleProperty("fakePort").getOrElse(""))
     systemProperty("engineRequired", providers.environmentVariable("CI").getOrElse("") == "true")
+    // RemoteNativeJvmTest likewise, with libmudletrtc and the fake PC built for the host (scripts/build-rtc.sh, HOST=1)
+    systemProperty("rtcLib", providers.gradleProperty("rtcLib").getOrElse(""))
+    systemProperty("fakePc", providers.gradleProperty("fakePc").getOrElse(""))
+    systemProperty("rtcRequired", providers.environmentVariable("CI").getOrElse("") == "true")
     // ProtocolSpecTest reads docs/protocol.md and the engine's sources
     systemProperty("repoRoot", rootDir.absolutePath)
     inputs.files(

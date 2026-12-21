@@ -121,6 +121,9 @@ def check_repository():
     for version in pinned("scripts/build-openssl.sh", r"^openssl_version=(\S+)"):
         if version_of("openssl") != version:
             error(f"notices.json lists OpenSSL {version_of('openssl')}, scripts/build-openssl.sh builds {version}")
+    for commit in pinned("scripts/build-rtc.sh", r"^libdatachannel_commit=(\S+)"):
+        if not components.get("libdatachannel", {}).get("source", "").endswith(commit):
+            error(f"notices.json's libdatachannel is not the commit scripts/build-rtc.sh builds, {commit}")
     ffmpeg_version = pinned("scripts/build-ffmpeg.sh", r"^ffmpeg_version=(\S+)")
     if len(ffmpeg_version) != 1:
         error("cannot read ffmpeg_version from scripts/build-ffmpeg.sh")

@@ -40,7 +40,7 @@ import org.mudlet.android.ui.tv.RemoteWalk.Companion.UP
 import org.mudlet.android.ui.tv.RemoteWalk.Companion.WAIT_MS
 
 /**
- * On CI's Android TV emulator, the text fields of the profile editor and of the settings by a remote, in the debug
+ * On CI's Android TV emulator, the text fields of the profile editor, of the settings and of pairing with a PC by a remote, in the debug
  * build's pseudo-locales: the D-pad goes through each with no on-screen keyboard coming up, the centre brings it up to
  * type with, as a pointer's tap does, and Back puts it away with the field still focused.
  */
@@ -119,6 +119,19 @@ class TvTextFieldsTest(private val locale: String) {
         walk.press(BACK)
         walk.awaitKeyboard("Back to put it away", shows = false)
         assertTrue("Back from the keyboard took the focus off the search, to ${walk.focus()}", walk.focusedNow(search))
+    }
+
+    @Test
+    fun thePairingLinkGoesByTheRemote() = traced {
+        activate(hasText(string(R.string.remote_title)) and hasClickAction())
+        val link = field(R.string.remote_pair_link)
+        waitFor(link)
+        walk.walkTo("the pairing link", link, DOWN, UP)
+        assertNoKeyboard("the pairing link")
+        walk.press(CENTRE)
+        walk.awaitKeyboard("the remote's centre on the pairing link to bring it up", shows = true)
+        walk.press(BACK)
+        walk.awaitKeyboard("Back to put it away", shows = false)
     }
 
     // Long enough for a keyboard the focus brought up to show

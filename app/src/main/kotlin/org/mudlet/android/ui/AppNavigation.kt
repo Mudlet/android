@@ -52,6 +52,8 @@ import org.mudlet.android.ui.profiles.GameLinkPrompt
 import org.mudlet.android.ui.profiles.ProfileEditor
 import org.mudlet.android.ui.profiles.ProfileListScreen
 import org.mudlet.android.ui.profiles.TelnetLink
+import org.mudlet.android.ui.remote.RemotePlay
+import org.mudlet.android.ui.remote.RemoteScreen
 import org.mudlet.android.ui.report.ReportProblemScreen
 import org.mudlet.android.ui.scripts.LUA_FUNCTIONS_ASSET
 import org.mudlet.android.ui.scripts.LuaFunction
@@ -92,6 +94,7 @@ private object Routes {
     const val TRIGGER_FROM_LINE = "triggerFromLine/{line}"
     const val PACKAGES = "packages"
     const val ERRORS = "errors"
+    const val REMOTE = "remote"
 
     fun profile(name: String?) = if (name == null) "profile" else "profile?name=${Uri.encode(name)}"
 
@@ -112,7 +115,7 @@ private object Routes {
  * The app's screens: the profile list, where it starts, a profile's editor, the game screen, the front profile's script
  * library with a screen for each item and one for its Lua variables, the settings with a screen for each of their
  * pages, About with a licence screen for each component it lists, its changelog and its "Take a UI tour" going to the
- * game screen's tour (which waits while [tourHeld]), and, in debug builds only, the self-test. On an expanded screen,
+ * game screen's tour (which waits while [tourHeld]), playing through Mudlet on a PC, and, in debug builds only, the self-test. On an expanded screen,
  * a profile's editor, a script item, a settings page and a component's licence open beside their list ([ListDetail]).
  * A release build has no route to the self-test, so R8 drops it.
  *
@@ -137,6 +140,11 @@ fun AppNavigation(
                 launchSingleTop = true
             }
         }
+    }
+    // A pairing link shared with the app, which the screen of Mudlet on the PC asks the player about
+    val offered = RemotePlay.offered
+    LaunchedEffect(offered) {
+        if (offered != null) nav.navigate(Routes.REMOTE) { launchSingleTop = true }
     }
     // Each time the player chooses to report a crash of the engine's; at 0, none has
     LaunchedEffect(reportsAsked) {
@@ -172,6 +180,7 @@ fun AppNavigation(
                             onOpenSelfTest = if (BuildConfig.DEBUG) ({ nav.navigate(Routes.SELF_TEST) { launchSingleTop = true } }) else null,
                             onOpenSettings = { nav.navigate(Routes.settings(null)) { launchSingleTop = true } },
                             onOpenAbout = { nav.navigate(Routes.ABOUT) { launchSingleTop = true } },
+                            onOpenRemote = { nav.navigate(Routes.REMOTE) { launchSingleTop = true } },
                             selected = editing,
                         )
                     },
@@ -218,6 +227,15 @@ fun AppNavigation(
                 )
             }
             composable(Routes.REPORT) { ReportProblemScreen(onBack = { nav.navigateUp() }) }
+            composable(Routes.REMOTE) {
+                RemoteScreen(
+                    onBack = {
+                        // Back from a shared link's question leaves the pairing as it was
+                        RemotePlay.offered = null
+                        nav.navigateUp()
+                    },
+                )
+            }
             composable(Routes.CHANGELOG) { ChangelogScreen(onBack = { nav.navigateUp() }) }
             composable(Routes.LICENCE, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                 LicenceScreen(componentId = entry.arguments?.getString("id").orEmpty(), onBack = { nav.navigateUp() })

@@ -214,7 +214,7 @@ jobs:
           # Qt Gui needs the OpenGL headers to configure and the rest to run, and Qt Multimedia links PulseAudio
           apt-packages: >-
             lua5.1 libboost-dev libhunspell-dev libpcre2-dev libpugixml-dev libsqlite3-dev libyajl-dev libzip-dev
-            qtkeychain-qt6-dev zlib1g-dev libgl-dev libopengl-dev libegl1 libxkbcommon0 libfontconfig1 libpulse0
+            qtkeychain-qt6-dev zlib1g-dev libssl-dev libgl-dev libopengl-dev libegl1 libxkbcommon0 libfontconfig1 libpulse0
 
       # The cached host Qt has only what the other jobs need; mudlet_core also needs these, which are small enough
       # to fetch each run and are added beside it without touching what is there
@@ -376,7 +376,7 @@ jobs:
     needs: emulator-build
     runs-on: ubuntu-24.04
     # android_instrumented.py stops a hung suite itself, with its threads' stacks, within its suites' limits (up to
-    # 78 minutes together); this is above them, so its report is not lost to a cancel
+    # 83 minutes together); this is above them, so its report is not lost to a cancel
     timeout-minutes: 90
     strategy:
       fail-fast: false

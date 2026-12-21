@@ -27,14 +27,17 @@ import org.mudlet.android.protocol.MediaCache
 import org.mudlet.android.protocol.OpenProfile
 import org.mudlet.android.protocol.ProxySettings
 import org.mudlet.android.protocol.RefusedCertificate
+import org.mudlet.android.protocol.RemoteConnector
 import org.mudlet.android.protocol.Requests
 import org.mudlet.android.protocol.ScrollbackBudget
+import org.mudlet.android.protocol.Transport
 import org.mudlet.android.protocol.applyLineUpdates
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.MovementKey
 import org.mudlet.android.ui.packages.decodeIcon
 import org.mudlet.android.ui.packages.pickedPackage
 import org.mudlet.android.ui.packages.pickedPackagesDir
+import org.mudlet.android.ui.remote.RemotePlay
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -50,6 +53,8 @@ class ProfileSession internal constructor(
     val name: String,
     socket: String?,
     internal val app: Context,
+    // Instead of a socket, how to reach a Mudlet on another machine (RemotePlay), which is retried more slowly
+    private val connect: (() -> Transport)? = null,
 ) {
     val lines = mutableStateListOf<UiLine>()
 
@@ -153,6 +158,14 @@ class ProfileSession internal constructor(
 
     /** How this session's link to its socket stands, for the smoke test's errors and the tests. */
     var linkState by mutableStateOf("not attached")
+        private set
+
+    /** Whether the link is attached now: from the engine's hello until the link goes down or stops. */
+    var attached by mutableStateOf(false)
+        private set
+
+    /** Whether what the engine sends on an attach, its lines and then its status, has all come; until then the status may be blank or an earlier attach's. */
+    var caughtUp by mutableStateOf(false)
         private set
 
     /** How many times the link has attached: what was sent to the engine before is sent again after each. */
@@ -283,8 +296,15 @@ class ProfileSession internal constructor(
     // The socket the link connects to, which a profile reopened in another slot changes; null for none
     @Volatile private var socket: String? = socket
 
+    // Mudlet on another machine takes only what docs/protocol.md, "Playing through Mudlet on a PC", lists
+    private val remote get() = connect != null
+
     private val main = Handler(Looper.getMainLooper())
-    private val link: EngineLink? = if (socket == null) null else EngineLink({ EngineClient.connector(this.socket!!) }, listener())
+    private val link: EngineLink? = when {
+        connect != null -> EngineLink(connect, listener(), retryDelay = RemoteConnector::retryDelayMs, settledMs = RemoteConnector.SETTLED_MS)
+        socket == null -> null
+        else -> EngineLink({ EngineClient.connector(this.socket!!) }, listener())
+    }
 
     // When an input request last went out; the engine keeps sendError in its status, which it sends again on attach
     @Volatile private var inputSentAt = 0L
@@ -348,11 +368,15 @@ class ProfileSession internal constructor(
 
     internal fun start() {
         link?.start()
+        attached = false
+        caughtUp = false
         linkState = "connecting"
     }
 
     internal fun stop() {
         link?.stop()
+        attached = false
+        caughtUp = false
         linkState = "detached"
     }
 
@@ -493,6 +517,8 @@ class ProfileSession internal constructor(
 
     /** Connects to [lastAddress] again; false when there is none or the request was dropped. */
     fun reconnect(): Boolean {
+        // Mudlet on the PC connects to its own profile's address, whatever is named
+        if (remote) return sendConnection(Requests.connect("", 0, tls = false), disconnecting = false)
         val address = lastAddress ?: return false
         return sendConnection(Requests.connect(address.host, address.port, address.tls), disconnecting = false)
     }
@@ -730,7 +756,8 @@ class ProfileSession internal constructor(
     /** A line of the app's own, such as how a restore of the engine went. */
     internal fun addMarker(text: String) = addLines(listOf(UiLine(text, IntArray(0), false, marker = true)))
 
-    private fun front() = EngineClient.front === this
+    // The game on the PC while its screen shows, as the engine's own front is then behind it
+    private fun front() = if (remote) RemotePlay.shown else EngineClient.front === this && !RemotePlay.shown
 
     /**
      * The engine's count of this profile's lines from [open]. A game in the background that wants attention has TalkBack
@@ -757,7 +784,7 @@ class ProfileSession internal constructor(
 
     private fun listener() = object : EngineLink.Listener {
         override fun onAttached(hello: EngineMessage.Hello, sameInstance: Boolean) {
-            misdirected = hello.profile != null && hello.profile != name
+            misdirected = !remote && hello.profile != null && hello.profile != name
             if (misdirected) {
                 post { linkState = "the socket serves ${hello.profile}, not $name" }
                 return
@@ -767,14 +794,17 @@ class ProfileSession internal constructor(
             // Read here, as the link has it now: what is sent before the post runs goes out on this connection
             val connection = link?.connection ?: 0
             // The engine forgets nothing across a reattach, but a new engine instance needs the size again
-            EngineClient.screenSize?.let(::sendScreenSize)
+            if (!remote) EngineClient.screenSize?.let(::sendScreenSize)
             // The engine resends its whole status after hello, so the old instance's values must go first
             if (!sameInstance) {
                 resetStatus()
                 newInstanceLines()
             }
             post {
+                attached = true
+                caughtUp = false
                 attaches++
+                if (remote) RemotePlay.onLink(this@ProfileSession, null)
                 // The engine's answers to sends on the old connection went with it
                 sendsAwaitingClear.clear()
                 if (!sameInstance) {
@@ -838,7 +868,14 @@ class ProfileSession internal constructor(
                     scheduleFlush()
                 }
 
-                is EngineMessage.Synced -> replaying = false
+                is EngineMessage.Synced -> {
+                    replaying = false
+                    post {
+                        // The status that came before it may still wait for its flush
+                        flush()
+                        caughtUp = true
+                    }
+                }
 
                 is EngineMessage.Proxy -> post {
                     (message.replyTo as? Number)?.toLong()?.let(proxyAnswers::remove)?.invoke(message.proxy, null)
@@ -982,6 +1019,8 @@ class ProfileSession internal constructor(
                         // The connection stays as it was, so a drop after this is no answer's doing
                         disconnectAsked = false
                         secureOfferRefusal = reason
+                    } else if (remote && request in REFUSED_WITHOUT_A_PROFILE) {
+                        sendError = reason
                     } else if (request == "playReplay") {
                         replayRefusal = reason
                     } else if (request in REPLAY_REQUESTS) {
@@ -1008,6 +1047,8 @@ class ProfileSession internal constructor(
         override fun onDetached(reason: String) {
             resetStatus()
             post {
+                attached = false
+                caughtUp = false
                 completions.clear()
                 directions.onDetached()
                 val unanswered = proxyAnswers.values.toList()
@@ -1019,7 +1060,14 @@ class ProfileSession internal constructor(
 
         // The control socket's link restarts an engine that is gone; this one only keeps trying
         override fun onConnectFailed(attempt: Int, error: IOException) {
-            post { linkState = "not reachable (attempt $attempt: ${error.message})" }
+            post {
+                linkState = "not reachable (attempt $attempt: ${error.message})"
+                if (remote) {
+                    // An onAttached from before a stop() may have been posted after it
+                    attached = false
+                    RemotePlay.onLink(this@ProfileSession, error)
+                }
+            }
         }
     }
 
@@ -1125,7 +1173,7 @@ class ProfileSession internal constructor(
         // Only the front profile's new lines are read out, as desktop Mudlet reads only the profile in front
         if (news.isNotEmpty() && front()) Announcer.newLines(news)
         // Also when an attach resends the profile status: a setting may have changed while the link was down
-        if (newStatus["profile"]?.endsWith(LOADED) == true) onLoaded()
+        if (!remote && newStatus["profile"]?.endsWith(LOADED) == true) onLoaded()
     }
 
     // Takes the profile from the engine's status `profile` ("<name> loaded"); its other values change nothing
@@ -1199,6 +1247,9 @@ class ProfileSession internal constructor(
 
         // How long after a send the engine's emptying of its line (an empty commandLine) is taken as that send's
         private const val SEND_CLEAR_WINDOW_MS = 3000L
+
+        // What Mudlet on a PC answers with an error, "<request>: no profile is open", while it has none
+        private val REFUSED_WITHOUT_A_PROFILE = setOf("send", "sendHidden", "dismissHidden", "connect", "disconnect")
 
         // How long after a send, sendHidden or dismissHidden a status sendError is taken as its answer
         private const val SEND_ERROR_WINDOW_MS = 5000L

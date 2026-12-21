@@ -1618,18 +1618,11 @@ object Requests {
  */
 class FrameWriter(private val out: OutputStream) {
     @Synchronized
-    fun write(message: JSONObject) {
-        val payload = message.toString().toByteArray(Charsets.UTF_8)
-        val n = payload.size
-        val frame = ByteArray(4 + n)
-        frame[0] = (n ushr 24).toByte()
-        frame[1] = (n ushr 16).toByte()
-        frame[2] = (n ushr 8).toByte()
-        frame[3] = n.toByte()
-        System.arraycopy(payload, 0, frame, 4, n)
-        out.write(frame)
-    }
+    fun write(message: JSONObject) = out.write(frame(message.toString().toByteArray(Charsets.UTF_8)))
 }
+
+/** [payload] after its length, as the socket carries it. */
+internal fun frame(payload: ByteArray): ByteArray = ByteBuffer.allocate(4 + payload.size).putInt(payload.size).put(payload).array()
 
 class FrameReader(input: InputStream) {
     private val data = DataInputStream(input.buffered(64 * 1024))

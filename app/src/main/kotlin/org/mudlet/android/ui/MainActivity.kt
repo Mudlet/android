@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import org.mudlet.android.R
 import org.mudlet.android.data.Settings
 import org.mudlet.android.engine.AppLanguage
 import org.mudlet.android.engine.EngineNotifications
+import org.mudlet.android.protocol.RemotePairing
 import org.mudlet.android.ui.game.Announcer
 import org.mudlet.android.ui.game.CommandSuggestions
 import org.mudlet.android.ui.game.ScriptFileRequest
@@ -47,6 +49,7 @@ import org.mudlet.android.ui.profiles.Imports
 import org.mudlet.android.ui.profiles.OpenWith
 import org.mudlet.android.ui.profiles.OpenedProfileFile
 import org.mudlet.android.ui.profiles.TelnetLink
+import org.mudlet.android.ui.remote.RemotePlay
 import org.mudlet.android.ui.theme.MudletTheme
 import org.mudlet.android.update.PtbUpdates
 
@@ -89,15 +92,12 @@ class MainActivity : ComponentActivity() {
         // that one Activity talks to the engine. The other app's grant to read a file ends with this Activity, so it
         // is passed on
         if (savedInstanceState == null && !isTaskRoot && (intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND)) {
-            val file = profileFile(intent)
-            val forward = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(file ?: intent.data)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            if (file != null) forward.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            if (file != null || intent.action == Intent.ACTION_VIEW) startActivity(forward)
+            forwarded(intent)?.let(::startActivity)
             finish()
             return
         }
         EngineClient.init(this)
+        RemotePlay.init(this)
         Settings.init(this)
         PtbUpdates.init(this)
         Announcer.init(this)
@@ -223,7 +223,8 @@ class MainActivity : ComponentActivity() {
     private fun takeOpened(intent: Intent) {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val stream = sharedStream(intent)
-        when (OpenWith.of(intent.action, intent.data?.scheme, stream?.scheme)) {
+        val text = sharedText(intent)
+        when (OpenWith.of(intent.action, intent.data?.scheme, stream?.scheme, hasText = text != null)) {
             OpenWith.PROFILE_FILE -> (stream ?: intent.data)?.let { file ->
                 if (!Imports.open(applicationContext, file)) Toast.makeText(this, R.string.profile_file_busy, Toast.LENGTH_LONG).show()
             }
@@ -234,7 +235,28 @@ class MainActivity : ComponentActivity() {
                 gameLinkRefused = link == null
             }
 
+            OpenWith.SHARED_TEXT -> if (text != null && RemotePairing.parse(text) != null) {
+                RemotePlay.offered = text
+            } else {
+                Toast.makeText(this, R.string.remote_pair_invalid, Toast.LENGTH_LONG).show()
+            }
+
             OpenWith.NOTHING -> Unit
+        }
+    }
+
+    /** [intent] from another app, for the app's own task; null when it brings nothing Mudlet takes. */
+    @VisibleForTesting
+    internal fun forwarded(intent: Intent): Intent? {
+        val file = profileFile(intent)
+        // A file shared with a text, such as a message's, is still the file
+        val text = if (file == null) sharedText(intent) else null
+        val forward = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return when {
+            file != null -> forward.setAction(Intent.ACTION_VIEW).setData(file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            text != null -> forward.setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            intent.action == Intent.ACTION_VIEW -> forward.setAction(Intent.ACTION_VIEW).setData(intent.data)
+            else -> null
         }
     }
 
@@ -244,6 +266,8 @@ class MainActivity : ComponentActivity() {
         if (OpenWith.of(intent.action, intent.data?.scheme, stream?.scheme) != OpenWith.PROFILE_FILE) return null
         return stream ?: intent.data
     }
+
+    private fun sharedText(intent: Intent): String? = if (intent.action == Intent.ACTION_SEND) intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() else null
 
     private fun sharedStream(intent: Intent): Uri? = if (intent.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) else null
 

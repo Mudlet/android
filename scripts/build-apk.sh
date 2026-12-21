@@ -10,6 +10,7 @@
 # Optional: QT_ROOT (~/Programs/Qt/6.12.0), ANDROID_ABI (arm64-v8a), ANDROID_SDK_ROOT (~/Android/Sdk), JAVA_HOME,
 # OPENSSL_PREFIX (a prefix from scripts/build-openssl.sh, default native/openssl-<abi>, built there if missing),
 # FFMPEG_PREFIX (a prefix from scripts/build-ffmpeg.sh, default native/ffmpeg-<abi>, built there if missing),
+# RTC_PREFIX (where scripts/build-rtc.sh builds libmudletrtc, the UI process's WebRTC; native/rtc-<abi>),
 # DEPLOY_DIR (where the engine is staged, emptied first; engine-service/qtdeploy), STAGE_ONLY=1 (stage, then stop).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,6 +26,7 @@ build="$root/native/build-android-$abi-mudlet"
 deploy=$(realpath -m "${DEPLOY_DIR:-$root/engine-service/qtdeploy}")
 openssl=${OPENSSL_PREFIX:-$root/native/openssl-$abi}
 ffmpeg=${FFMPEG_PREFIX:-$root/native/ffmpeg-$abi}
+rtc=${RTC_PREFIX:-$root/native/rtc-$abi}
 ffmpeg_libs=(libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so) # sorted, as find's are below
 
 if [ ! -f "$openssl/lib/libssl_3.so" ] || [ ! -f "$openssl/lib/libcrypto_3.so" ] \
@@ -38,6 +40,8 @@ if ! grep -qx "abi $abi, .*, NDK $ndk_version" "$ffmpeg/versions.txt" 2>/dev/nul
         || ! grep -qx "script $(sha256sum "$root/scripts/build-ffmpeg.sh" | cut -d' ' -f1)" "$ffmpeg/versions.txt"; then
     ANDROID_ABI=$abi JOBS=${JOBS:-2} QT_ROOT=$qt OPENSSL_PREFIX=$openssl "$root/scripts/build-ffmpeg.sh" "$ffmpeg"
 fi
+# Each run, as its build tree is kept: only what changed is built again
+ANDROID_ABI=$abi JOBS=${JOBS:-2} OPENSSL_PREFIX=$openssl "$root/scripts/build-rtc.sh" "$rtc"
 # Each run, so that an existing build tree takes OPENSSL_PREFIX too
 "$qt/android_${abi//-/_}/bin/qt-cmake" -S "$root/native" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DQT_HOST_PATH="$qt/gcc_64" -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
@@ -47,6 +51,8 @@ ${NINJA:-ninja} -C "$build" -j2 engine
 rm -rf "$deploy"
 mkdir -p "$deploy/libs/$abi"
 cp "$build/enginehost/libengine_$abi.so" "$deploy/libs/$abi/"
+# The UI process loads it, not the engine's, but with the OpenSSL staged here, so it is packaged from here too
+cp "$rtc/lib/libmudletrtc.so" "$deploy/libs/$abi/"
 "$qt/gcc_64/bin/androiddeployqt" --input "$build/enginehost/android-engine-deployment-settings.json" \
     --output "$deploy" --aux-mode --android-platform android-36 2>&1 | { grep -v -i locale || true; }
 # aux mode also writes a Gradle project and manifest template we do not use

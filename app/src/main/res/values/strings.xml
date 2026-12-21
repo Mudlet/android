@@ -3629,6 +3629,83 @@
         <item quantity="other">%1$d new errors, the last: %2$s</item>
     </plurals>
 
+    <!-- The profile list's button, and the title of its screen, for playing through Mudlet desktop on the player's
+         own computer or a server, which keeps the game, the triggers and the scripts (desktop's "Play from your
+         phone") -->
+    <string name="remote_title">Mudlet on your PC</string>
+    <!-- What the pairing screen says before the phone is paired. "Play from your phone" is the name of desktop Mudlet's
+         window (its menu entry), and "Copy pairing link" its button: use the words desktop Mudlet uses in this language -->
+    <string name="remote_pair_intro">Play here while Mudlet on your PC or a server keeps the game, your triggers and your scripts. In that Mudlet, open Play from your phone, then share its pairing link with Mudlet on this phone, or use Copy pairing link and paste it below.</string>
+    <!-- Label of the field the player pastes desktop Mudlet's pairing link into -->
+    <string name="remote_pair_link">Pairing link</string>
+    <!-- The button that pairs this phone with the computer of the pairing link in the field above it -->
+    <string name="remote_pair">Pair</string>
+    <!-- Shown above a pairing link another app shared with Mudlet, before the player pairs with it: whoever made the link
+         would get all the player types, passwords too -->
+    <string name="remote_pair_offered">A pairing link was shared with Mudlet. Pair only with a link from your own computer: everything you type goes to the computer it names.</string>
+    <!-- Shown under remote_pair_offered when the phone is already paired with a computer, which pairing with the shared
+         link's then ends -->
+    <string name="remote_pair_replaces">This phone is already paired with a PC. Pairing with this link replaces it.</string>
+    <!-- Shown under the pairing link field, or briefly over the screen when the text was shared from another app, when the
+         text is not a link from desktop Mudlet's Play from your phone -->
+    <string name="remote_pair_invalid">This is not a pairing link from Mudlet\'s Play from your phone.</string>
+    <!-- Shown under the pairing link field when the phone could not keep the pairing, as when its encrypted storage
+         failed -->
+    <string name="remote_pair_not_stored">The pairing could not be kept on this phone. Try again.</string>
+    <!-- The title bar's icon button, as TalkBack reads it and a long press shows it, that forgets the computer the phone
+         is paired with -->
+    <string name="remote_forget">Forget this PC</string>
+    <!-- Title of the question asked before the phone forgets the computer it is paired with -->
+    <string name="remote_forget_title">Forget this PC?</string>
+    <!-- The question asked before the phone forgets the computer it is paired with -->
+    <string name="remote_forget_text">To play through it again, you will need a new pairing link from it.</string>
+    <!-- The button that forgets the computer the phone is paired with -->
+    <string name="remote_forget_confirm">Forget</string>
+    <!-- The button that keeps the pairing with the computer -->
+    <string name="remote_forget_cancel">Cancel</string>
+    <!-- Shown when the phone could not forget the computer, as its encrypted storage could not be written: it is still
+         paired -->
+    <string name="remote_forget_failed">The PC could not be forgotten. Try again.</string>
+    <!-- The status shown while the phone connects to Mudlet on the computer it is paired with -->
+    <string name="remote_connecting">Connecting to Mudlet on your PC…</string>
+    <!-- The status shown once connected, when the phone and the computer are on the same local network. Desktop Mudlet
+         says the same of the phone -->
+    <string name="remote_connected_same_network">Connected directly, on the same network</string>
+    <!-- The status shown once connected, when the phone and the computer reach each other across the internet. Desktop
+         Mudlet says the same of the phone -->
+    <string name="remote_connected_internet">Connected directly, across the internet</string>
+    <!-- Why the phone could not connect: the server that introduces it to the computer (desktop's "Introducing server")
+         did not answer -->
+    <string name="remote_refused_introducer">The introducing server could not be reached. Check this phone\'s internet connection.</string>
+    <!-- Why the phone could not connect: the computer is not on the introducing server. "Let a paired phone play through
+         this Mudlet" is desktop Mudlet's own checkbox: use its words in this language -->
+    <string name="remote_refused_offline">Mudlet on your PC is not answering. Check that it is running there, with Let a paired phone play through this Mudlet on. If its paired phones were forgotten, pair again with its new link.</string>
+    <!-- Why the phone could not connect: the computer did not accept what the phone proves its pairing with -->
+    <string name="remote_refused_not_paired">Your PC does not know this phone. Pair again with its pairing link.</string>
+    <!-- Why the phone could not connect: this app and the computer's Mudlet are of versions that do not understand each
+         other -->
+    <string name="remote_refused_version">Mudlet on your PC and Mudlet on this phone do not work together in these versions. Update both.</string>
+    <!-- Why the phone is not connected: the connection was made and soon ended. The phone tries again by itself -->
+    <string name="remote_refused_ended">The connection to Mudlet on your PC was lost. Only one phone can play through it at a time, so another one may have taken over.</string>
+    <!-- Why the phone could not connect: the answer came with another certificate than the one the pairing names, as
+         from a computer pretending to be the player's -->
+    <string name="remote_refused_wrong_pc">The answer did not come from the PC this phone is paired with, so it was not trusted.</string>
+    <!-- Why the phone could not connect: the two could not reach each other directly, and Mudlet relays nothing through
+         another server. "UDP port" is desktop Mudlet's setting of that name -->
+    <string name="remote_refused_no_path">There is no direct path between this phone and your PC, and Mudlet does not pass the game through another server. Put both on the same network, or let the PC\'s UDP port through its firewall and router.</string>
+    <!-- Why the phone could not connect, when it is none of the other reasons -->
+    <string name="remote_refused_failed">Mudlet on your PC could not be reached.</string>
+    <!-- The button under a reason the phone could not connect, which tries again at once (it also tries again by itself) -->
+    <string name="remote_try_again">Try again</string>
+    <!-- The status under "Connected directly": how the game's own connection to Mudlet on the computer stands; %1$s is
+         one of the connection_ strings, such as "Connected" or "Disconnected" -->
+    <string name="remote_game_state">Game: %1$s</string>
+    <!-- Shown in place of remote_game_state while no profile is open in Mudlet on the computer -->
+    <string name="remote_no_profile">No game is open in Mudlet on your PC. Open one there.</string>
+    <!-- The button that has Mudlet on the computer connect to its game again -->
+    <string name="remote_game_connect">Connect to the game</string>
+    <!-- The button that has Mudlet on the computer disconnect from its game -->
+    <string name="remote_game_disconnect">Disconnect from the game</string>
 
     <!-- The self-test: debug builds only, for developers, so not translated -->
     <string name="selftest_title" translatable="false">Self-test</string>

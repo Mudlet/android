@@ -5,8 +5,9 @@
 #   mudlet-android-<commit>.tar.gz       this repository at HEAD (git archive): the app, and the scripts that build it
 #   mudlet-<commit>.tar.gz               the Mudlet checkout the engine is built from, at its HEAD (git archive)
 #   lua-modules/<name>-<commit>.tar.gz   the Lua C modules Mudlet's CMake fetches (cmake/BundledLuaModules.cmake)
-#   deps/                                what scripts/build-mudlet-deps.sh and scripts/build-openssl.sh build from
-#                                        (FETCH_ONLY=1), checked against their pinned SHA-256s
+#   deps/                                what scripts/build-mudlet-deps.sh, scripts/build-openssl.sh and
+#                                        scripts/build-rtc.sh build from (FETCH_ONLY=1), checked against their pinned
+#                                        SHA-256s or commit
 #   qt/                                  Qt's source of the modules the APK ships, from download.qt.io's archive/
 #                                        path the About screen links, and of the FFmpeg Qt Multimedia loads
 #   SOURCES.txt                          what each is, where it came from, and every file's SHA-256
@@ -66,6 +67,7 @@ done <<< "$modules"
 
 FETCH_ONLY=1 WORK_DIR="$work/deps" "$root/scripts/build-mudlet-deps.sh" "$bundle/deps"
 FETCH_ONLY=1 WORK_DIR="$work/openssl" "$root/scripts/build-openssl.sh" "$bundle/deps"
+FETCH_ONLY=1 WORK_DIR="$work/rtc" "$root/scripts/build-rtc.sh" "$bundle/deps"
 
 # Qt's version and source link as the About screen has them (check-licences.py holds them to the build's)
 qt_info=$(python3 - "$root/app/src/main/assets/licences" <<'EOF'
@@ -97,7 +99,7 @@ download "$ffmpeg_url" "$bundle/qt/$(basename "$ffmpeg_url")"
     echo "  mudlet-$mudlet_sha.tar.gz: https://github.com/Mudlet/Mudlet at $mudlet_sha"
     printf '%s\n' "${lua_lines[@]}"
     echo "  deps/: the sources scripts/build-mudlet-deps.sh and scripts/build-openssl.sh download, with the URLs and"
-    echo "    SHA-256s pinned there"
+    echo "    SHA-256s pinned there, and libdatachannel at the commit scripts/build-rtc.sh pins, with its submodules"
     echo "  qt/: Qt $qt_version's modules the APK ships, from ${qt_base}submodules/ (the whole of Qt's source is at"
     echo "    $qt_single), and FFmpeg from $ffmpeg_url"
     echo

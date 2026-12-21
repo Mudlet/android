@@ -160,6 +160,18 @@ class OpenZipTest {
         }
     }
 
+    @Test
+    fun aZipSharedWithATextFromAnotherAppsTaskIsStillTheFile() {
+        val uri = archive("open-zip-text.zip", "Alpha/current/save.xml" to SAVE)
+        val shared = Intent(Intent.ACTION_SEND).setType(ProfileArchive.MIME_TYPE).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, "My profile")
+        val forward = context.forwarded(shared)
+        assertEquals(Intent.ACTION_VIEW, forward?.action)
+        assertEquals(uri, forward?.data)
+        assertTrue("its grant goes with it", forward!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        send(shared)
+        waitFor(inDialog(string(R.string.profile_import_title, "Alpha")))
+    }
+
     // As a file manager sends it: implicit, so that the manifest's filters must take it
     private fun send(intent: Intent) {
         context.applicationContext.startActivity(

@@ -904,6 +904,65 @@ closes, the next one opened after it takes over, else the one before. The engine
 each in a session of its own sharing one pool, and `setFront` raises `sysProfileFocusChangeEvent` in
 the profile that lost the front and the one that took it.
 
+## Playing through Mudlet on a PC
+
+The app can also play through Mudlet desktop on the player's PC or a server, instead of its own engine
+(Mudlet/Mudlet#13423, Mudlet/Mudlet#13425). That Mudlet keeps the game's connection, the triggers and the scripts; the
+app shows its text and sends what the player types. Neither side runs a server of the player's: the two reach each
+other over a WebRTC data channel, whose addresses an **introducing server** passes between them. That server sees the
+addresses, and never the game: the channel is encrypted from end to end. `RemoteLink.kt` is the app's end,
+`TRemoteAccess`, `TRemotePeer` and `TRemoteEngine` are Mudlet's.
+
+**Pairing.** Mudlet's "Play from your phone" makes a link, `<introducing server>/#<payload>`: the payload is base64url
+without padding of a JSON object (`RemotePairing`).
+
+| Key | Meaning |
+|---|---|
+| `s` | The introducing server's WebSocket: `wss:`, or `ws:` on the same machine alone |
+| `id` | The PC's name on the introducing server |
+| `fp` | The SHA-256 fingerprint of the PC's certificate, as in an SDP's `a=fingerprint` |
+| `k` | The pairing's secret, base64url |
+
+The payload is after the `#`, so a browser that opens the link does not send it to the server. Whoever holds it can
+play as the player. The app keeps it as it keeps passwords (`PasswordStore`, `Kind.REMOTE`). The player shares the
+link with the app or pastes it, and is asked before it is used: it may come from anyone, and what the player types
+goes to the PC it names. Android cannot open the app from the link itself, as its address is any server the player
+chose.
+
+**Connecting** (`RemoteConnector`), one JSON object to each WebSocket message:
+
+1. The app makes a peer connection with a data channel, waits for its addresses (at most 5 s), and sends
+   `{"t":"offer","id","sdp","mac"}`. `mac` is the HMAC-SHA256, in lowercase hex, of the app's own certificate
+   fingerprint (as its SDP writes it, in uppercase) under the pairing's secret, which proves the phone is paired
+   without showing the secret to the introducing server.
+2. The PC checks `mac` and answers. The app gets `{"t":"answer","sdp"}`, or `{"t":"error","reason"}`: `pc-offline`
+   and `not-paired` are told apart, anything else is a plain failure. Forgetting its paired phones gives the PC a new
+   `id` as well as a new secret, so a phone it forgot gets `pc-offline`.
+3. The app takes the answer only if its one fingerprint is the pairing's `fp`; DTLS then holds the PC to it. An
+   introducing server that puts itself between the two therefore fails here or at step 2.
+4. The channel opens within 30 s or the attempt has failed. There is no relay: where no direct path exists, the app
+   says so. The WebSocket is closed once the channel is open.
+
+**On the channel** each message is one frame's JSON object, without the length in front of it. The messages are those
+of a profile's socket, at the same version, for the profile in front on the PC: there is no control socket, so none of
+the control socket's messages.
+
+- Mudlet takes `hello`, `ping`, `send`, `sendHidden`, `dismissHidden`, `connect` (to its own profile's address,
+  whatever the message names) and `disconnect`, and answers any other with an `error`.
+- Its `hello` names no `profile`. It sends `line`, `lineUpdated`, `tail`, `clear`, `gap`, `status`, `hiddenInput`,
+  `synced`, `pong` and `error`.
+- `instance` and `lastSeq` work as below, so an app that comes back gets only the lines it missed.
+
+The app holds the channel only while its screen is shown. WebRTC tells of a path that is gone, as when the phone moved
+from Wi-Fi to mobile data, only after 18 to 30 s, so the app sends a `ping` every 3 s (its `id` 0) and gives the channel
+up once nothing has come three times in a row: 9 to 12 s after the path went, or Mudlet became too busy to answer. After a failed attempt the app waits 1 s, then twice as
+long each time up to 30 s. A channel that ends within a minute counts as a failed attempt:
+
+- Mudlet answers a `hello` of another version with an `error` and closes the channel. The app then says that the two
+  versions do not work together.
+- Mudlet plays with one phone at a time, the newest taking the place of the one before, which is not told why its
+  channel closed. Two phones that both show the screen take it from each other, each after a longer wait.
+
 ## Attaching: hello, instance and lastSeq
 
 The engine keeps the last lines in a ring buffer, as many as its status `scrollback` says and never fewer than 2000,

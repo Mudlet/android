@@ -26,11 +26,12 @@ Both rely on Qt private API (`Qt6::CorePrivate`), which ties the build to one ex
 
 | Where | What |
 |---|---|
-| `app/` (`:app`) | The UI process: `MudletApp`, `ui/MainActivity.kt` with the screens it navigates between (`ui/AppNavigation.kt`: the profile list and its editor in `ui/profiles/`, the game screen in `ui/game/` (the console with the windows, the map and the button bars the game's scripts draw around it, the input line with its suggestions, the title with the game's connection (`GameTitle.kt`), the connection banner (`ConnectionBanner.kt`) and the game sheet (`GameSheet.kt`), the history sheet and the quick bar of pinned commands, and the `Announcer`, which has TalkBack read new lines and `announce`), the settings in `ui/settings/` ("Settings" below), About with its Help links and the licences in `ui/about/` (their data in `about/` and `assets/licences/`, [`licences.md`](licences.md)) and, in debug builds, the self-test in `ui/selftest/`, the script library and an item's page in `ui/scripts/` ("The script library" below) and the package manager in `ui/packages/` ("The package manager" below)), the renderer of game text (`ui/AnsiText.kt`), the theme (`ui/theme/`) and the parts every screen shares (`ui/MudletTopBar.kt`, `ui/MudletList.kt`, `ui/ListDetail.kt`: "How the app looks" below), the model of the engine (`ui/EngineClient.kt`, holding a `ui/ProfileSession.kt` per open profile, with the script windows' part in `ui/ScriptWindowsClient.kt` the app's own map in `ui/AppMapClient.kt`, the triggers, aliases, scripts, timers, keys and buttons the library edits in `ui/ScriptItemsClient.kt`, the packages in `ui/PackagesClient.kt`, the Lua variables the library lists in `ui/VariablesClient.kt` and the script consoles' pinched text sizes in `ui/ConsoleZoomClient.kt`), the app's own settings and what new games start with (`data/Settings.kt`, in SharedPreferences) and the profiles' passwords (`data/PasswordStore.kt`). Every string the app shows is in `res/values/strings.xml`, translated on Crowdin ([`translations.md`](translations.md)) |
+| `app/` (`:app`) | The UI process: `MudletApp`, `ui/MainActivity.kt` with the screens it navigates between (`ui/AppNavigation.kt`: the profile list and its editor in `ui/profiles/`, the game screen in `ui/game/` (the console with the windows, the map and the button bars the game's scripts draw around it, the input line with its suggestions, the title with the game's connection (`GameTitle.kt`), the connection banner (`ConnectionBanner.kt`) and the game sheet (`GameSheet.kt`), the history sheet and the quick bar of pinned commands, and the `Announcer`, which has TalkBack read new lines and `announce`), the settings in `ui/settings/` ("Settings" below), About with its Help links and the licences in `ui/about/` (their data in `about/` and `assets/licences/`, [`licences.md`](licences.md)) and, in debug builds, the self-test in `ui/selftest/`, the script library and an item's page in `ui/scripts/` ("The script library" below) and the package manager in `ui/packages/` ("The package manager" below) and playing through Mudlet on a PC in `ui/remote/` ("Playing through Mudlet on a PC" below)), the renderer of game text (`ui/AnsiText.kt`), the theme (`ui/theme/`) and the parts every screen shares (`ui/MudletTopBar.kt`, `ui/MudletList.kt`, `ui/ListDetail.kt`: "How the app looks" below), the model of the engine (`ui/EngineClient.kt`, holding a `ui/ProfileSession.kt` per open profile, with the script windows' part in `ui/ScriptWindowsClient.kt` the app's own map in `ui/AppMapClient.kt`, the triggers, aliases, scripts, timers, keys and buttons the library edits in `ui/ScriptItemsClient.kt`, the packages in `ui/PackagesClient.kt`, the Lua variables the library lists in `ui/VariablesClient.kt` and the script consoles' pinched text sizes in `ui/ConsoleZoomClient.kt`), the app's own settings and what new games start with (`data/Settings.kt`, in SharedPreferences) and the profiles' passwords (`data/PasswordStore.kt`). Every string the app shows is in `res/values/strings.xml`, translated on Crowdin ([`translations.md`](translations.md)) |
 | `engine-service/` (`:engine-service`) | The engine process's Kotlin side: `EngineService` (a `QtServiceBase`), its notifications (their text in `res/values/strings.xml`), `EngineNative` (the JNI handshake). Its manifest declares the service and the permissions. It also carries the Qt libraries and jars that `scripts/build-apk.sh` stages into `engine-service/qtdeploy/`, with Mudlet's version and commit (`res/values/engine_info.xml`) |
 | `protocol/` (`:protocol`) | Plain Kotlin/JVM with no `android.*`: the frame codec, message types and `EngineLink`, the reconnecting client; the script windows' state (`ScriptWindows`) and where the game screen puts them (`WindowLayout`); what a label draws, read from its style sheet (`LabelStyle`) and rich text (`RichText`), its links (`LabelLink`) and Geyser's gauges (`Gauge`); where the button bars go, what their buttons draw of their style sheets and the commands' menu (`ButtonBarLayout`, `ButtonStyle`, `CommandMenu`); where the map is drawn, a pinch as wheel notches and how faintly the map shows behind text (`MapFit`, `ZoomNotches`, `MapBehindText`); the text size the player pinches a script console to (`ConsoleZoom`) and the cells of its grid a row's characters take, as the desktop's `TTextEdit` counts them (`ConsoleCells`). Its tests run on the JVM, against the desktop engine too |
 | `suggest/` (`:suggest`) | Plain Kotlin/JVM with no dependencies: the input line's command suggestions, the session that loads, feeds and saves them, and the pinned commands ("Command suggestions" below). Its tests run on the JVM, with Gradle or with kotlinc alone (`suggest/run-tests.sh`) |
 | `native/enginehost/` | `libengine`'s `main()`, the protocol's engine side (`ControlBridge` on the control socket, which keeps the open profiles, and a `SocketBridge` per open profile), `MudletEngine` (libmudlet through `THeadlessSession`), and the Android glue: `AndroidServiceSetup` (the only private Qt API, so a rename in Qt fails the build) and `AndroidNotifier` |
+| `native/rtc/` | `libmudletrtc`, which the UI process loads to play through Mudlet on a PC: libdatachannel behind the JNI calls of `NativeRtc` (`:protocol`), built by `scripts/build-rtc.sh`; its `tests/` has the PC and the introducing server the JVM tests connect to |
 | `native/api/` | Between the host and an engine: `IEngineControl` (the profiles, app state, saving) and `IEngineHost` (profiles opening and closing, the engine-wide statuses) for the engine as a whole; `IEngine` and `IFrontend` for one profile's session |
 | `native/tests/` | The fake game server, the Python protocol client, and the engine's host tests |
 
@@ -695,7 +696,8 @@ The profile list's Import (`ui/profiles/ProfileImport.kt`) unpacks a picked `.zi
 password files left out), asks for a name no profile has, and moves the folder among the profiles whole
 (`ProfileArchive.install`). Another app can also open a `.zip` with Mudlet or share one with it (`MainActivity`'s
 VIEW and SEND filters, by `ProfileArchive.MIME_TYPES`; `ui/profiles/OpenWith.kt` tells a file from a `telnet://`
-link). As any app can send one unasked, nothing of it is written until the player confirms: `ProfileArchive.check`
+link and from shared text, which only a pairing link
+("Playing through Mudlet on a PC" below) is used as). As any app can send one unasked, nothing of it is written until the player confirms: `ProfileArchive.check`
 reads it through with the same checks and writes nothing, the dialog (`OpenedProfileFile`) shows the profile's name,
 its files and their size and asks for the name, and only then is it unpacked, checked again, and installed. A file
 opened in another app's task is passed on to the app's own with the grant to read it. Neither the file's URI nor its
@@ -731,6 +733,30 @@ The self-test's Connect saves and opens the profile `Self-test` at the address t
 profile only while it is not connected, so to connect it elsewhere, disconnect it first. `SmokeTestReceiver`'s
 `connect` stores a password and opens a profile as the profile list does.
 
+### Playing through Mudlet on a PC
+The profile list's "Mudlet on your PC" (`ui/remote/RemoteScreen.kt`) plays the game a Mudlet elsewhere has in front,
+with its triggers and scripts, instead of one of this phone's (`docs/protocol.md`, "Playing through Mudlet on a PC").
+`RemotePlay` holds the pairing and a `ProfileSession` whose `EngineLink` connects through `RemoteConnector`, not a
+socket, so lines, colours, hidden input and picking up after `lastSeq` are the ones the rest of the app uses. The
+phone's own engine is not part of it and goes on as it was.
+
+- The screen shows only what that Mudlet serves: the main console, the input line, and the game's connection with a
+  button to connect or disconnect it. The game screen's windows, map, scripts, packages and settings are not there.
+- The link lives while the screen is started, not in the engine's foreground service: in the background the channel
+  closes, and the PC, which keeps the game, sends what was missed when the player comes back. No notification tells
+  of the game meanwhile.
+- While it shows, TalkBack reads its new lines, and the phone's own games are in the background
+  (`ProfileSession.front`).
+- `libmudletrtc.so` is loaded at the first connect. It is the one native library of the app's own that
+  the UI process loads, and links the OpenSSL the APK carries for Qt. OpenSSL reads no certificate store of Android's, so `RemoteCertificates` writes the
+  system's authorities to a file for the introducing server's TLS; a user's own authorities are left out, as Android
+  leaves them out for apps.
+
+`RemoteLinkTest` checks the handshake against a fake WebRTC, `RemoteNativeJvmTest` the native library over real
+WebRTC against `fake-remote-pc`, `RemoteNativeTest` that the library loads and calls back on Android, and
+`RemoteScreenTest` the screen on an emulator. Only a phone and a PC on real
+networks show that a path is found through their routers.
+
 ### Backup and transfer to a new phone
 Android's backup takes the app's data through `data/MudletBackupAgent.kt` (`android:fullBackupOnly`, so a full backup
 of files, as Auto Backup makes, never key-value). What goes where is `data/BackupScope.kt`, an allowlist, so a file
@@ -744,7 +770,7 @@ added later travels only once it is named there:
 | `files/suggest/<name>.txt` (command suggestions) | no | yes | learned from what the player typed and the game's lines |
 | `files/suggest/<name>.pins` (pinned commands) | yes | yes | the player's own choice |
 | SharedPreferences `settings` | yes | yes | the player's settings |
-| `files/passwords/` (`PasswordStore`) | no | no | its key stays in this device's KeyStore |
+| `files/passwords/` (`PasswordStore`, with the pairing with Mudlet on a PC) | no | no | its key stays in this device's KeyStore |
 | `files/settings/` (QtKeychain: Mudlet's sign-in tokens, under a KeyStore key of their own) | no | no | as the passwords |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no | desktop's secret files and sign-ins (`ProfileArchive.credential`); the engine does not write them here, and import, export and Copy drop them |
 | `files/engine-session.json`, `files/engine-stopped` | no | no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |

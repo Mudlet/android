@@ -164,8 +164,8 @@ def instrument(dev, name, package, process, title, limit, *args):
             failures.append(f"{test}: {stack.strip()}")
     summary = result.get("stream", "").strip().splitlines()
     if hung:
-        started = re.findall(r"INSTRUMENTATION_STATUS: test=(\S+)", output)
-        failures.append(hung + (f"\n(the last test to start: {started[-1]})" if started else ""))
+        names = re.findall(r"INSTRUMENTATION_STATUS: test=(\S+)", output)
+        failures.append(hung + (f"\n(the last test to start: {names[-1]})" if names else ""))
     elif result.get("code") != -1 or "shortMsg" in result or result.get("other"):
         failures.append(f"{title}: the instrumentation did not finish: {result}")
     elif not tests:
@@ -281,7 +281,7 @@ def run(dev, args):
         return failures
     failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",
                            480, "-e", "class", PERMISSION_TEST)
-    failures += instrument(dev, "app", APP_TESTS, APP, "the app's other tests", 2400,
+    failures += instrument(dev, "app", APP_TESTS, APP, "the app's other tests", 2700,
                            "-e", "notClass", f"{PERMISSION_TEST},{BACKUP_TEST}", "-e", "notPackage", TV_TESTS)
     pull_screenshots(dev)
     failures += backup_rounds(dev)

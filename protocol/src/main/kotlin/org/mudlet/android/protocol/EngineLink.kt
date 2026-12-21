@@ -18,6 +18,12 @@ interface Transport {
     fun close()
 }
 
+/** What was connected to answered the hello with something else, as Mudlet of another protocol version does. */
+class HelloRefusedException(message: String) : IOException(message)
+
+/** A connection that was opened, and ended before it had settled. */
+class ConnectionEndedException(cause: Exception?) : IOException(cause?.message, cause)
+
 /**
  * One reader thread that connects to the engine, says hello with what it already has,
  * dispatches frames, and reconnects with backoff when the engine goes away.
@@ -30,12 +36,19 @@ class EngineLink(
     private val profileSockets: Boolean = false,
     // On the control socket: the UI opens the web pages scripts ask for (docs/protocol.md, openUrl)
     private val opensUrls: Boolean = false,
+    // How long to wait before the next connect after [attempt] failed ones
+    private val retryDelay: (attempt: Int) -> Long = { retryDelayMs(it) },
+    // A connection that ends sooner than this counts as a failed attempt, so that the next waits. 0, for the app's own
+    // engine, connects again at once, as an engine that was killed is back in moments
+    private val settledMs: Long = 0,
 ) {
     /** stop() waits for an [onDetached] or [onConnectFailed] under way, so neither may wait for stop()'s thread. */
     interface Listener {
         fun onAttached(hello: EngineMessage.Hello, sameInstance: Boolean)
         fun onMessage(message: EngineMessage)
         fun onDetached(reason: String)
+
+        /** [error] is the connector's own, or with a time to settle a [HelloRefusedException] or [ConnectionEndedException]. */
         fun onConnectFailed(attempt: Int, error: IOException) {}
     }
 
@@ -150,7 +163,7 @@ class EngineLink(
             } catch (e: IOException) {
                 attempt++
                 if (!tellWhileLive(g) { listener.onConnectFailed(attempt, e) }) break
-                if (waitForRetry(retryDelayMs(attempt))) attempt = 0
+                if (waitForRetry(retryDelay(attempt))) attempt = 0
                 continue
             }
             // Under the lock stop() holds: it closes the transport it finds, so one taken after it would stay open
@@ -159,14 +172,15 @@ class EngineLink(
                 t.close()
                 break
             }
-            attempt = 0
+            val opened = System.nanoTime()
+            var ended: Exception? = null
             try {
                 val w = FrameWriter(t.output)
                 val reader = FrameReader(t.input)
                 w.write(Requests.hello(instance, lastSeq, profileSockets, opensUrls))
                 val first = reader.read()
                 if (first !is EngineMessage.Hello) {
-                    throw IOException("engine answered hello with $first")
+                    throw HelloRefusedException("engine answered hello with $first")
                 }
                 val same = first.instance == instance
                 synchronized(this) {
@@ -195,6 +209,7 @@ class EngineLink(
                     listener.onMessage(m)
                 }
             } catch (e: Exception) {
+                ended = e
                 tellWhileLive(g) { listener.onDetached(e.message ?: e.javaClass.simpleName) }
             } finally {
                 synchronized(this) {
@@ -205,6 +220,14 @@ class EngineLink(
                 }
                 t.close()
             }
+            if (System.nanoTime() - opened >= TimeUnit.MILLISECONDS.toNanos(settledMs)) {
+                attempt = 0
+                continue
+            }
+            attempt++
+            val error = ended as? HelloRefusedException ?: ConnectionEndedException(ended)
+            if (!tellWhileLive(g) { listener.onConnectFailed(attempt, error) }) break
+            if (waitForRetry(retryDelay(attempt))) attempt = 0
         }
     }
 

@@ -253,6 +253,10 @@ class RemoteLinkTest {
             assertEquals("ping", ping.getString("t"))
             peer.onMessage("""{"t":"pong","id":${ping.getLong("id")}}""")
         }
+        // A Mudlet busy with a script answers late
+        repeat(2) { assertNotNull(rtc.toPc.poll(5, TimeUnit.SECONDS)) }
+        peer.onMessage("""{"t":"pong","id":0}""")
+        repeat(2) { assertNotNull(rtc.toPc.poll(5, TimeUnit.SECONDS)) }
         assertFalse(ended.isDone)
         // The path goes, which WebRTC does not tell of for up to half a minute
         ended.get(5, TimeUnit.SECONDS)

@@ -190,13 +190,12 @@ private fun RemoteGame(session: ProfileSession, modifier: Modifier) {
 private fun ChannelStatus(session: ProfileSession) {
     val refusal = RemotePlay.refusal.takeIf { !session.attached }
     val game = ConnectionState.of(session.attached, session.status["connection"], dropped = session.dropped, unreachable = session.unreachable)
-    // Mudlet there says "<name> loaded" of the profile in front and "<name> closed" once it closes. Before one opens it
-    // says nothing, which means so only once all it had to say on the attach has come, after the lines missed
-    val profile = session.status["profile"]
-    val profileOpen = session.attached && profile?.endsWith(" loaded") == true
-    val noProfile = session.attached && if (profile == null) session.caughtUp else !profileOpen
+    // Only once all the PC says on an attach has come: its status is the last of it, after the lines missed
+    val known = session.attached && session.caughtUp
+    // Mudlet there says "<name> loaded" of the profile in front, "<name> closed" once it closes, and nothing before one opens
+    val profileOpen = known && session.status["profile"]?.endsWith(" loaded") == true
     val colors = MaterialTheme.colorScheme
-    val trouble = refusal != null || game.trouble
+    val trouble = refusal != null || (profileOpen && game.trouble)
     Surface(
         color = if (trouble) colors.errorContainer else colors.surfaceContainer,
         contentColor = if (trouble) colors.onErrorContainer else colors.onSurface,
@@ -211,9 +210,9 @@ private fun ChannelStatus(session: ProfileSession) {
                 }
                 Text(stringResource(channel), style = MaterialTheme.typography.bodyMedium)
                 val state = when {
-                    noProfile -> stringResource(R.string.remote_no_profile)
+                    !known -> null
                     profileOpen -> stringResource(R.string.remote_game_state, game.text())
-                    else -> null
+                    else -> stringResource(R.string.remote_no_profile)
                 }
                 if (state != null) Text(state, style = MaterialTheme.typography.bodyMedium)
             }

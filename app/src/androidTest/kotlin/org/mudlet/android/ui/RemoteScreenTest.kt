@@ -55,6 +55,7 @@ import org.mudlet.android.ui.remote.RemotePlay
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Mudlet on a PC, as [RemotePlay] reaches it, played by a fake engine's one profile. */
@@ -68,11 +69,15 @@ internal class FakePc : AutoCloseable {
     /** Whether it refuses the phone's hello, as Mudlet of another protocol version does. */
     @Volatile var otherVersion = false
 
+    /** While set, a connect waits for it, as one looking for a path does. */
+    @Volatile var holds: CountDownLatch? = null
+
     val connects = AtomicInteger()
 
     init {
         RemotePlay.connector = {
             connects.incrementAndGet()
+            holds?.await()
             if (otherVersion) {
                 refusingHello() to "host host"
             } else {
@@ -258,12 +263,12 @@ class RemoteScreenTest {
 
     @Test
     fun aPcWithNoGameOpenSaysSoAndThatACommandWasNotSent() {
-        val game = play()
+        val game = play(caughtUp = false)
         // While the lines missed still come, nothing is known of the PC's game
         game.send(line(1, "from before"))
         waitFor(hasText("from before"))
         compose.onNode(hasText(text(R.string.remote_no_profile), substring = true)).assertDoesNotExist()
-        game.send(JSONObject().put("t", "synced").put("seq", 1))
+        game.send(SYNCED)
         waitFor(hasText(text(R.string.remote_no_profile), substring = true))
         compose.onNodeWithText(text(R.string.remote_game_connect)).assertDoesNotExist()
         val input = compose.onNode(hasSetTextAction())
@@ -309,9 +314,24 @@ class RemoteScreenTest {
     }
 
     @Test
+    fun aGameOpenedOnThePcMeanwhileIsNotSaidToBeClosedOnTheWayBack() {
+        val game = play()
+        game.send(status("profile", "On the PC closed"))
+        waitFor(hasText(text(R.string.remote_no_profile)))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        val back = pc.next()
+        back.send(line(1, "while away"))
+        waitFor(hasText("while away"))
+        compose.onNode(hasText(text(R.string.remote_no_profile), substring = true)).assertDoesNotExist()
+        back.send(status("profile", "On the PC loaded"))
+        back.send(SYNCED)
+        waitFor(hasText(text(R.string.remote_game_connect)))
+    }
+
+    @Test
     fun talkBackReadsTheGamesNewLines() {
         val game = play()
-        game.send(JSONObject().put("t", "synced").put("seq", 0))
         compose.runOnIdle { Announcer.touchExplorationOverride = true }
         game.send(line(1, "A rat scurries in."))
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { Announcer.current?.text?.contains("A rat scurries in.") == true } }
@@ -326,8 +346,13 @@ class RemoteScreenTest {
         // The waits after it are of 1, 2, 4 and then 8 s: in the last, only the button connects within 2 s
         compose.waitUntil(15_000) { pc.connects.get() == 4 }
         pc.refusal = null
+        val held = CountDownLatch(1)
+        pc.holds = held
         activate(hasText(text(R.string.remote_try_again)))
         compose.waitUntil(2_000) { pc.connects.get() == 5 }
+        waitFor(hasText(text(R.string.remote_connecting)))
+        compose.onNodeWithText(text(R.string.remote_try_again)).assertIsDisplayed()
+        held.countDown()
         pc.next()
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
     }
@@ -347,9 +372,10 @@ class RemoteScreenTest {
         activate(hasText(text(R.string.remote_pair)))
     }
 
-    private fun play(): FakeEngine.Connection {
+    private fun play(caughtUp: Boolean = true): FakeEngine.Connection {
         pair()
         val game = pc.next()
+        if (caughtUp) game.send(SYNCED)
         waitFor(hasText(text(R.string.remote_connected_same_network), substring = true))
         return game
     }
@@ -367,6 +393,7 @@ class RemoteScreenTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        val SYNCED: JSONObject = JSONObject().put("t", "synced").put("seq", 0)
         val TAKEN_BY_THE_PC = setOf("hello", "ping", "send", "sendHidden", "dismissHidden", "connect", "disconnect")
     }
 }

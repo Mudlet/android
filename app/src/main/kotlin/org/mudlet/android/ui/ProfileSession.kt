@@ -164,7 +164,7 @@ class ProfileSession internal constructor(
     var attached by mutableStateOf(false)
         private set
 
-    /** Whether what the engine sends on an attach, its lines and then its status, has all come: the two are blank until then. */
+    /** Whether what the engine sends on an attach, its lines and then its status, has all come; until then the status may be blank or an earlier attach's. */
     var caughtUp by mutableStateOf(false)
         private set
 
@@ -802,6 +802,7 @@ class ProfileSession internal constructor(
             }
             post {
                 attached = true
+                caughtUp = false
                 attaches++
                 if (remote) RemotePlay.onLink(this@ProfileSession, null)
                 // The engine's answers to sends on the old connection went with it

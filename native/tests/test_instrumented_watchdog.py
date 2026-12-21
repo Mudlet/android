@@ -4,9 +4,12 @@ hung. scripts/lint.sh instrumented-watchdog runs it."""
 import os
 import sys
 import time
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import android_instrumented  # noqa: E402
 from android_instrumented import Watchdog, watched  # noqa: E402
 
 START = "INSTRUMENTATION_STATUS_CODE: 1\n"
@@ -69,6 +72,23 @@ class WatchedTest(unittest.TestCase):
         output, why = watched(fake("while True: print('INSTRUMENTATION_STATUS_CODE: 0', flush=True); "
                                    "time.sleep(0.2)"), stall=2, limit=3)
         self.assertEqual(why, "still running after 3 s")
+
+
+class InstrumentTest(unittest.TestCase):
+    def test_a_run_stopped_at_its_limit_is_a_failure_that_says_why_and_in_which_test(self):
+        output = ("INSTRUMENTATION_STATUS: class=org.example.ATest\nINSTRUMENTATION_STATUS: test=ends\n" + START
+                  + "INSTRUMENTATION_STATUS: class=org.example.ATest\nINSTRUMENTATION_STATUS: test=ends\n" + END
+                  + "INSTRUMENTATION_STATUS: class=org.example.ATest\nINSTRUMENTATION_STATUS: test=running\n" + START)
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(android_instrumented, "watched", return_value=(output, "still running after 3 s")), \
+                mock.patch.object(android_instrumented, "thread_stacks", return_value="its threads"), \
+                mock.patch.object(android_instrumented, "shell"), mock.patch.object(android_instrumented, "log"):
+            dev = mock.Mock(out=out)
+            dev.crash.return_value = None
+            failures = android_instrumented.instrument(dev, "app", "org.example.test", "org.example", "the tests", 3)
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("still running after 3 s", failures[0])
+        self.assertIn("(the last test to start: running)", failures[0])
 
 
 if __name__ == "__main__":

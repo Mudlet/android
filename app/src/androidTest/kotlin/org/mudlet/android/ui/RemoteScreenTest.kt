@@ -216,7 +216,7 @@ class RemoteScreenTest {
 
     @Test
     fun aPastedLinkIsNotInTheSavedState() {
-        activate(hasContentDescription(text(R.string.remote_title)))
+        activate(hasText(text(R.string.remote_title)))
         waitFor(hasText(text(R.string.remote_pair_intro)))
         compose.onNode(hasSetTextAction()).performTextInput(FakePc.LINK)
         waitFor(hasText(FakePc.LINK))

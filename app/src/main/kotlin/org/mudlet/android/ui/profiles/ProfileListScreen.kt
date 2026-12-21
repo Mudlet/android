@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -188,7 +189,6 @@ fun ProfileListScreen(
     MudletScaffold(
         stringResource(R.string.profiles_title),
         actions = {
-            HoverTip(stringResource(R.string.remote_title)) { IconButton(onOpenRemote) { Icon(painterResource(R.drawable.ic_computer), it) } }
             HoverTip(stringResource(R.string.settings_title)) { IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), it) } }
             HoverTip(stringResource(R.string.about_title)) { IconButton(onOpenAbout) { Icon(painterResource(R.drawable.ic_help), it) } }
         },
@@ -264,7 +264,14 @@ fun ProfileListScreen(
                         )
                     }
                 }
-                item(key = "import") { ProfileImport(Modifier.padding(top = 12.dp)) }
+                item(key = "import") {
+                    // Not in the title bar: an icon more there moves the first that a TV's remote goes to from above
+                    // the first game's Connect to above its Edit, and the remote's down then passes Connect by
+                    FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProfileImport()
+                        OutlinedButton(onOpenRemote) { Text(stringResource(R.string.remote_title)) }
+                    }
+                }
                 if (onOpenSelfTest != null) {
                     item { OutlinedButton(onOpenSelfTest, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.selftest_title)) } }
                 }

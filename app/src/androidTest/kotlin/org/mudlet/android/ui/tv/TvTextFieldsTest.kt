@@ -123,7 +123,7 @@ class TvTextFieldsTest(private val locale: String) {
 
     @Test
     fun thePairingLinkGoesByTheRemote() = traced {
-        activate(hasContentDescription(string(R.string.remote_title)) and hasClickAction())
+        activate(hasText(string(R.string.remote_title)) and hasClickAction())
         val link = field(R.string.remote_pair_link)
         waitFor(link)
         walk.walkTo("the pairing link", link, DOWN, UP)

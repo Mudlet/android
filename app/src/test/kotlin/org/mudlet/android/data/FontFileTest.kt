@@ -25,8 +25,10 @@ class FontFileTest {
     @Test
     fun aFontCutShortAnywhereIsNone() {
         assertNotNull(read(vera))
-        // Its last table ends within the padding of the file's end
-        for (length in 0 until vera.size - 4 step 97) assertNull("the first $length bytes", read(vera.copyOf(length)))
+        val font = ByteBuffer.wrap(vera)
+        val end = (12 until 12 + 16 * font.getShort(4) step 16).maxOf { font.getInt(it + 8) + font.getInt(it + 12) }
+        assertNotNull("without the padding after its last table", read(vera.copyOf(end)))
+        for (length in (0 until end step 97) + (end - 200 until end)) assertNull("the first $length bytes", read(vera.copyOf(length)))
     }
 
     @Test

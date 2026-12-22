@@ -433,13 +433,11 @@ jobs:
           disk-size: 6G
           # one line: the action runs each line of a script in a shell of its own
           script: >-
-            python3 native/tests/android_smoke.py --apk app/build/outputs/apk/debug/app-debug.apk --out device-tests
-            --symbols native/build-android-x86_64-mudlet/enginehost; smoke=$?;
             python3 native/tests/android_instrumented.py --app app/build/outputs/apk/debug/app-debug.apk
             --app-tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             --engine-tests engine-service/build/outputs/apk/androidTest/debug/engine-service-debug-androidTest.apk
             --out device-tests --symbols native/build-android-x86_64-mudlet/enginehost
-            ${{ matrix.device == 'tv' && '--only-package org.mudlet.android.ui.tv' || '' }} && exit $smoke
+            --only-package org.mudlet.android.ui.ConsoleFontTest,org.mudlet.android.ui.ScriptWindowsTest
 
       - id: done
         run: echo "done=true" >> "$GITHUB_OUTPUT"

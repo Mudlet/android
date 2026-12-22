@@ -285,7 +285,7 @@ private fun ProfileGameScreen(
     // For a newer message to show at once
     fun replaceSnackbar() {
         val shown = snackbars.currentSnackbarData ?: return
-        if (shown.visuals.message == fontLostText) fontLostReplaced = true
+        if (shown.visuals.message == fontLostText) fontLostReplaced = false
         shown.dismiss()
     }
     val scope = rememberCoroutineScope()

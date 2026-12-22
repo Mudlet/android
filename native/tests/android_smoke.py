@@ -296,6 +296,18 @@ def scrollback_costs(dev, engine_pid, result):
         for _ in range(10):
             shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
         result["scrollFrames"] = frame_stats()
+        result["byFont"] = []
+        for round_ in range(4):
+            for font in ("device", "bitstreamVeraSansMono", "ubuntuMono") if round_ % 2 == 0 else ("ubuntuMono", "bitstreamVeraSansMono", "device"):
+                dev.command("font", code=font)
+                time.sleep(3)
+                dev.command("lua", code='echo("FONT\\n")')
+                time.sleep(2)
+                shell("dumpsys gfxinfo " + PKG + " reset")
+                for _ in range(10):
+                    shell(f"input swipe {width // 2} {height // 4} {width // 2} {height * 2 // 3} 120")
+                result["byFont"].append({"font": font, "columns": dev.command("state").get("screenSize"), **frame_stats()})
+        dev.command("font", code="device")
 
     # Lines the game writes while the UI is away: it detaches, and catches up as it comes back
     dev.command("lua", code='tempTimer(3, function() for i = 1, %d do echo("catch-up " .. i .. " of the lines the screen '

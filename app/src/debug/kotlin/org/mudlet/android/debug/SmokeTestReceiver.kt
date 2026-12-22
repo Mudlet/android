@@ -61,6 +61,11 @@ class SmokeTestReceiver : BroadcastReceiver() {
                 }
             }
 
+            "font" -> {
+                org.mudlet.android.data.Settings.consoleFont.set(intent.getStringExtra("code").orEmpty())
+                null
+            }
+
             "lua" -> {
                 val code = intent.getStringExtra("code")
                 if (code == null) "lua needs --es code" else sendOrError(Requests.runLua(code, System.nanoTime()))

@@ -539,6 +539,38 @@ bar takes the top of it; `MovementPadOverTextPseudoLocaleTest` the pad and the s
 `TalkBackOrderTest` its order, `ScreenReaderTest` its buttons, `SettingsTest` and `SettingsCatalogueTest` the setting,
 and `ScreenshotTest` saves it in its corner and moved to the top left.
 
+### The game's font
+Settings, Appearance, Font (`Settings.consoleFont`, `ui/ConsoleFonts.kt`, `ui/settings/FontRow.kt`) is the font the main
+console draws in, for every game. It is one of:
+- `device`, the default: Android's own `monospace`.
+- `bitstreamVeraSansMono` and `ubuntuMono`: Mudlet's console fonts, in `app/src/main/assets/fonts`, each in its regular,
+  bold, italic and bold italic. They are the files of Mudlet's `src/fonts`, unchanged, and add about 0.6 MB to the APK.
+  The engine has the same files, but compiled into its library as Qt resources, which only Qt in the `:engine` process
+  can read, so the UI has its own.
+- `added:<id>`: a `.ttf` or `.otf` the player picked with Android's file picker, copied to `files/fonts/<id>.font`, the
+  id made from its contents (`data/FontStore.kt`). It is one face, so its bold and italic are made from it, and its
+  ligatures are off, as the desktop draws each character by itself.
+
+**What is taken.** A file is copied first, up to 32 MB, then checked: that its first bytes are a font's, that its tables
+are all there and within it (`data/FontFile.kt`), and that Android opens it and text comes out in it, of a size text
+has. Any other is deleted again, and the list says why. A font not all of whose letters are as wide is taken with a
+warning (`docs/divergences.md`, "The main console's font"). The log never has a font's name or where it came from.
+
+**A font that is gone.** One that is missing or no longer opens, as after a restore from the cloud, gives way to the
+device's: the setting's row says so, and so does the game screen, once, after which the device's is the choice.
+
+**Columns.** The console's cell is measured in the font (`Console.kt`), so a change of font sends `setScreenSize` again
+as a change of size does, and the main window's size with it (`ScriptWindowsArea.kt`). The sizes kept for the next
+profile opened (`StartSizes`) are kept for the font they were measured in. A character a font lacks is drawn in the
+device's monospace and then its other fonts: Bitstream Vera Sans Mono has no box drawing, and the device's is as wide to
+within half a percent; Ubuntu Mono, a sixth narrower, has its own. Chinese, Japanese and Korean, emoji and Braille
+come from the device's fonts at their own widths, as they do in its monospace.
+
+**Tests.** `FontFileTest` and `FontStoreTest` (JVM) check what is taken; `ConsoleFontTest`, on the emulators, the list,
+the columns told, bold, italic and box drawing in each font, files that are not sound, a font that is gone and one not
+monospaced; `ConsoleFontPseudoLocaleTest` the row and the list in the pseudo-locales; `ScriptWindowsTest` a script's
+window in Mudlet's fonts on the same grid.
+
 ### How the app looks
 The app's own screens are Material 3 (`ui/theme/`), light or dark as the system is set, in Material's type and shape
 scales; text sizes are in sp, so the system font size scales them.
@@ -744,6 +776,7 @@ added later travels only once it is named there:
 | `files/suggest/<name>.txt` (command suggestions) | no | yes | learned from what the player typed and the game's lines |
 | `files/suggest/<name>.pins` (pinned commands) | yes | yes | the player's own choice |
 | SharedPreferences `settings` | yes | yes | the player's settings |
+| `files/fonts/` (the fonts added for the game's text) | no | yes | one can be larger than the cloud's 25 MB, and the player has the file; the setting restored without it falls back to the device's font and says so |
 | `files/passwords/` (`PasswordStore`) | no | no | its key stays in this device's KeyStore |
 | `files/settings/` (QtKeychain: Mudlet's sign-in tokens, under a KeyStore key of their own) | no | no | as the passwords |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no | desktop's secret files and sign-ins (`ProfileArchive.credential`); the engine does not write them here, and import, export and Copy drop them |
@@ -2132,7 +2165,8 @@ the sheets and dialogs, each a window of its own), which the other two leave out
   the event's `globalPosition()`), count it. The callback's `x` and `y`, in the label's own pixels, are right.
 - A scroll box at a side border has no page in the stacked layout, where only consoles and the map are pages, so it
   and the windows in it are not shown there.
-- No bundled fonts.
+- Only two of Mudlet's fonts, its console ones, are in the UI's part of the APK (above, "The game's font"): what a script
+  names besides is drawn in the device's fonts.
 - A label's movie does not play: while it plays the label shows its first frame, still, and once `pauseMovie()` paused
   it or it played to its end, the frame it stopped at, so `setMovieSpeed()` changes only which frame a pause stops at
   and how soon one that plays to its end shows its last frame (`docs/phase-f.md`, "Labels"). The desktop's `QMovie`
@@ -2933,6 +2967,11 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       once, after the change, not at every step.
     - At the system's largest font size, the console's text is larger, the game is told fewer columns, and the
       settings screen's text is not cut off.
+    - Settings, Appearance, Font: the list shows each font in itself. Pick Ubuntu Mono: the text is in it at once, also
+      behind the settings on a tablet, the game is told more columns, and bold and italic text line up with plain. Add
+      a font file from Downloads, then a picture with "Add a font file": the font is chosen, the picture is refused in
+      words. Add a proportional font: it warns that maps and tables will not line up. Remove both: the device's font is
+      back. With TalkBack each font reads its name, whether it is chosen and its warning, then its Remove button.
     - `lua setBackgroundColor("main", 0, 0, 80)` turns the console's background dark blue; text in default colours
       keeps them.
 19. Screen reader output, with TalkBack on, connected to a game with the libmudlet APK.

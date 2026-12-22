@@ -10,7 +10,7 @@ Everything is in the APK's `assets/licences/`, from [`app/src/main/assets/licenc
 
 | File | What | Written by |
 |---|---|---|
-| `notices.json` | Mudlet, Qt, the native libraries (OpenSSL, libc++, the dependencies `scripts/build-mudlet-deps.sh` builds, the Lua C modules, fonts and Lua files Mudlet builds in), the icons; which component each `.so` in the APK belongs to (`libraries`); how a Gradle POM's licence name reads as SPDX (`pomLicences`) | hand |
+| `notices.json` | Mudlet, Qt, the native libraries (OpenSSL, libc++, the dependencies `scripts/build-mudlet-deps.sh` builds, the Lua C modules, fonts and Lua files Mudlet builds in, two of the fonts in `app/src/main/assets/fonts` too), the icons; which component each `.so` in the APK belongs to (`libraries`); how a Gradle POM's licence name reads as SPDX (`pomLicences`) | hand |
 | `qt-third-party.json` | The code from others inside the Qt modules the APK ships, from Qt's own `qt_attribution.json` files | `scripts/qt-attributions.py` |
 | `android.json` | Every module of the Gradle runtime classpath, with the licence its POM (or a parent POM) declares | `:app`'s `generate<Variant>Licences` task, at build time |
 | `texts/<id>.txt` | The text of each licence, named by its SPDX identifier, from Qt's `LICENSES/` or the SPDX list | hand, `qt-attributions.py` |

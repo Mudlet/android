@@ -14,6 +14,27 @@ Mudlet/Mudlet#12962; `docs/protocol.md`, `setScreenSize`). The desktop tells the
 the console Mudlet draws. Telling the game that grid on a phone would make it wrap lines for a console the player does
 not see, while the layout scripts made for their window size would break if that size followed the phone's console.
 
+## The main console's font
+
+The player picks the font of the game's text in the app's settings (Appearance, Font), for every game, as the text
+size is. The desktop keeps a display font in each profile, and "Preferences > Main display" and a script's
+`setFont("main", ...)` change it there. The app leaves that one alone: `setFont()` on the main console still changes it
+in the engine and is saved with the profile, `getFont("main")` gives it, and the app does not draw in it. A profile goes
+back to a desktop with the font it came with, and a font a script chose for a desktop's screen, which the phone may not
+have, does not change what the player picked for a small one. So `getFont("main")` can name another font than the one
+on the screen, as it always could while the app drew in the device's monospace alone.
+
+The device's own monospace is the choice until the player makes another, where the desktop starts in Bitstream Vera Sans
+Mono: the two are nearly the same width, and the device's has the letters of more languages.
+
+A font that is not monospaced can be picked, as on the desktop with "monospaced fonts only" off, and says under it that
+maps and tables will not line up. The desktop still draws it in cells of its average width. The app lays each line out
+in the font's own widths ("A console's font" below says why it draws no cells), so nothing lines up in it, and tells
+the game as many columns as printable ASCII characters of their average width fit; a line wider than the console wraps.
+
+The input line and the search bar keep the app's own font at the app's size, where the desktop's take the console's:
+they are Android text fields, whose size a finger needs, and nothing in them stands in columns.
+
 ## The name the game is told
 
 The game is told the app is `Mudlet-Android`, in the desktop's case: `MUDLET-ANDROID` in TTYPE's first answer and
@@ -533,11 +554,14 @@ it off: it scrolls by touch, with a button back to the newest line.
 A mini console, user window or MXP frame is drawn in the device's monospace, sans serif, serif or cursive font,
 whichever the name of the font family the engine reports for it (`fontFamily`, which a script's `setFont()` sets)
 points to, and in monospace for a name that points to none (`docs/phase-f.md`, "Mini consoles and user windows"). The
-desktop draws the family itself. The app draws in Compose's four generic families and bundles no fonts of its own:
+desktop draws the family itself. The app does so for the two of Mudlet's fonts it carries for the main console
+(`ConsoleFonts.forWindow`): Ubuntu Mono, and Bitstream Vera Sans Mono once the player has picked that for the game's
+text. Vera is also what the engine reports for every console no script gave a font, so until then the device's monospace
+stands in for it, as it does on the main console: drawn by name, it would change the windows of every player who picked
+nothing. Otherwise the app draws in Compose's four generic families:
 Android gives an app the device's fonts by the generic names in its font list, not by a font's own family name, so
-drawing the named font would mean finding it by the names inside each of the device's font files, and carrying
-Mudlet's bundled fonts (Bitstream Vera and Ubuntu), which are in the engine's resources, in the app a second time. On
-Android's own fonts the serif is Noto Serif, the sans serif Roboto and the monospace a font much like Mudlet's console
+drawing the named font would mean finding it by the names inside each of the device's font files, and carrying the
+rest of Mudlet's fonts (the proportional Bitstream Vera and Ubuntu) in the app a second time. On Android's own fonts the serif is Noto Serif, the sans serif Roboto and the monospace a font much like Mudlet's console
 fonts; Mudlet's Bitstream Vera Sans and Serif are drawn in those, and its Ubuntu, a sans serif, in the sans serif. The
 few device fonts with a generic name of their own besides the four, such as Coming Soon (`casual`), Carrois Gothic SC
 (`sans-serif-smallcaps`) and Cutive Mono (`serif-monospace`), are not drawn by that name either: the app maps a name

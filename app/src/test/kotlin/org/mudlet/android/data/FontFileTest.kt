@@ -41,6 +41,10 @@ class FontFileTest {
         val font = read(with("name", "none"))
         assertNotNull(font)
         assertNull(font?.name)
+        // Nor does a list of names that points past its end make it none: the number of them, made the most
+        val table = ByteBuffer.wrap(vera).getInt(recordOf("name") + 8)
+        val endless = vera.copyOf().also { ByteBuffer.wrap(it).putShort(table + 2, -1) }
+        assertNotNull(read(endless))
     }
 
     @Test
@@ -67,8 +71,10 @@ class FontFileTest {
     // Vera with its [table] called [name] instead
     private fun with(table: String, name: String): ByteArray {
         val font = vera.copyOf()
-        val record = (12 until 12 + 16 * ByteBuffer.wrap(font).getShort(4) step 16).single { String(font, it, 4, Charsets.ISO_8859_1) == table }
-        name.toByteArray(Charsets.ISO_8859_1).copyInto(font, record)
+        name.toByteArray(Charsets.ISO_8859_1).copyInto(font, recordOf(table))
         return font
     }
+
+    // Where Vera's list of tables has [table]
+    private fun recordOf(table: String) = (12 until 12 + 16 * ByteBuffer.wrap(vera).getShort(4) step 16).single { String(vera, it, 4, Charsets.ISO_8859_1) == table }
 }

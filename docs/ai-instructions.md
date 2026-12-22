@@ -77,6 +77,9 @@ Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claud
   - the feature callouts' ids, `Feature`'s `id`s in `ui/FeatureCallout.kt`, such as `gameSwitching`;
   - the values the enum settings in `settings` store, their constants' names, such as `scriptEditorDesign`'s `CURRENT`,
     `WORKBENCH`, `ONE_PAGE` and `RECIPES`;
+  - the values of `consoleFont` in `settings`: `device`, `bitstreamVeraSansMono`, `ubuntuMono` (`ConsoleFonts`) and
+    `added:` before the id of a font the player added, the 16 hex digits that name its file `files/fonts/<id>.font`
+    (`FontStore`);
   - `PasswordStore`'s file `passwords/profiles.json`, its keys (the lowercased profile name, and `proxy:` before it
     for the proxy's password) and KeyStore alias `profile-passwords`;
   - the engine's files: `files/mudlet/` (`profiles/<name>/`, `profile-order.json`, and what Mudlet keeps under the

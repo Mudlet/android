@@ -47,10 +47,12 @@ class FontFile private constructor(val name: String?) {
             null
         }
 
-        fun read(font: ByteBuffer): FontFile? = try {
-            tables(font)?.let { FontFile(nameIn(it["name"])) }
+        fun read(font: ByteBuffer): FontFile? = inside { tables(font) }?.let { tables -> FontFile(inside { nameIn(tables["name"]) }) }
+
+        // What [read] finds, or null where an offset in the file points past what holds it
+        private fun <T> inside(read: () -> T?): T? = try {
+            read()
         } catch (_: IndexOutOfBoundsException) {
-            // An offset in the file that points past what holds it
             null
         }
 
@@ -60,10 +62,7 @@ class FontFile private constructor(val name: String?) {
             for (i in 0 until font.ushort(4)) {
                 val record = TABLE_RECORD * i + 12
                 val name = String(CharArray(4) { Char(font.get(record + it).toInt() and 0xFF) })
-                val offset = font.getInt(record + 8).toLong() and 0xFFFFFFFF
-                val length = font.getInt(record + 12).toLong() and 0xFFFFFFFF
-                if (offset + length > font.limit()) return null
-                tables[name] = font.part(offset.toInt(), length.toInt())
+                tables[name] = font.part(font.getInt(record + 8), font.getInt(record + 12))
             }
             val outlines = ("glyf" in tables && "loca" in tables) || "CFF " in tables || "CFF2" in tables
             val head = tables["head"] ?: return null
@@ -101,7 +100,7 @@ class FontFile private constructor(val name: String?) {
 
         private fun ByteBuffer.ushort(at: Int) = getShort(at).toInt() and 0xFFFF
 
-        // Not slice(offset, length), which came with Android 14
+        // Negative for one past 2 GB. Not slice(offset, length), which came with Android 14
         private fun ByteBuffer.part(offset: Int, length: Int): ByteBuffer {
             if (offset < 0 || length < 0 || offset > limit() - length) throw IndexOutOfBoundsException()
             val whole = duplicate()

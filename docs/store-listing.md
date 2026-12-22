@@ -238,8 +238,9 @@ does not do.
 hardware keyboard's arrow keys, completion has a button as well as Tab (`InputLine.kt`), and the way back to
 the newest text after scrolling is a button. The app has no swipe, long press or pinch of its own.
 
-**Text size.** All text is in sp, so it follows Android's font size setting (`Theme.kt`); the console is monospace, 14
-sp by default (`Settings.textSize`). The row of pinned commands below the input line scrolls
+**Text size.** All text is in sp, so it follows Android's font size setting (`Theme.kt`); the console is 14
+sp by default (`Settings.textSize`), in the device's monospace font or one the player picks or adds
+(`Settings.consoleFont`). The row of pinned commands below the input line scrolls
 sideways when its buttons do not fit (`QuickBar.kt`). The keyboard pushes the screen up and the console keeps its bottom
 line in view.
 

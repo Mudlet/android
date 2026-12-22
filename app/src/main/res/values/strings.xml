@@ -1604,7 +1604,7 @@
          game's text, the map behind the text, the movement pad). The game's own colours never change with them. -->
     <string name="settings_appearance">Appearance</string>
     <!-- Under "Appearance" in the list of settings pages, what that page holds -->
-    <string name="settings_appearance_summary">Language, text size, colours and the map</string>
+    <string name="settings_appearance_summary">Language, text size and font, colours and the map</string>
     <!-- On the Appearance page, under "Text size": the font of the game's text, as desktop Mudlet's "Font" on "Main
          display". Tapping it opens the list of fonts -->
     <string name="settings_font">Font</string>

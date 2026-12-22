@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -260,9 +261,9 @@ object ConsoleFonts {
         val paint = trialPaint(typeface)
         val metrics = paint.fontMetrics
         if (metrics.descent - metrics.ascent !in TRIAL_HEIGHTS) return false
-        val bitmap = Bitmap.createBitmap(paint.measureText(TRIAL_TEXT).toInt().coerceIn(1, 2000), (metrics.descent - metrics.ascent).toInt(), Bitmap.Config.ALPHA_8)
+        val bitmap = createBitmap(paint.measureText(TRIAL_TEXT).toInt().coerceIn(1, 2000), (metrics.descent - metrics.ascent).toInt(), Bitmap.Config.ALPHA_8)
         Canvas(bitmap).drawText(TRIAL_TEXT, 0f, -metrics.ascent, paint)
-        val drawn = !bitmap.sameAs(Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ALPHA_8))
+        val drawn = !bitmap.sameAs(createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ALPHA_8))
         bitmap.recycle()
         return drawn
     }

@@ -141,6 +141,9 @@ import org.mudlet.android.ui.takesEscape
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+// The last character Mudlet's console fonts are sure to have, of those a console shows
+private const val LAST_LATIN = 0xFF
+
 private const val CHAR_SAMPLE = "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
 
 // What a row squeezed to its width leaves spare, for the rounding of its width
@@ -675,8 +678,10 @@ private fun WindowConsole(
                 // Each row's key is its number in the console, so the rows in view stay put as new ones come
                 items(lines.size, key = { first + it }) { i ->
                     val row = remember(lines[i]) { ansiText(lines[i]) }
-                    // Monospace's rows fit their columns as they are, so only a proportional family's are measured
-                    val rowStyle = if (proportional) remember(metrics, row, style, available, columns) { squeezed(metrics.measurer, row, style, available, columns) } else style
+                    // Monospace's rows fit their columns as they are, so only a proportional family's are measured,
+                    // and those in a font of Mudlet's with a character it may lack, which comes from a wider one
+                    val measured = proportional || (mudlets != null && lines[i].text.any { it.code > LAST_LATIN })
+                    val rowStyle = if (measured) remember(metrics, row, style, available, columns) { squeezed(metrics.measurer, row, style, available, columns) } else style
                     val rowSpans = spans[i]
                     val rowLinks = if (rowSpans.isEmpty()) {
                         null

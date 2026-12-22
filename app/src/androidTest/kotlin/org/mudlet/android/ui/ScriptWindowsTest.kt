@@ -602,6 +602,11 @@ class ScriptWindowsTest {
     @Test
     fun aMiniConsoleAScriptGaveUbuntuMonoIsDrawnInItOnTheSameGrid() {
         assertOnTheGridOfMonospaceInMudlets("ubuntuMono", "Ubuntu Mono")
+        // A gauge of a character it lacks, from a font of wider ones, is squeezed to its columns rather than cut off
+        val gauge = "\u25A0".repeat(40)
+        session.windowText("chat", listOf(gauge))
+        waitUntilDisplayed(gauge)
+        assertFalse("the gauge cut off", layoutOf(hasText(gauge) and inChat).didOverflowWidth)
         // Its command line too
         compose.runOnIdle { Settings.consoleFont.set("bitstreamVeraSansMono") }
         chatCommandLine(family = "Ubuntu Mono")

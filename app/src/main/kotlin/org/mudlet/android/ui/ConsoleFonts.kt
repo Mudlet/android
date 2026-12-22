@@ -60,8 +60,8 @@ class ConsoleFont internal constructor(
  * The fonts to choose from for the game's text, and the one chosen. They are the device's own monospace, the two
  * monospaced ones Mudlet's desktop app has, from the app's assets, and those the player added ([FontStore]).
  *
- * A character a font lacks is drawn in the device's monospace, then in what Android draws one that lacks it in, as
- * wide as those have it: Bitstream Vera Sans Mono has no Cyrillic nor box drawing, and is as wide as the device's.
+ * A character a font lacks is drawn in the device's monospace, or in the font Android draws it in where that lacks it
+ * too, as wide as those have it: Bitstream Vera Sans Mono has no Greek nor Cyrillic, and is as wide as the device's.
  */
 object ConsoleFonts {
     // The ids Settings.consoleFont stores, beside Settings.DEVICE_FONT; an added font's is ADDED and its FontStore id
@@ -198,8 +198,9 @@ object ConsoleFonts {
         }
     }
 
-    /** Removes the font added as [id]; the device's is chosen where that one was. */
+    /** Removes the font added as [id], but not while another is copied; the device's is chosen where that one was. */
     fun remove(id: String) {
+        if (outcome == Outcome.Adding) return
         val name = find(id)?.name
         if (!store.remove(id.removePrefix(ADDED))) return
         if (Settings.consoleFont.value == id) Settings.consoleFont.reset()

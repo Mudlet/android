@@ -156,7 +156,7 @@ private fun FontChoice(id: String, chosen: Boolean, onChoose: () -> Unit) {
         }
         if (id.startsWith(ConsoleFonts.ADDED)) {
             HoverTip(stringResource(R.string.settings_font_remove, label)) {
-                IconButton({ ConsoleFonts.remove(id) }) { Icon(painterResource(R.drawable.ic_delete), it) }
+                IconButton({ ConsoleFonts.remove(id) }, enabled = ConsoleFonts.outcome != ConsoleFonts.Outcome.Adding) { Icon(painterResource(R.drawable.ic_delete), it) }
             }
         }
     }

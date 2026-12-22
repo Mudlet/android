@@ -562,10 +562,12 @@ device's: the setting's row says so, and so does the game screen, once, after wh
 **Columns.** The console's cell is measured in the font (`Console.kt`), so a change of font sends `setScreenSize` again
 as a change of size does, and the main window's size with it (`ScriptWindowsArea.kt`). The sizes kept for the next
 profile opened (`StartSizes`) are kept for the font they were measured in. A character a font lacks is drawn in the
-device's monospace and then its other fonts. Bitstream Vera Sans Mono has only Latin letters, no Greek, Cyrillic or box
-drawing, and Android's monospace is as wide to within half a percent, so those stay in its columns; Ubuntu Mono, a sixth
-narrower, has its own. Chinese, Japanese and Korean, emoji and Braille
-come from the device's fonts at their own widths, as they do in its monospace.
+device's monospace, or in another of the device's fonts where that lacks it too. Bitstream Vera Sans Mono has only Latin
+letters, no Greek or Cyrillic, and Android's monospace is as wide to within half a percent, so those stay in its columns.
+Ubuntu Mono, a sixth narrower, has both. Neither Vera nor AOSP's monospace has box drawing, so it is the same in both;
+Ubuntu Mono has its own. Blocks, arrows, Chinese, Japanese and Korean, emoji and Braille come from the device's fonts at
+their own widths, as they do in its monospace. Those are a fifth wider against Ubuntu Mono's narrower columns, so a
+script's window squeezes a row they would take past its edge.
 
 **Tests.** `FontFileTest` and `FontStoreTest` (JVM) check what is taken; `ConsoleFontTest`, on the emulators, the list,
 the columns told, bold, italic and box drawing in each font, files that are not sound, a font that is gone and one not

@@ -91,6 +91,7 @@ import org.mudlet.android.protocol.PxRect
 import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.ui.CertificateFacts
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.ConsoleFonts
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.EscapeEnd
 import org.mudlet.android.ui.Feature
@@ -346,6 +347,17 @@ private fun ProfileGameScreen(
         if (was != null && was != state::class) Announcer.announce(transitionText, assertive = false)
     }
 
+    val fontLost = ConsoleFonts.lost
+    val fontLostText = stringResource(R.string.settings_font_lost)
+    LaunchedEffect(fontLost) {
+        if (!fontLost) return@LaunchedEffect
+        try {
+            snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
+        } finally {
+            ConsoleFonts.lostTold()
+        }
+    }
+
     fun reconnect() = EngineClient.reconnect(passwords::get) { error ->
         scope.launch { snackbars.showSnackbar(resources.getString(R.string.connection_reconnect_refused, error), withDismissAction = true) }
     }
@@ -571,6 +583,7 @@ private fun ProfileGameScreen(
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { consoleInText.text = it }) {
                     val textSizeSp = Settings.textSize.value
+                    val font = ConsoleFonts.current
                     val colors = ConsoleColors.of(c.status["consoleColors"])
                     // One map on the screen: none behind the text while it is beside it
                     val behind = Settings.mapBehindText.value && !mapBeside
@@ -592,12 +605,13 @@ private fun ProfileGameScreen(
                     } else {
                         null
                     }
-                    ScriptWindowsArea(textSizeSp, Modifier.fillMaxSize().then(covered).then(faint), mapCorner) { consoleModifier, mapperDrawn ->
+                    ScriptWindowsArea(textSizeSp, font, Modifier.fillMaxSize().then(covered).then(faint), mapCorner) { consoleModifier, mapperDrawn ->
                         Console(
                             c.lines,
                             c.tail,
                             c.linesAdded,
                             textSizeSp = textSizeSp,
+                            font = font,
                             colors = colors,
                             onTextSize = Settings.textSize::set,
                             onScreenSize = EngineClient::setGameConsoleSize,

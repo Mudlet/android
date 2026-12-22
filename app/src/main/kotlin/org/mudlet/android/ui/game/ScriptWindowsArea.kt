@@ -103,7 +103,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -128,8 +127,11 @@ import org.mudlet.android.protocol.WindowLayout
 import org.mudlet.android.protocol.backgroundArgb
 import org.mudlet.android.protocol.layoutSize
 import org.mudlet.android.protocol.linkSpans
+import org.mudlet.android.ui.AVERAGE_SAMPLE
 import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.CONSOLE_FOREGROUND
+import org.mudlet.android.ui.ConsoleFont
+import org.mudlet.android.ui.ConsoleFonts
 import org.mudlet.android.ui.ConsoleZoomClient
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.HoverTip
@@ -140,9 +142,6 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private const val CHAR_SAMPLE = "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
-
-// The printable ASCII characters, whose average width a console in a proportional family is fitted by
-private val AVERAGE_SAMPLE = (' '..'~').joinToString("")
 
 // What a row squeezed to its width leaves spare, for the rounding of its width
 private const val SQUEEZE_SPARE_PX = 1f
@@ -179,8 +178,8 @@ private val WindowKeySaver = listSaver<WindowKey?, String>(
 /**
  * The width of a character of the main console in pixels, and of a script window's monospace glyph per sp of its
  * size; the main console's text size, which sets the scale Mudlet's windows are drawn at. [widthPerSp] gives a
- * console's character width per sp in any family, measured by [measurer] in [style], the main console's, at that size,
- * as the glyph is.
+ * console's character width per sp in any family, measured by [measurer] in [style], the device's monospace, at that
+ * size, as the glyph is.
  */
 private class ConsoleMetrics(
     val charWidth: Float,
@@ -220,7 +219,7 @@ private class ConsoleMetrics(
  * windows the profile's scripts made, the map among them ([ScriptMap]) and MXP frames' tabs ([ScriptFrameTabs]), placed
  * as [WindowLayout] says; below it, while there are any, the window switcher's tabs, which open a window in a pane over
  * the console. It gives Mudlet's main window the size that makes Mudlet's grid the console's, at the console's
- * [textSizeSp], and tells the engine where it put the user windows. The profile's button bars go around all of it ([ScriptButtonBars]).
+ * [textSizeSp] and in its [font], and tells the engine where it put the user windows. The profile's button bars go around all of it ([ScriptButtonBars]).
  * Given [appMapCorner], while no script's mapper is drawn and the console has room for it clear of the windows
  * ([MapCorner.ofAppMap]), it draws the app's map in the console's corner: at the [MapCorner] and in the console it is
  * given, with the modifier it is given.
@@ -228,17 +227,19 @@ private class ConsoleMetrics(
 @Composable
 fun ScriptWindowsArea(
     textSizeSp: Int,
+    font: ConsoleFont,
     modifier: Modifier = Modifier,
     appMapCorner: (@Composable (corner: MapCorner, console: PxRect, modifier: Modifier) -> Unit)? = null,
     content: @Composable (consoleModifier: Modifier, mapperDrawn: Boolean) -> Unit,
 ) {
-    ScriptButtonBars(modifier) { area, fitted -> WindowsArea(textSizeSp, area, fitted, appMapCorner, content) }
+    ScriptButtonBars(modifier) { area, fitted -> WindowsArea(textSizeSp, font, area, fitted, appMapCorner, content) }
 }
 
 // [fitted] is the whole game area's, bars and all, so the windows are fitted when the bars are
 @Composable
 private fun WindowsArea(
     textSizeSp: Int,
+    font: ConsoleFont,
     modifier: Modifier,
     fitted: Boolean,
     appMapCorner: (@Composable (corner: MapCorner, console: PxRect, modifier: Modifier) -> Unit)?,
@@ -246,7 +247,7 @@ private fun WindowsArea(
 ) {
     val client = EngineClient.front.windows
     val windows = client.drawn
-    val metrics = rememberConsoleMetrics(textSizeSp)
+    val metrics = rememberConsoleMetrics(textSizeSp, font)
     val density = LocalDensity.current
     val headerHeight = with(density) { HEADER_HEIGHT.toPx() }
     val switcherHeight = with(density) { SWITCHER_HEIGHT.toPx() }
@@ -378,11 +379,12 @@ private suspend fun PointerInputScope.consumeAll() {
 }
 
 @Composable
-private fun rememberConsoleMetrics(textSizeSp: Int): ConsoleMetrics {
+private fun rememberConsoleMetrics(textSizeSp: Int, font: ConsoleFont): ConsoleMetrics {
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current.merge(TextStyle(fontFamily = FontFamily.Monospace, fontSize = textSizeSp.sp))
-    return remember(measurer, style) {
-        val chars = measurer.measure(CHAR_SAMPLE, style).size.width / CHAR_SAMPLE.length.toFloat()
+    return remember(measurer, style, font) {
+        val sample = font.widthSample(CHAR_SAMPLE)
+        val chars = measurer.measure(sample, style.merge(font.style(textSizeSp.sp))).size.width / sample.length.toFloat()
         val glyphs = measurer.measure(CHAR_SAMPLE, style.merge(TextStyle(letterSpacing = 0.sp))).size.width / CHAR_SAMPLE.length.toFloat()
         ConsoleMetrics(chars, glyphs / textSizeSp, textSizeSp.toFloat(), measurer, style)
     }
@@ -560,8 +562,9 @@ private fun WindowConsole(
     }
     val columns = window.console?.columns ?: 0
     val scale = pinched?.takeIf { reported > 0 }?.let { it.toFloat() / reported } ?: 1f
-    val family = window.fontFamily?.let(::fontFamily) ?: FontFamily.Monospace
-    val proportional = family != FontFamily.Monospace
+    val mudlets = window.fontFamily?.let(ConsoleFonts::forWindow)
+    val family = mudlets?.family ?: window.fontFamily?.let(::fontFamily) ?: FontFamily.Monospace
+    val proportional = mudlets == null && family != FontFamily.Monospace
     // Monospace's is the cell measured once for every console, so a console in monospace draws its rows as ever
     val widthPerSp = metrics.widthPerSp(family)
     val wantedSp = (if (columns > 0) placed.full.w / columns / widthPerSp else metrics.fontSp) * scale
@@ -569,7 +572,7 @@ private fun WindowConsole(
     // Too small to read at its own width: drawn at the smallest size, as wide as its rows need, and scrolled sideways
     val rowsWidth = if (wantedSp < MIN_WINDOW_FONT_SP) with(density) { (columns * widthPerSp * fontSp).toDp() } else null
     val style = LocalTextStyle.current.merge(
-        TextStyle(color = CONSOLE_FOREGROUND, fontFamily = family, fontSize = fontSp.sp, lineHeight = 1.2.em, letterSpacing = 0.sp),
+        TextStyle(color = CONSOLE_FOREGROUND, fontFamily = family, fontSize = fontSp.sp, lineHeight = (mudlets ?: ConsoleFonts.DEVICE).rowHeight, letterSpacing = 0.sp),
     )
     val first = text?.first ?: 0
     val lines = remember(text) { text?.lines.orEmpty().map { UiLine(it.text, it.runs, it.prompt) } }

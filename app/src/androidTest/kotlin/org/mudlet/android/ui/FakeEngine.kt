@@ -626,7 +626,8 @@ class FakeEngine(open: List<String> = emptyList()) : AutoCloseable {
             val window = JSONObject().put("name", name).put("kind", kind).put("parent", parent).put("parentKind", parentKind)
                 .put("x", x).put("y", y).put("w", w).put("h", h).put("visible", true).put("shown", true).put("stack", 0)
             if (kind == "miniConsole" || kind == "userWindow") window.put("columns", columns).put("rows", rows)
-            if (fontSize != null) window.put("fontFamily", "Ubuntu Mono").put("fontSize", fontSize)
+            // The font the engine gives a console no script gave one
+            if (fontSize != null) window.put("fontFamily", "Bitstream Vera Sans Mono").put("fontSize", fontSize)
             if (dockArea != null) window.put("inDock", true).put("dockArea", dockArea).put("dockFloating", false).put("dockTitle", name)
             return window
         }

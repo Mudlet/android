@@ -164,7 +164,7 @@ private fun FontChoice(id: String, chosen: Boolean, onChoose: () -> Unit) {
 
 @Composable
 private fun Warning(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
 @Composable

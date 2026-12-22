@@ -202,7 +202,6 @@ object ConsoleFonts {
     fun remove(id: String) {
         val name = find(id)?.name
         if (!store.remove(id.removePrefix(ADDED))) return
-        if (Settings.consoleFont.value == id) Settings.consoleFont.reset()
         opened.remove(id)
         changes++
         outcome = Outcome.Removed(name)

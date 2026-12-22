@@ -64,6 +64,9 @@ class ConsoleFont internal constructor(
  * wide as those have it: Bitstream Vera Sans Mono has no box drawing, and its characters are as wide as the device's.
  */
 object ConsoleFonts {
+    // The ids Settings.consoleFont stores, beside Settings.DEVICE_FONT; an added font's is ADDED and its FontStore id
+    const val VERA = "bitstreamVeraSansMono"
+    const val UBUNTU = "ubuntuMono"
     const val ADDED = "added:"
 
     val DEVICE = ConsoleFont(Settings.DEVICE_FONT, null, FontFamily.Monospace)
@@ -115,10 +118,10 @@ object ConsoleFonts {
         if (bundled.isNotEmpty()) return
         val assets = context.applicationContext.assets
         bundled = listOf(
-            ConsoleFont("bitstreamVeraSansMono", "Bitstream Vera Sans Mono", bundled(assets, "VeraMono", "VeraMoBd", "VeraMoIt", "VeraMoBI")),
+            ConsoleFont(VERA, "Bitstream Vera Sans Mono", bundled(assets, "VeraMono", "VeraMoBd", "VeraMoIt", "VeraMoBI")),
             // As narrow as half its height, where the others are three fifths: rows as far apart as theirs for columns
             // as wide, which is its own line height
-            ConsoleFont("ubuntuMono", "Ubuntu Mono", bundled(assets, "UbuntuMono-R", "UbuntuMono-B", "UbuntuMono-RI", "UbuntuMono-BI"), rowHeight = 1.em),
+            ConsoleFont(UBUNTU, "Ubuntu Mono", bundled(assets, "UbuntuMono-R", "UbuntuMono-B", "UbuntuMono-RI", "UbuntuMono-BI"), rowHeight = 1.em),
         )
         store = FontStore(File(context.applicationContext.filesDir, FontStore.FOLDER)) { trial(it) }
     }
@@ -156,7 +159,7 @@ object ConsoleFonts {
      * device's. Bitstream Vera Sans Mono is what the engine gives every window no script gave a font, for which the
      * device's own monospace stands in until the player picks Vera.
      */
-    fun forWindow(name: String): ConsoleFont? = bundled.firstOrNull { it.name.equals(name, ignoreCase = true) }?.takeIf { it.id != "bitstreamVeraSansMono" || it.id == current.id }
+    fun forWindow(name: String): ConsoleFont? = bundled.firstOrNull { it.name.equals(name, ignoreCase = true) }?.takeIf { it.id != VERA || it.id == current.id }
 
     /**
      * Adds the font at [uri], another app's, and chooses it, unless the player chose another while it was copied;

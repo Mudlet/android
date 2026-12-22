@@ -129,9 +129,9 @@ From Android 12 it also backs the app up through `bmgr`'s local transport, once 
 transfer to a new phone, restores it and has `BackupRestoreTest` check what came back; that class runs only that way,
 as its `check` reads what its `seed` wrote before the round trip.
 
-`android_instrumented.py` also copies the screenshots `ScreenshotTest` takes (the profile list, the game screen with
+`android_instrumented.py` also copies the screenshots `ScreenshotTest` takes (the start screen, the game screen with
 the map behind its text, the settings, the map in front and a trigger's page, light and dark, on Android 12 and
-later) into `<out>/screenshots/`, which CI's emulator jobs upload with their results: before and after shots for a pull
+later), and `StartScreenScreenshotTest`'s of the start screen for a newcomer, a player and a tablet, into `<out>/screenshots/`, which CI's emulator jobs upload with their results: before and after shots for a pull
 request that changes how the app looks. It stops a suite as hung, with the stacks of the app's threads, when no test
 has ended for 7 minutes (a test the runner fails at its own 5-minute limit counts as ended); the suites' overall limits
 are only a backstop, with room for the suite to grow.

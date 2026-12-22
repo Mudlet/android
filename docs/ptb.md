@@ -260,7 +260,7 @@ player when a newer one is out (`app/src/main/kotlin/org/mudlet/android/update/`
   which names the device's model; nothing about the player, their games or the device. The answer is never logged:
   only its HTTP status, the error's type, or that it held no versionCode.
 - **What the player sees.** A versionCode above the installed one shows "A newer test build is available" at the top
-  of the profile list, with Download, which opens the pre-release's page in the browser, and Dismiss, after which
+  of the start screen, with Download, which opens the pre-release's page in the browser, and Dismiss, after which
   that build is not offered again (`ptbDismissedVersion`); a newer one is. The app never installs anything itself and
   does not ask for `REQUEST_INSTALL_PACKAGES`.
 - **Turning it off.** Settings, "Test builds", "Check for new test builds" (`checkTestBuilds`, on by default): while

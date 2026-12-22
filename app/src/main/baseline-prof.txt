@@ -6652,6 +6652,7 @@ HSPLorg/mudlet/android/ui/ScriptWindowsClient$Companion;->**(**)**
 HSPLorg/mudlet/android/ui/ScriptWindowsClient$MapScale;->**(**)**
 HSPLorg/mudlet/android/ui/ScriptWindowsClient$mapRooms$1;->**(**)**
 HSPLorg/mudlet/android/ui/ScriptWindowsClient;->**(**)**
+HSPLorg/mudlet/android/ui/SearchFieldKt**;->**(**)**
 HSPLorg/mudlet/android/ui/UiLine;->**(**)**
 HSPLorg/mudlet/android/ui/VariablesClient$Companion;->**(**)**
 HSPLorg/mudlet/android/ui/VariablesClient;->**(**)**
@@ -7000,6 +7001,7 @@ HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$Ext
 HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda7;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda8;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda9;->**(**)**
+HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt**;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/DefaultGame;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/DefaultGameItemKt$$ExternalSyntheticLambda10;->**(**)**
@@ -7068,7 +7070,9 @@ HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$
 HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$7;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$8;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$9;->**(**)**
+HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt**;->**(**)**
 HSPLorg/mudlet/android/ui/profiles/ProfileListScreenKt;->**(**)**
+HSPLorg/mudlet/android/ui/profiles/StartScreen**;->**(**)**
 HSPLorg/mudlet/android/ui/settings/SettingEntry$Value;->**(**)**
 HSPLorg/mudlet/android/ui/settings/SettingEntry;->**(**)**
 HSPLorg/mudlet/android/ui/settings/SettingsOwner;->**(**)**
@@ -17345,6 +17349,7 @@ Lorg/mudlet/android/ui/ScriptWindowsClient$MapScale;
 Lorg/mudlet/android/ui/ScriptWindowsClient$decodeImage$2;
 Lorg/mudlet/android/ui/ScriptWindowsClient$mapRooms$1;
 Lorg/mudlet/android/ui/ScriptWindowsClient;
+Lorg/mudlet/android/ui/SearchFieldKt**;
 Lorg/mudlet/android/ui/ShareTextKt;
 Lorg/mudlet/android/ui/UiLine;
 Lorg/mudlet/android/ui/VariablesClient$Companion;
@@ -18243,6 +18248,7 @@ Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$Extern
 Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda7;
 Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda8;
 Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt$$ExternalSyntheticLambda9;
+Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt**;
 Lorg/mudlet/android/ui/profiles/ComposableSingletons$ProfileListScreenKt;
 Lorg/mudlet/android/ui/profiles/DefaultGame;
 Lorg/mudlet/android/ui/profiles/DefaultGameItemKt$$ExternalSyntheticLambda0;
@@ -18365,8 +18371,10 @@ Lorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$
 Lorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$7;
 Lorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$8;
 Lorg/mudlet/android/ui/profiles/ProfileListScreenKt$ProfileListScreen$lambda$19$0$0$0$$inlined$itemsIndexed$default$9;
+Lorg/mudlet/android/ui/profiles/ProfileListScreenKt**;
 Lorg/mudlet/android/ui/profiles/ProfileListScreenKt;
 Lorg/mudlet/android/ui/profiles/PtbUpdateNoticeKt;
+Lorg/mudlet/android/ui/profiles/StartScreen**;
 Lorg/mudlet/android/ui/profiles/TelnetLink$Companion;
 Lorg/mudlet/android/ui/profiles/TelnetLink;
 Lorg/mudlet/android/ui/report/ReportProblemScreenKt;

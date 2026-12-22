@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -39,7 +40,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.mudlet.android.ui.theme.MudletMotion
 
@@ -57,6 +60,12 @@ private const val LIST = "list"
 private const val BACK_SHRINK = 0.1f
 
 /**
+ * The width there is, in dp of the density now. BoxWithConstraints works its own out once for the pixels it is given, and
+ * keeps it when the density alone changes, as with the system's display size, which the Activity takes in place.
+ */
+internal val BoxWithConstraintsScope.widthNow: Dp @Composable get() = with(LocalDensity.current) { constraints.maxWidth.toDp() }
+
+/**
  * A list and the [detail] of one of its items. Where the screen is expanded they are side by side, with [empty] in the
  * detail's place until an item is picked, and Back (the predictive gesture too, as the detail shrinks with it) closes
  * the detail. Narrower, the list is alone and an item's detail is a screen of its own: [list] is told which it is, so
@@ -64,7 +73,8 @@ private const val BACK_SHRINK = 0.1f
  * the screen gets narrower, as a foldable folding or a window resized, Back closing it, and goes back beside the list
  * when it widens again, what was typed in it kept either way, as the list keeps its own state, such as how far it is
  * scrolled. A detail that comes while the screen is narrow, never shown beside the list, goes to [onNarrowed] to open
- * as a screen of its own. [detail] must be a key a Bundle can hold.
+ * as a screen of its own. [detail] must be a key a Bundle can hold. With no [empty], the list has the whole screen until
+ * an item is picked.
  */
 @Composable
 fun <K : Any> ListDetail(
@@ -73,7 +83,7 @@ fun <K : Any> ListDetail(
     onNarrowed: (K) -> Unit,
     list: @Composable (twoPane: Boolean) -> Unit,
     detailContent: @Composable (K) -> Unit,
-    empty: @Composable () -> Unit,
+    empty: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveableStateHolder()
@@ -102,9 +112,11 @@ fun <K : Any> ListDetail(
         }
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        if (maxWidth < EXPANDED_WIDTH) {
+        if (widthNow < EXPANDED_WIDTH) {
             if (detail != null && detail != beside) LaunchedEffect(detail) { onNarrowed(detail) }
             if (detail != null && detail == beside) detailPane(detail) else listPane(false)
+        } else if (detail == null && empty == null) {
+            listPane(true)
         } else {
             SideEffect { beside = detail }
             Row(Modifier.fillMaxSize()) {
@@ -129,7 +141,7 @@ fun <K : Any> ListDetail(
                         },
                     ) { shown ->
                         CompositionLocalProvider(LocalInDetailPane provides true) {
-                            if (shown != null) detailPane(shown) else empty()
+                            if (shown != null) detailPane(shown) else empty?.invoke()
                         }
                     }
                 }

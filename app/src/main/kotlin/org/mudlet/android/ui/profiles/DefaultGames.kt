@@ -56,7 +56,21 @@ object DefaultGames {
      * that game, else one at its address (any of its hosts, and its port), so that it is never added twice.
      */
     fun profileFor(game: DefaultGame, profiles: List<Profile>): Profile? = profiles.firstOrNull { it.name.equals(game.name, ignoreCase = true) }
-        ?: profiles.firstOrNull { p -> p.port == game.port && (listOf(game.host) + game.alternateHosts).any { it.equals(p.host.trim(), ignoreCase = true) } }
+        ?: profiles.firstOrNull { game.isAt(it) }
+
+    private fun DefaultGame.isAt(profile: Profile) = profile.port == port && (listOf(host) + alternateHosts).any { it.equals(profile.host.trim(), ignoreCase = true) }
+
+    /** The game of [games] that [profile] is, by its name or else its address, as [profileFor] has it; null for a game Mudlet does not know. */
+    fun gameOf(profile: Profile, games: List<DefaultGame>): DefaultGame? = games.firstOrNull { it.name.equals(profile.name, ignoreCase = true) }
+        ?: games.firstOrNull { it.isAt(profile) }
+
+    /** Those of [games] with [query] in their name, then those with it only in what they say of themselves; all for a blank one. */
+    fun search(games: List<DefaultGame>, query: String): List<DefaultGame> {
+        val text = query.trim()
+        if (text.isEmpty()) return games
+        val (named, others) = games.partition { it.name.contains(text, ignoreCase = true) }
+        return named + others.filter { it.description.contains(text, ignoreCase = true) }
+    }
 
     /** The [games] the player has no profile for yet, which the profile list offers below their profiles. */
     fun offered(games: List<DefaultGame>, profiles: List<Profile>): List<DefaultGame> = games.filter { profileFor(it, profiles) == null }

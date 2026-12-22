@@ -60,7 +60,7 @@ class MapFilesPseudoLocaleTest(private val locale: String) {
         session.synced(1)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         activate(hasContentDescription(compose.string(R.string.app_map_show)))
         waitFor(hasContentDescription(compose.string(R.string.map_file_menu)))

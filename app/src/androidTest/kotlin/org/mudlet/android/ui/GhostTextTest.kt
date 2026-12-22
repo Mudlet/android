@@ -96,7 +96,7 @@ class GhostTextTest {
         saved = SuggestFile.forProfile(CommandSuggestions.dir(compose.activity), profile).file
         session.profiles(listOf(game), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(game) }
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, game.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, game.name)))
         session.profiles(listOf(game), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(GAME_TITLE_TAG).assertIsDisplayed()

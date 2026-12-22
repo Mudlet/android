@@ -106,7 +106,7 @@ class GameScreenTest {
         session.clear()
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodesWithTag(GAME_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(GAME_TITLE_TAG).assertIsDisplayed()

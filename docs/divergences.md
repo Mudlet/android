@@ -222,7 +222,7 @@ desktop's, so a desktop player meets them new too, and Skip ends the tour at the
 the desktop sets `mudlet.uiTourPending` while its tour is due and raises `sysUiTourFinished` when it closes, both from
 its connection dialog, which the engine here does not run. Telling scripts would take the engine a message from the UI
 for the tour's end. Of the packages Mudlet ships, two wait on the flag: the Mudlet Tutorial, which the app does not
-offer ("The games the profile list offers"), and the starter UI (`mudlet-base-ui`), whose introduction then comes on
+offer ("The games the start screen offers"), and the starter UI (`mudlet-base-ui`), whose introduction then comes on
 the console under the tour, where it stays to be read after. The last step leaves out the desktop's pointer to the
 tutorial.
 
@@ -317,25 +317,25 @@ first. A game that is open is copied once it has closed and saved, as it is expo
 The desktop also copies its credential store (`encryption_key`, `passwords/`) when its keychain is off; the app leaves
 it out, with the sign-in record `reconnect` that the desktop removes, as an export and the backup do.
 
-## The games the profile list offers
+## The games the start screen offers
 
-The profile list offers each of the games in Mudlet's connection dialog (`src/TGameDetails.h`, copied by
+The start screen offers each of the games in Mudlet's connection dialog (`src/TGameDetails.h`, copied by
 `scripts/sync-mudlet-games.py`) but the Mudlet Tutorial, which the desktop plays offline at `localhost`, port 0, from
 its own package. The engine's profiles take a port from 1 to 65535 (`ControlBridge`, `ProfileStore`) and the app
 connects when it opens one, so the tutorial would take a profile kind and an offline open of its own, for a lesson
 that points at the desktop's menus and windows, which the app does not have.
 
-## Hiding a game of More games
+## Hiding one of Mudlet's games
 
 The desktop's connection dialog has no way to hide one of Mudlet's games: its "My games" tab lists only the games the
 player has profiles for, and its list of games the player removed (`deletedDefaultMuds`) serves only the self-test and
-is cleared once a profile of that name is saved. The app's one list holds the player's profiles and below them every
-game of Mudlet's, more than forty, so a player scrolls past the same games each time to reach the end. A swipe either
-way on a game of "More games", or the action TalkBack offers on it, hides it, with an Undo; "Show N hidden games" at the
-end lists those hidden, each still able to connect and tell of itself, with a button that shows it again. The names are
-kept in the `ui` preferences, which stay on the phone, as the other choices of what the screen shows do. A hidden game
-the player then has a profile for, of its name or at its address, is forgotten, as `deletedDefaultMuds` forgets a name,
-so a game whose profile is deleted later is offered again in view rather than lost under the button.
+is cleared once a profile of that name is saved. The app's "Find a game" lists every game of Mudlet's, more than forty,
+so a player scrolls past the same games each time to reach the end. A swipe either way on one of them, or the action
+TalkBack offers on it, hides it, with an Undo; "Show N hidden games" at the end lists those hidden, each still able to
+connect and tell of itself, with a button that shows it again. The names are kept in the `ui` preferences, which stay on
+the phone, as the other choices of what the screen shows do. A hidden game the player then has a profile for, of its
+name or at its address, is forgotten, as `deletedDefaultMuds` forgets a name, so a game whose profile is deleted later
+is offered again in view rather than lost under the button.
 
 ## Deleting a profile
 
@@ -786,6 +786,6 @@ Differences the app chose rather than had to, which the user may decide otherwis
 - A game's profile with nothing to lose deleted without asking, but the player's own asked about first, where the
   desktop deletes any profile with nothing to lose at once ("Deleting a profile").
 - Hidden games kept on the phone alone, not in the backup or on a new phone, and forgotten once the game has a
-  profile, where the desktop has no hiding at all ("Hiding a game of More games").
+  profile, where the desktop has no hiding at all ("Hiding one of Mudlet's games").
 - No reinstall of a package the repository has at the version installed, and a Refresh button the desktop's Package
   Manager has not ("The package repository").

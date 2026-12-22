@@ -99,7 +99,7 @@ class ScreenReaderTest {
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(GAME_TITLE_TAG).assertIsDisplayed()

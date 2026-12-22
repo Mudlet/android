@@ -37,7 +37,7 @@ or networking change.
 
   Pick a world
 
-  Open "More games" and you'll find more than forty MUDs. Tap one and it connects. There are fantasy worlds, war games, horror, a space trading game, a post-apocalyptic one. Some have been running for over thirty years. A few are in German, Spanish, Italian or Chinese.
+  Open "Find a game" and you'll find more than forty MUDs. Tap one and it connects. There are fantasy worlds, war games, horror, a space trading game, a post-apocalyptic one. Some have been running for over thirty years. A few are in German, Spanish, Italian or Chinese.
 
   Most games ask you to make a character, with a name and a password. That account is the game's. Mudlet doesn't have one.
 
@@ -87,7 +87,7 @@ Each claim, and what on `main` makes it true. "Not yet" claims are left out of a
 
 | Claim | On `main` | Evidence, or what it waits for |
 |---|---|---|
-| More than forty games in "More games"; a tap connects | Yes | `app/src/main/assets/games/games.json` (46, from Mudlet's `TGameDetails.h` by `scripts/sync-mudlet-games.py`); `ProfileListScreen.kt`, `connectGame` |
+| More than forty games in "Find a game"; a tap connects | Yes | `app/src/main/assets/games/games.json` (46, from Mudlet's `TGameDetails.h` by `scripts/sync-mudlet-games.py`); `StartScreenState.kt`, `connectGame` |
 | Fantasy, war, horror, space trading, post-apocalyptic; over thirty years; German, Spanish, Italian, Chinese | Yes | The games' own descriptions in `games.json`: one online since 1989, several since 1991; MorgenGrauen and Avalon.de, Petria and Reinos de Leyenda, Clessidra, Pku XKX. Check again after `sync-mudlet-games.py` runs |
 | The game's account is the game's; no Mudlet account | Yes | Nothing in the app is behind a login ("App access" below); "Data safety" below |
 | A short tour the first time a game opens | Yes | `ui/game/GameTour.kt`; `GameTourTest`; [`divergences.md`](divergences.md), "The UI tour" |
@@ -152,7 +152,7 @@ needed. The demo server's lines come from a test script (its docstring lists the
 | 4 | A tell as an Android notification, over the game screen, and the engine's notification in the shade | dark | dark | | Pull the shade down; `tell` on the demo server |
 | 5 | TalkBack on, its focus on the input line's Send button, with TalkBack's "Display speech output" captions | light | | light | Shows the labels; TalkBack, Settings, Advanced settings, Developer settings |
 | 6 | The game screen at the largest font size, the game title and the title bar's buttons in one row above the console | light | | | Shows the layout holds at 200% |
-| 7 | The profile list, with the demo server's profile only | light, dark | light | light | Crop it above "More games", which shows real games' names and icons |
+| 7 | The start screen, with the demo server's profile only | light, dark | light | light | "My games", not "Find a game", which shows real games' names and icons |
 
 Light and dark follow the system setting (`app/src/main/kotlin/org/mudlet/android/ui/theme/Theme.kt`); the console
 itself stays black (`CONSOLE_BACKGROUND` in `AnsiText.kt`), as Mudlet's does, so the difference shows in the bars around
@@ -203,8 +203,8 @@ once the listing has opted in, and reviews it against its TV app quality guideli
 - **TV banner**: 1280 × 720, JPEG or 24-bit PNG without alpha. The in-launcher banner scaled up, with Mudlet's name
   beside the arch, as Play shows it among other apps' banners.
 - **TV screenshots**: 1 to 8, landscape 16:9, 1920 × 1080 (an `Android TV (1080p)` AVD gives it). Take, in dark:
-  the game screen connected to the demo server after `flood 40`, with the input line focused; the profile list with
-  the remote's focus on the demo server's profile; and the game menu open. The commands above work on a TV AVD made
+  the game screen connected to the demo server after `flood 40`, with the input line focused; the start screen with
+  the remote's focus on Play for the demo server's profile; and the game menu open. The commands above work on a TV AVD made
   from an Android TV system image, but for the status bar ones (a TV has no status bar) and TalkBack, which the
   image does not have.
 
@@ -429,7 +429,7 @@ player sees it as the engine's notification, which names the open game (or count
 
 - **The video** (30 to 60 seconds, a screen recording: `adb shell screenrecord /sdcard/fgs.mp4`), uploaded to YouTube
   as unlisted, its link pasted into the declaration:
-  1. Open Mudlet and tap a game under "More games" (or the demo server's profile): the game's text appears.
+  1. Open Mudlet and tap a game under "Find a game" (or Play for the demo server's profile): the game's text appears.
   2. Pull down the notification "Keeping <game> connected".
   3. Go to the home screen, open another app and wait.
   4. Come back to Mudlet: still connected, with the text that arrived meanwhile.

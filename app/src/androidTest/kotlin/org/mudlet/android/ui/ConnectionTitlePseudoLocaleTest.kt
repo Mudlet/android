@@ -68,7 +68,7 @@ class ConnectionTitlePseudoLocaleTest(private val locale: String) {
         session.synced(0)
         session.profiles(listOf(game), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(game) }
-        val connect = hasContentDescription(string(R.string.profile_connect_to, game.name)) and hasClickAction()
+        val connect = hasContentDescription(string(R.string.start_play_game, game.name)) and hasClickAction()
         waitFor(connect)
         compose.onRoot().tryPerformAccessibilityChecks()
         compose.onNode(connect).performSemanticsAction(SemanticsActions.OnClick)

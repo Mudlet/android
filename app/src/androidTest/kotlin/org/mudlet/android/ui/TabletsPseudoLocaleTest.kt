@@ -62,7 +62,7 @@ class TabletsPseudoLocaleTest(private val locale: String) {
         session.synced(1)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        waitFor(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        waitFor(hasContentDescription(string(R.string.start_play_game, GAME.name)))
     }
 
     @After
@@ -72,7 +72,7 @@ class TabletsPseudoLocaleTest(private val locale: String) {
 
     @Test
     fun theGameScreenAndTheMapBesideItFitTheirText() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         val search = hasSetTextAction() and hasText(string(R.string.app_map_search))
         waitFor(hasText(CONSOLE_LINE))

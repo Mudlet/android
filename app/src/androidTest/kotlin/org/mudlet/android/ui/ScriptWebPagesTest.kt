@@ -146,7 +146,7 @@ class ScriptWebPagesTest {
     }
 
     private fun showTheGame() {
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         session.clear()
         session.line(1, "the main console")

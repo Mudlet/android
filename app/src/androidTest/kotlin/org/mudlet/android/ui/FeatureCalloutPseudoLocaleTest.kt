@@ -9,8 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -67,8 +65,7 @@ class FeatureCalloutPseudoLocaleTest(private val locale: String) {
     @Test
     fun theCalloutsTextFits() {
         // Beta, the front: a tap on Alpha would be a switch, which ends the callout
-        val row = hasContentDescription(string(R.string.game_state, BETA.name, string(R.string.connection_connected))) and hasClickAction()
-        waitFor(row)
+        val row = compose.openGameControl(BETA.name, string(R.string.game_state, BETA.name, string(R.string.connection_connected)))
         compose.onNode(row).performSemanticsAction(SemanticsActions.OnClick)
         val title = hasText(string(R.string.callout_switch_games_title))
         waitFor(title)

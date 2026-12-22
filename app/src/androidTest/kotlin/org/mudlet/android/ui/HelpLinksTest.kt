@@ -123,7 +123,7 @@ class HelpLinksTest {
 
     @Test
     fun theScriptLibrarysHelpOpensTheIntroductionToTheKindShownTheLuaFunctionsAndTheManual() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, game.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, game.name)))
         session.profiles(listOf(game), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         activate(hasContentDescription(string(R.string.scripts_open, game.name)))

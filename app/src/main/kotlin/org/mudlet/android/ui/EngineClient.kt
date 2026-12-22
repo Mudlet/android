@@ -132,7 +132,7 @@ object EngineClient {
 
     /** The engine's profiles, the last opened first; null until it has listed them. */
     var profiles by mutableStateOf<List<Profile>?>(null)
-        private set
+        @VisibleForTesting internal set
 
     /** Whether [profiles] is the engine's word on this link: from its list until the link goes down. */
     var profilesKnown by mutableStateOf(false)

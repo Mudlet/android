@@ -91,11 +91,14 @@ class TvRemoteTest {
 
     @Test
     fun theRemoteWalksToAGameAndOpensIt() {
-        val connect = hasContentDescription(string(R.string.profile_connect_to, GAME.name))
+        val connect = hasContentDescription(string(R.string.start_play_game, GAME.name))
         waitFor(connect)
         compose.onRoot().tryPerformAccessibilityChecks()
-        repeat(6) { if (!focusedNow(connect)) remote(KeyEvent.KEYCODE_DPAD_DOWN) }
-        assertTrue("the remote's down did not reach the game's Connect: the focus is on ${focus()}", focusedNow(connect))
+        // Down from the title bar to what stands beside the large card on a screen as wide as a TV's, then across to the card
+        for (key in listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)) {
+            if (!focusedNow(connect)) remote(key)
+        }
+        assertTrue("the remote did not reach the game's Play: the focus is on ${focus()}", focusedNow(connect))
         remote(KeyEvent.KEYCODE_DPAD_CENTER)
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
@@ -167,7 +170,7 @@ class TvRemoteTest {
     }
 
     private fun openTheGame() {
-        compose.onNode(hasContentDescription(string(R.string.profile_connect_to, GAME.name)) and hasClickAction())
+        compose.onNode(hasContentDescription(string(R.string.start_play_game, GAME.name)) and hasClickAction())
             .performSemanticsAction(SemanticsActions.OnClick)
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))

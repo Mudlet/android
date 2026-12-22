@@ -93,7 +93,7 @@ class MovementPadTest {
         session.clear()
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         bind()
         session.line(1, CONSOLE_LINE)

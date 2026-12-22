@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -113,7 +114,7 @@ class PtbUpdateNoticeTest {
                 "the notice" to notice,
                 "its Dismiss button" to dismiss,
                 "its Download button" to download,
-                "the first game" to hasContentDescription(string(R.string.profile_description, GAME.name, GAME.host, GAME.port)),
+                "the first game" to (isHeading() and hasContentDescription(GAME.name)),
             ),
         )
         reading.assertEveryControlRead()
@@ -182,11 +183,11 @@ class PtbUpdateNoticeTest {
     // The page and the hub are one screen or two, by the window's width
     private fun backToTheProfiles() {
         repeat(2) {
-            if (compose.onAllNodes(hasText(string(R.string.profiles_title))).fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodes(hasText(string(R.string.start_my_games))).fetchSemanticsNodes().isEmpty()) {
                 activate(hasContentDescription(string(R.string.navigate_back)))
             }
         }
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_my_games)))
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)

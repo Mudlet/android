@@ -59,6 +59,29 @@ class DefaultGamesTest {
     }
 
     @Test
+    fun theGameAProfileIs_isOfItsNameOrElseItsAddress() {
+        val stick = games.single { it.name == "StickMUD" }
+        val achaea = games.single { it.name == "Achaea" }
+        val other = Profile("Mine", "mine.example", 4000, false, "", false)
+        assertNull(DefaultGames.gameOf(other, games))
+        assertEquals(stick, DefaultGames.gameOf(other.copy(name = "stickmud"), games))
+        assertEquals(stick, DefaultGames.gameOf(other.copy(host = " ${stick.host.uppercase()} ", port = stick.port), games))
+        assertEquals("the name first", achaea, DefaultGames.gameOf(other.copy(name = "Achaea", host = stick.host, port = stick.port), games))
+        assertNull("another port at its host is another game", DefaultGames.gameOf(other.copy(host = stick.host, port = stick.port + 1), games))
+    }
+
+    @Test
+    fun aSearchFindsTheNamesFirst_thenWhatTheGamesSayOfThemselves() {
+        assertEquals("nothing asked for leaves them all", games, DefaultGames.search(games, "  "))
+        assertEquals("StickMUD", DefaultGames.search(games, " stickm ").first().name)
+        val dragon = DefaultGames.search(games, "dragon")
+        val named = dragon.takeWhile { it.name.contains("dragon", ignoreCase = true) }
+        assertTrue("$named", named.isNotEmpty() && dragon.size > named.size)
+        assertTrue(dragon.drop(named.size).all { !it.name.contains("dragon", ignoreCase = true) && it.description.contains("dragon", ignoreCase = true) })
+        assertEquals(emptyList<DefaultGame>(), DefaultGames.search(games, "no such game"))
+    }
+
+    @Test
     fun offeredLeavesOutTheGamesThePlayerHasAdded() {
         val achaea = games.single { it.name == "Achaea" }
         val aardwolf = games.single { it.name == "Aardwolf" }

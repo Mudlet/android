@@ -17,14 +17,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,15 +40,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.ui.EngineClient
-import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
 import org.mudlet.android.ui.MudletScaffold
+import org.mudlet.android.ui.SearchField
 import org.mudlet.android.ui.SectionHeader
-import org.mudlet.android.ui.keyboardOnCentre
 import java.util.Locale
 
 /** The settings hub's test tag. */
@@ -94,7 +89,7 @@ fun SettingsScreen(game: String?, onBack: () -> Unit, onOpen: (SettingsPage) -> 
         // The field stays above the list: as its first row, it is half hidden when the hub comes back scrolled to a
         // category, and TalkBack finds no label on what shows of it
         Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-            SearchField(query) {
+            SearchField(query, stringResource(R.string.settings_search), itemWidth) {
                 // Results replace the categories: shown from the first, not from where the categories were scrolled
                 if (it.isBlank() != query.isBlank()) scope.launch { list.scrollToItem(0) }
                 query = it
@@ -141,28 +136,6 @@ private fun hubSections(game: String?): List<HubSection> {
 }
 
 private val itemWidth = Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth()
-
-@Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit) {
-    val tv = keyboardOnCentre()
-    OutlinedTextField(
-        query,
-        onQuery,
-        // Over the list: Compose gives a row the list's top cuts a touch area 24 dp above the cut, and takes it out of
-        // whatever is drawn before the list, which left accessibility a field 40 dp high
-        Modifier.zIndex(1f).padding(horizontal = 16.dp).then(itemWidth).padding(vertical = 8.dp).then(tv.modifier),
-        placeholder = { Text(stringResource(R.string.settings_search)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                HoverTip(stringResource(R.string.settings_search_clear)) { IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), it) } }
-            }
-        },
-        singleLine = true,
-        shape = CircleShape,
-        readOnly = tv.readOnly,
-    )
-}
 
 private fun LazyListScope.hubSection(section: HubSection, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit) {
     item(key = "header-${section.key}") { SectionHeader(section.title(), itemWidth) }

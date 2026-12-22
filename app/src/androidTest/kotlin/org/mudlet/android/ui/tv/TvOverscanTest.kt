@@ -58,9 +58,9 @@ class TvOverscanTest {
 
     @Test
     fun theProfilesAndTheGameScreenKeepClearOfTheEdges() {
-        assertInsideTheMargins("the profile list")
+        assertInsideTheMargins("the start screen")
         compose.onRoot().tryPerformAccessibilityChecks()
-        compose.onNode(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)) and hasClickAction())
+        compose.onNode(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)) and hasClickAction())
             .performSemanticsAction(SemanticsActions.OnClick)
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }

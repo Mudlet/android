@@ -36,20 +36,12 @@
     <!-- The dialog's button that closes it; it is not shown again for this crash -->
     <string name="crash_offer_not_now">Not now</string>
 
-    <!-- The start screen's title: the list of the player's games (in Mudlet, a profile is a game and its settings) -->
-    <string name="profiles_title">Profiles</string>
-    <!-- On a wide screen, where a game's editor opens beside the list of games: what that space shows until one is picked -->
-    <string name="profiles_pick">Pick a game to edit it, or add one.</string>
-    <!-- The profile list's text before the engine (the part of the app that runs the game's connection) has started,
+    <!-- The start screen's text before the engine (the part of the app that runs the game's connection) has started,
          as on the app's first start -->
     <string name="profiles_waiting">Starting Mudlet…</string>
-    <!-- The profile list's text while the player has no games of their own yet, above the list of games Mudlet knows
-         ("More games", default_games_title), as on the app's first start. Written for players who have never played a
-         MUD: a tap on a game connects to it, and the game itself then asks to make a character or log in to one -->
-    <string name="profiles_empty">No games of your own yet. Each game below is a world made of text that you play together with other people. Tap one to connect: the game then asks you to make a character, or to log in to one you have. You can also add a game by its address.</string>
-    <!-- The profile list's button that opens the editor for a new game -->
+    <!-- The start screen's button that opens the editor for a new game -->
     <string name="profiles_add">Add a game</string>
-    <!-- A notice at the top of the profile list in Mudlet PTB (the nightly public test build) installed from GitHub,
+    <!-- A notice at the top of the start screen in Mudlet PTB (the nightly public test build) installed from GitHub,
          when GitHub has a newer test build than the one installed -->
     <string name="ptb_notice_text">A newer test build is available</string>
     <!-- The notice's button, which opens the test build's download page on GitHub in the browser -->
@@ -60,20 +52,14 @@
     <string name="ptb_notice_dismiss">Dismiss</string>
     <!-- What TalkBack reads for the Dismiss button: keep the button's word, "Dismiss", in it -->
     <string name="ptb_notice_dismiss_description">Dismiss the newer test build\'s notice</string>
-    <!-- What TalkBack reads for a profile in the list: its name, then its address as host:port -->
-    <string name="profile_description">%1$s, %2$s:%3$d</string>
-    <!-- A game's address in the profile list: %1$s is its host name, %2$d its port number -->
+    <!-- A game's address, in its details: %1$s is its host name, %2$d its port number -->
     <string name="profile_address">%1$s:%2$d</string>
-    <!-- A profile's button in the profile list that connects to its game and opens the game screen -->
+    <!-- The button in the details of one of Mudlet's known games that adds the game, connects to it and opens the game
+         screen -->
     <string name="profile_connect">Connect</string>
-    <!-- TalkBack's label for a profile's Connect button; %1$s is the profile's name -->
-    <string name="profile_connect_to">Connect to %1$s</string>
     <!-- TalkBack's label for a profile's edit button; %1$s is the profile's name -->
     <string name="profile_edit">Edit %1$s</string>
-    <!-- The heading in the profile list above the games Mudlet knows (as in its desktop connection dialog) that the
-         player has not added yet; a tap on one adds it and connects -->
-    <string name="default_games_title">More games</string>
-    <!-- What TalkBack reads for a game of Mudlet's in the profile list: %1$s is its name, %2$s the game's own summary of
+    <!-- What TalkBack reads for a game of Mudlet's in the list of them: %1$s is its name, %2$s the game's own summary of
          itself (in the game's language, untranslated), or its address when it has none -->
     <string name="default_game_description">%1$s, %2$s</string>
     <!-- TalkBack's label for the button beside one of Mudlet's known games that opens what the game is: its
@@ -84,30 +70,58 @@
     <string name="default_game_address_secure">%1$s:%2$d, secure connection</string>
     <!-- The button that closes a known game's details without connecting -->
     <string name="default_game_close">Close</string>
-    <!-- The action TalkBack offers on one of Mudlet's known games in the "More games" list, which takes it out of the
-         list (a swipe sideways does the same); %1$s is the game's name -->
+    <!-- The action TalkBack offers on one of Mudlet's known games in the list of them, which takes it out of
+         the list (a swipe sideways does the same); %1$s is the game's name -->
     <string name="default_game_hide">Hide %1$s</string>
-    <!-- Shown beside an eye crossed out in the space a known game of the "More games" list leaves as the player swipes
-         it sideways to take it out of the list -->
+    <!-- Shown beside an eye crossed out in the space one of Mudlet's known games leaves in the list of them as the
+         player swipes it sideways to take it out of the list -->
     <string name="default_game_swipe_hide">Hide</string>
-    <!-- Shown at the foot of the screen once the player has taken one of Mudlet's known games out of the "More games"
-         list; %1$s is the game's name -->
+    <!-- Shown at the foot of the screen once the player has taken one of Mudlet's known games out of the list of
+         them; %1$s is the game's name -->
     <string name="default_game_hidden">%1$s hidden</string>
-    <!-- The button beside "… hidden" that puts the game back into the "More games" list -->
+    <!-- The button beside "… hidden" that puts the game back into the list of Mudlet's known games -->
     <string name="default_game_hidden_undo">Undo</string>
-    <!-- The button at the end of the "More games" list that lists the games the player took out of it, below it; %d is
-         how many there are -->
+    <!-- The button at the end of the list of Mudlet's known games that lists those the player took out of it, below it; %d
+         is how many there are -->
     <plurals name="default_games_show_hidden">
         <item quantity="one">Show %d hidden game</item>
         <item quantity="other">Show %d hidden games</item>
     </plurals>
     <!-- The same button while the hidden games are listed below it: a tap folds them away again -->
     <string name="default_games_show_fewer">Show fewer games</string>
-    <!-- The button beside a hidden game, listed below "Show … hidden games", that puts it back into the "More games"
-         list -->
+    <!-- The button beside a hidden game, listed below "Show … hidden games", that puts it back into the list
+         of Mudlet's known games -->
     <string name="default_game_show">Show</string>
     <!-- TalkBack's label for that button; %1$s is the game's name -->
-    <string name="default_game_show_label">Show %1$s in More games</string>
+    <string name="default_game_show_label">Show %1$s again</string>
+    <!-- The strings from here to the last start_ one are the start screen's. The title of the start screen, with the
+         games the player has added -->
+    <string name="start_my_games">My games</string>
+    <!-- The heading of the start screen while the player has no games yet, as on the app's first start -->
+    <string name="start_welcome_title">Welcome to Mudlet</string>
+    <!-- Under "Welcome to Mudlet", over the games Mudlet knows. For players who have never played a MUD: a tap on a game
+         connects to it, and the game itself then asks to make a character or log in to one -->
+    <string name="start_welcome_text">Each game is a world made of text, played together with other people. Pick one: it asks you to make a character or log in.</string>
+    <!-- The button that starts a game, or goes back to it while it is open -->
+    <string name="start_play">Play</string>
+    <!-- What TalkBack reads for that button, and says a double tap on a game does: keep the button's word, "Play", in it.
+         %1$s is the game's name -->
+    <string name="start_play_game">Play %1$s</string>
+    <!-- Over the name of the game the player last played, at the top of the start screen -->
+    <string name="start_last_played">Last played</string>
+    <!-- The heading over the player's games but the one shown large above them -->
+    <string name="start_other_games">Other games</string>
+    <!-- The entry, and the title of the page it opens, with the games Mudlet knows that the player has not added -->
+    <string name="start_find">Find a game</string>
+    <!-- Under "Find a game": how many games Mudlet knows that the player has not added -->
+    <plurals name="start_find_count">
+        <item quantity="one">%d game to choose from</item>
+        <item quantity="other">%d games to choose from</item>
+    </plurals>
+    <!-- The search field over the games Mudlet knows, before anything is typed in it -->
+    <string name="start_search">Search games</string>
+    <!-- %1$s is what the player searched the games for -->
+    <string name="start_search_none">No game matches “%1$s”.</string>
     <!-- Title of the question asked when a telnet:// link from outside the app (a game's website, a message) asks to
          connect to a game, as Mudlet desktop asks it -->
     <string name="game_link_title">Connect to a game</string>
@@ -258,8 +272,9 @@
     <!-- The profile editor's button that closes the open game (Mudlet desktop's "Close profile"), asking first while it
          is connected -->
     <string name="profile_close_game">Close game</string>
-    <!-- Shown above the list of profiles after the profile of one of Mudlet's games was deleted, as the list offers the game again; %1$s is the game's name, e.g. Achaea -->
-    <string name="profile_deleted_game_stays">Removed everything saved for %1$s. The game itself stays in the list, ready to play again.</string>
+    <!-- Shown on the start screen after the profile of one of Mudlet's games was deleted: the game is offered again on the
+         page "Find a game" (start_find), whose name to use here too; %1$s is the game's name, e.g. Achaea -->
+    <string name="profile_deleted_game_stays">Removed everything saved for %1$s. The game itself is still under “Find a game”, ready to play again.</string>
     <!-- The heading of the profile editor's part that saves the profile to a file -->
     <string name="profile_export_title">Export</string>
     <!-- Under the profile editor's Export heading: what the exported file holds, where it opens (Mudlet Web is the browser edition of Mudlet) and that passwords are not in it -->
@@ -609,7 +624,8 @@
     <string name="settings_category_reading">%1$s, %2$s</string>
     <!-- The search field at the top of the settings screen, before anything is typed in it -->
     <string name="settings_search">Search settings</string>
-    <!-- The button, read by a screen reader, that empties the settings' search field -->
+    <!-- The button, read by a screen reader, that empties a search field: the settings', the script library's or the
+         games' -->
     <string name="settings_search_clear">Clear the search</string>
     <!-- The first of the chips under the settings' search field, which narrow the search to one game, to the new
          games' settings or to the app's own: this one shows what every one of them finds -->
@@ -2535,8 +2551,8 @@
     <!-- What TalkBack reads for the game screen's title bar button that connects the game while it has not connected
          yet, or the player disconnected; %1$s is the game's (profile's) name -->
     <string name="connection_connect_to">Connect to %1$s</string>
-    <!-- The connection banner's button after the connection dropped, and the game sheet's button: connects to the same
-         game again. Keep it short. -->
+    <!-- The connection banner's button after the connection dropped, and the game sheet's and the start screen's button:
+         connects to the same game again. Keep it short. -->
     <string name="connection_reconnect">Reconnect</string>
     <!-- What TalkBack reads for Reconnect, the game title's TalkBack action, and the game screen's menu item; %1$s is the
          game's (profile's) name -->
@@ -2615,10 +2631,8 @@
     <!-- The game title's TalkBack action that brings the previous open game to the front; %1$s is that game's (profile's)
          name -->
     <string name="game_previous">Previous game: %1$s</string>
-    <!-- The game sheet's title, and the heading above the open games in the profile list -->
+    <!-- The game sheet's title, and the heading above the open games on the start screen -->
     <string name="games_title">Open games</string>
-    <!-- The heading above every profile in the profile list, below the open games, shown while a game is open -->
-    <string name="profiles_all">All profiles</string>
     <!-- The game sheet's close button, read by TalkBack -->
     <string name="games_close">Close the game sheet</string>
     <!-- The switch on the game sheet's card for the game in front that stops all its scripts at once, as desktop Mudlet's

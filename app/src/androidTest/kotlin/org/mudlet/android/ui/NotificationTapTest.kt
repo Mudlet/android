@@ -37,7 +37,7 @@ class NotificationTapTest {
     fun aTapOnAGamesNotificationShowsThatGame() {
         val engine = fake.engine.nextSession()
         compose.waitUntil(10_000) { EngineClient.sessions.size == 2 && EngineClient.front.name == BETA }
-        compose.onNodeWithText(compose.activity.getString(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.start_my_games)).assertIsDisplayed()
 
         val context = compose.activity.applicationContext
         context.startActivity(

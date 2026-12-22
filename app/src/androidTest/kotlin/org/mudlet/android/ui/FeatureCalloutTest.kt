@@ -204,8 +204,7 @@ class FeatureCalloutTest {
 
     /** Shows the open game [name] from the profile list; [titled]: TalkBack reaches the title then, not under the tour. */
     private fun show(name: String, titled: Boolean = true) {
-        val row = hasContentDescription(string(R.string.game_state, name, string(R.string.connection_connected))) and hasClickAction()
-        waitFor(row)
+        val row = compose.openGameControl(name, string(R.string.game_state, name, string(R.string.connection_connected)))
         compose.onNode(row).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(name, alpha.receive("setFront").getString("name"))
         if (titled) waitFor(gameTitle and hasContentDescription(name, substring = true))

@@ -72,7 +72,7 @@ class TvJumpToNewestTest {
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        compose.onNode(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)) and hasClickAction())
+        compose.onNode(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)) and hasClickAction())
             .performSemanticsAction(SemanticsActions.OnClick)
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))

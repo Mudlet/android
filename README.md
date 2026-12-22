@@ -14,9 +14,10 @@ They talk over a local socket ([`docs/protocol.md`](docs/protocol.md)). The engi
 `THeadlessSession`. Why it is built this way, and the three prototypes the choice came from, are in
 [`docs/decisions/hosting.md`](docs/decisions/hosting.md).
 
-For now the app opens on a placeholder for the profile list, with a placeholder for the game screen behind it. Debug
-builds also have a self-test screen there: connect to a game, see its coloured output, send commands and Lua, and,
-behind "Debug", the engine's start times, heartbeat, process ids and buttons that stop or kill either process.
+The app opens on the player's games, the one last played ready to go on with, and on the games Mudlet knows for a player
+who has none yet. Debug builds also have a self-test screen there: connect to a game, see its coloured output, send
+commands and Lua, and, behind "Debug", the engine's start times, heartbeat, process ids and buttons that stop or kill
+either process.
 
 ## Layout
 
@@ -207,7 +208,7 @@ The workflows it calls:
   clang-format on `native/` (Mudlet's `.clang-format`), ShellCheck on the scripts, actionlint on the workflows, and
   the strings check on `app/` and `engine-service/` (no text written into the Kotlin, a translator's comment on each
   string: [`docs/translations.md`](docs/translations.md)), the conflict-marker check on every text file, and the
-  vendored check (Lua as released, each Mudlet patch's `Upstream:` line), and the games check (the profile list's
+  vendored check (Lua as released, each Mudlet patch's `Upstream:` line), and the games check (the start screen's
   games as `scripts/sync-mudlet-games.py` makes them), as eight short jobs, each when a file it checks changed.
 
 Every night CI runs the libmudlet jobs against Mudlet's latest `development` (the other jobs build only from this

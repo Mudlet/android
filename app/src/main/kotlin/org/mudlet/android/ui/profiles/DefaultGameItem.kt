@@ -29,9 +29,12 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -63,8 +66,8 @@ import java.text.Collator
 private const val TAG = "DefaultGames"
 
 // Desktop draws the logos at 120 x 30; a row here has less room beside its text
-private val LOGO_WIDTH = 96.dp
-private val LOGO_HEIGHT = 24.dp
+internal val LOGO_WIDTH = 96.dp
+internal val LOGO_HEIGHT = 24.dp
 
 /** Mudlet's games from the APK's assets, sorted by name for the player's language; empty, and logged, if unreadable. */
 @Composable
@@ -102,7 +105,7 @@ fun DefaultGameItem(
     ListSegment(index, count) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp)
-                .clickable(enabled, onClickLabel = stringResource(R.string.profile_connect_to, game.name), role = Role.Button, onClick = onConnect)
+                .clickable(enabled, onClickLabel = stringResource(R.string.start_play_game, game.name), role = Role.Button, onClick = onConnect)
                 .semantics {
                     if (onHide != null) {
                         customActions = listOf(
@@ -202,16 +205,28 @@ fun DefaultGameInfo(game: DefaultGame, onConnect: () -> Unit, onDismiss: () -> U
     )
 }
 
-// Decorative: the name beside it says what it shows
+/**
+ * The logo [file], no larger than it is unless [grow], which has it fill [modifier]'s room. Decorative: the name beside it
+ * says what it shows.
+ */
 @Composable
-private fun GameLogo(file: String, modifier: Modifier) {
-    val context = LocalContext.current
-    val logo by produceState(GameAssets.cachedLogo(file), file) {
-        if (value == null) value = inBackground { GameAssets.loadLogo(context, file) }
-    }
+internal fun GameLogo(file: String, modifier: Modifier, grow: Boolean = false) {
+    val logo = rememberLogo(file)
     Box(modifier, contentAlignment = Alignment.Center) {
-        logo?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit) }
+        logo?.let { Image(it, contentDescription = null, if (grow) Modifier.fillMaxSize() else Modifier, contentScale = ContentScale.Fit) }
     }
+}
+
+/** The logo [file], null until it is read. */
+@Composable
+internal fun rememberLogo(file: String): ImageBitmap? {
+    val context = LocalContext.current
+    // Not produceState, which keeps the value it had for another file: the logo of the file before
+    var logo by remember(file) { mutableStateOf(GameAssets.cachedLogo(file)) }
+    LaunchedEffect(file) {
+        if (logo == null) logo = inBackground { GameAssets.loadLogo(context, file) }
+    }
+    return logo
 }
 
 // Read once each, off the main thread; the list's ~50 logos decoded are under 3 MB

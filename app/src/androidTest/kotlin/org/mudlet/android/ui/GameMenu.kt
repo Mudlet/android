@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.performSemanticsAction
@@ -26,7 +27,9 @@ fun AndroidComposeTestRule<*, MainActivity>.pickFromGameMenu(item: String) {
 // After the checks of every window's: the open menu is a window, and a root, of its own
 private fun AndroidComposeTestRule<*, MainActivity>.doubleTap(label: SemanticsMatcher) {
     val node = label and hasClickAction()
-    waitUntil(MENU_WAIT_MS) { onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
+    // Shown, not only there: the menu's items are composed before Android has its window in place, which takes a while
+    // after the screen's size has changed
+    waitUntil(MENU_WAIT_MS) { onAllNodes(node).fetchSemanticsNodes().isNotEmpty() && onNode(node).isDisplayed() }
     val roots = onAllNodes(isRoot())
     for (i in roots.fetchSemanticsNodes().indices) roots[i].tryPerformAccessibilityChecks()
     onNode(node).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)

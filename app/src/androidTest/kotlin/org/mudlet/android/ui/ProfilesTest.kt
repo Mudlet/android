@@ -21,7 +21,6 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -34,7 +33,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -120,27 +118,11 @@ class ProfilesTest {
     }
 
     @Test
-    fun listsTheProfilesInTheEnginesOrderEachReadAsNameAndAddress() {
-        listed(BETA, ALPHA)
-        // EngineClient keeps the profiles an earlier test listed, and the list keeps the first row it showed in place
-        // when one comes above it
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
-        val beta = compose.onNodeWithContentDescription("Beta, b.example:4000").assertIsDisplayed().fetchSemanticsNode()
-        val alpha = compose.onNodeWithContentDescription("Alpha, a.example:23").assertIsDisplayed().fetchSemanticsNode()
-        assertTrue("the last used first", beta.boundsInRoot.top < alpha.boundsInRoot.top)
-        for (name in listOf("Alpha", "Beta")) {
-            compose.onNode(hasContentDescription(string(R.string.profile_connect_to, name)) and hasClickAction()).assertIsDisplayed()
-            compose.onNode(hasContentDescription(string(R.string.profile_edit, name)) and hasClickAction()).assertIsDisplayed()
-        }
-        compose.onNode(hasContentDescription(string(R.string.profiles_add)) and hasClickAction()).assertIsDisplayed()
-        compose.onRoot().tryPerformAccessibilityChecks()
-    }
-
-    @Test
     fun addsAProfileAndStoresItsPassword() {
         listed()
-        compose.onNodeWithText(string(R.string.profiles_empty)).assertIsDisplayed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        compose.onNodeWithText(string(R.string.start_welcome_title)).assertIsDisplayed()
+        compose.scrollStartScreenTo(hasText(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         compose.onNodeWithText(string(R.string.profile_new_title)).assertIsDisplayed()
 
         type(R.string.profile_name, "Gamma")
@@ -165,7 +147,7 @@ class ProfilesTest {
         assertEquals(GAMMA, profileOf(save))
         assertFalse("the password goes to the engine only with openProfile", save.has("password"))
         engine.profiles(listOf(GAMMA), save)
-        waitFor(hasContentDescription("Gamma, g.example:4242"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Gamma")))
         compose.runOnIdle {
             assertEquals("gamma secret", passwords.get("Gamma"))
             assertTrue("a game added here is given the app's settings as it first loads", Settings.awaitsDefaults("Gamma"))
@@ -191,7 +173,7 @@ class ProfilesTest {
         val save = engine.receive("saveProfile")
         assertEquals(ALPHA.copy(port = 2323), profileOf(save))
         engine.profiles(listOf(ALPHA.copy(port = 2323)), save)
-        waitFor(hasContentDescription("Alpha, a.example:2323"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Alpha")))
         compose.runOnIdle {
             assertEquals("an empty password field keeps the stored one", "alpha secret", passwords.get("Alpha"))
             assertFalse("a game edited keeps its own settings", Settings.awaitsDefaults("Alpha"))
@@ -279,7 +261,7 @@ class ProfilesTest {
         val gamma = Profile("Gamma", "g.example", 4242, false, "", false)
         addProfile(gamma)
         engine.profiles(listOf(ALPHA, gamma), engine.receive("saveProfile"))
-        waitFor(hasContentDescription("Gamma, g.example:4242"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Gamma")))
         compose.runOnIdle {
             assertFalse(enginePrefs().contains("movementPadDiagonals:gamma"))
             assertTrue(PadDiagonals.on(compose.activity, "Gamma"))
@@ -303,7 +285,7 @@ class ProfilesTest {
         type(R.string.profile_port, "2323")
         activate(hasText(string(R.string.profile_save)))
         engine.profiles(listOf(ALPHA.copy(port = 2323)), engine.receive("saveProfile"))
-        waitFor(hasContentDescription("Alpha, a.example:2323"))
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Alpha")))
         compose.runOnIdle { assertFalse("a save leaves the pad's choice as it is", enginePrefs().getBoolean(ALPHA_DIAGONALS, true)) }
 
         openAlphasDiagonals()
@@ -812,7 +794,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun offersToImportAProfileBelowTheProfiles() {
+    fun offersToImportAProfileBelowTheGames() {
         listed(ALPHA)
         scrollToGame(importButton)
         compose.onNode(importButton).assertIsEnabled()
@@ -925,9 +907,9 @@ class ProfilesTest {
         val delete = engine.receive("deleteProfile")
         assertEquals("Alpha", delete.getString("name"))
         engine.profiles(listOf(BETA), delete)
-        waitFor(hasContentDescription("Beta, b.example:4000"))
-        compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Alpha, a.example:23").assertDoesNotExist()
+        waitFor(hasContentDescription(string(R.string.profile_edit, "Beta")))
+        compose.onNodeWithText(string(R.string.start_my_games)).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Alpha", substring = true)).assertDoesNotExist()
         compose.runOnIdle {
             assertFalse("its password goes with it", passwords.has("Alpha"))
             assertFalse("and its proxy's", passwords.has("Alpha", PasswordStore.Kind.PROXY))
@@ -996,6 +978,8 @@ class ProfilesTest {
         waitFor(hasText(notice))
         compose.onNodeWithText(notice).assertIsDisplayed()
         compose.onRoot().tryPerformAccessibilityChecks()
+        compose.findAGame()
+        compose.onNodeWithText(notice).assertIsDisplayed()
         scrollToGame(gameRow(stick))
         activate(gameRow(stick))
         engine.refuse(engine.receive("saveProfile"), "the disk is full")
@@ -1050,16 +1034,16 @@ class ProfilesTest {
         listed(ALPHA, BETA)
 
         // Refused: the reason shows, and the list stays
-        activate(hasContentDescription(string(R.string.profile_connect_to, "Beta")))
+        activate(hasContentDescription(string(R.string.start_play_game, "Beta")))
         val beta = engine.receive("openProfile")
         assertEquals("Beta", beta.getString("name"))
         assertFalse("Beta has no stored password", beta.has("password"))
         assertFalse("nor a proxy password", beta.has("proxyPassword"))
         engine.refuse(beta, "there is no profile named \"Beta\"")
         waitFor(hasText("openProfile: there is no profile named \"Beta\""))
-        compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.start_my_games)).assertIsDisplayed()
 
-        activate(hasContentDescription(string(R.string.profile_connect_to, "Alpha")))
+        activate(hasContentDescription(string(R.string.start_play_game, "Alpha")))
         val alpha = engine.receive("openProfile")
         assertEquals("Alpha", alpha.getString("name"))
         assertEquals("alpha secret", alpha.getString("password"))
@@ -1072,7 +1056,7 @@ class ProfilesTest {
     @Test
     fun anAnswerThatComesOnceThePlayerHasMovedOnLeavesThemWhereTheyAre() {
         listed(ALPHA, BETA)
-        activate(hasContentDescription(string(R.string.profile_connect_to, "Alpha")))
+        activate(hasContentDescription(string(R.string.start_play_game, "Alpha")))
         val open = engine.receive("openProfile")
         activate(hasContentDescription(string(R.string.profile_edit, "Beta")))
         compose.onNodeWithText("Beta").assertIsDisplayed()
@@ -1089,22 +1073,24 @@ class ProfilesTest {
         // More than the screen holds, so the list can scroll the games out of view
         val many = (1..10).map { Profile("Profile $it", "p$it.example", 23, false, "", false) }
         listed(*many.toTypedArray())
-        waitFor(hasContentDescription("Profile 1, p1.example:23"))
-        fake.engine.openAlongside(many[0].name)
+        waitFor(hasContentDescription(string(R.string.start_play_game, "Profile 1")))
+        fake.engine.openAlongside(many[7].name)
         engine.openProfiles()
         compose.waitUntil(10_000) { EngineClient.sessions.size == 1 }
-        compose.onNodeWithText(string(R.string.games_title)).assertIsDisplayed()
+        val open = hasContentDescription(string(R.string.game_state, many[7].name, string(R.string.connection_disconnected)))
+        waitFor(open)
+        compose.waitForIdle()
+        compose.onNode(open).assertIsDisplayed()
     }
 
     @Test
-    fun offersMudletsGamesBelowTheProfilesAndAddsOneAtATap() {
+    fun offersMudletsGamesBehindFindAGameAndAddsOneAtATap() {
         listed(ALPHA)
         val achaea = game(ACHAEA)
-        waitFor(hasText(string(R.string.default_games_title)))
-        val header = compose.onNodeWithText(string(R.string.default_games_title)).fetchSemanticsNode()
-        val alpha = compose.onNodeWithContentDescription("Alpha, a.example:23").fetchSemanticsNode()
-        assertTrue("below the player's own", alpha.boundsInRoot.top < header.boundsInRoot.top)
         val row = gameRow(achaea)
+        waitFor(hasContentDescription(string(R.string.start_play_game, "Alpha")))
+        compose.onNode(row).assertDoesNotExist()
+        compose.findAGame()
         scrollToGame(row)
         compose.onNode(row).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         compose.onNode(hasContentDescription(string(R.string.default_game_info, ACHAEA)) and hasClickAction()).assertIsDisplayed()
@@ -1125,6 +1111,7 @@ class ProfilesTest {
     @Test
     fun leavesOutAGameThePlayerHasAProfileAt() {
         listed(Profile("Mine", " ACHAEA.COM", 23, false, "", false))
+        compose.findAGame()
         // Aardwolf is listed before Achaea and Aetolia after, so Achaea would be laid out between them
         scrollToGame(gameRow(game("Aardwolf")))
         scrollToGame(gameRow(game("Aetolia")))
@@ -1205,7 +1192,7 @@ class ProfilesTest {
      */
     private fun openLoaded(profile: Profile): FakeEngine.Session {
         listed(profile)
-        activate(hasContentDescription(string(R.string.profile_connect_to, profile.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, profile.name)))
         engine.profiles(listOf(profile), engine.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
         engine.status("profile", "${profile.name} loaded")
@@ -1251,7 +1238,8 @@ class ProfilesTest {
         var last: Throwable? = null
         try {
             compose.waitUntil(10_000) {
-                last = runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher) }.exceptionOrNull()
+                // Shown already, or above the list, as how an import ended is
+                last = if (compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) null else runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher) }.exceptionOrNull()
                 last == null
             }
         } catch (e: ComposeTimeoutException) {
@@ -1280,7 +1268,8 @@ class ProfilesTest {
 
     // The new profile editor, filled in with [profile] and its diagonals switch left on, saved
     private fun addProfile(profile: Profile) {
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        compose.scrollStartScreenTo(hasText(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         type(R.string.profile_name, profile.name)
         type(R.string.profile_host, profile.host)
         type(R.string.profile_port, profile.port.toString())

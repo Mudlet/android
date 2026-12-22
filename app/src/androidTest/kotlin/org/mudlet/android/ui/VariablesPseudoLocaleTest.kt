@@ -55,7 +55,7 @@ class VariablesPseudoLocaleTest(private val locale: String) {
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         activate(hasContentDescription(string(R.string.scripts_open, GAME.name)))
         for (kind in listOf("trigger", "alias", "script", "timer", "key", "button")) {

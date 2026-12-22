@@ -76,7 +76,7 @@ class ConsoleDropTest {
         session.synced(1)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
         // As the engine does as the profile loads: EngineClient outlives a test, so an earlier one's would be there

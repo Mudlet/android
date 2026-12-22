@@ -9,7 +9,7 @@ import androidx.core.content.edit
 import org.mudlet.android.ui.MainActivity.Companion.PREFS_UI
 
 /**
- * The games of "More games" the player hid, by name, kept in the `ui` preferences as `hiddenGames`, which is the
+ * Those of Mudlet's games the player hid, by name, kept in the `ui` preferences as `hiddenGames`, which is the
  * player's data. Main thread only.
  */
 object HiddenGames {

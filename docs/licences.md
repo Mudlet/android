@@ -1,6 +1,6 @@
 # Licences
 
-The app's About screen (the button in the profile list's top bar) shows the app's version, its engine, where the
+The app's About screen (the button in the start screen's top bar) shows the app's version, its engine, where the
 source code of both is, and the licence of everything the APK bundles, with each licence's full text. This page says
 where that list comes from, what keeps it true, and how the APK meets the LGPL for Qt.
 

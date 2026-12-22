@@ -617,29 +617,31 @@ scales; text sizes are in sp, so the system font size scales them.
   `FeatureCalloutPseudoLocaleTest` have.
 
 ### Profiles in the app
-The profile list (`ui/profiles/ProfileListScreen.kt`) shows the engine's `profiles`, which `EngineClient` asks for
-each time it attaches, and its editor (`ProfileEditor.kt`) sends `saveProfile` and `deleteProfile`. Each waits for its
-answer, and a refusal shows the engine's reason, which is in English. Connect sends `openProfile` with the profile's
-stored password and goes to the game screen once it is answered with `openProfiles`; while games are open, it sends
-`openProfile` with `alongside`, so they stay open, and the list shows them first ("Open games"), each a tap from the
-front. On the game screen the title (`GameTitle.kt`) shows the front game's name with its state in a few words under
-it, its connection as an icon whose shape says the state, and how many games are open; a tap opens the game sheet, with
+The start screen (`ui/profiles/ProfileListScreen.kt`; described below) lists the engine's `profiles`, which
+`EngineClient` asks for each time it attaches, and its editor (`ProfileEditor.kt`) sends `saveProfile` and
+`deleteProfile`. Each waits for its answer, and a refusal shows the engine's reason, which is in English. Play sends
+`openProfile` with the profile's stored password and goes to the game screen once it is answered with `openProfiles`;
+while games are open, it sends `openProfile` with `alongside`, so they stay open, and the screen shows them first, the
+one in front large and the others under "Open games", each a tap from the front. On the game screen the title
+(`GameTitle.kt`) shows the front game's name with its state in a few words under it, its connection as an icon whose
+shape says the state, and how many games are open; a tap opens the game sheet, with
 Reconnect and Disconnect, a row per open game (a tap brings it to the front, its close button sends `closeProfile`,
 asking first while it is connected) and "Open another game", which goes back to the list. The title bar's ⋮ menu has
 Reconnect, Disconnect (Stop connecting while connecting), the search, the packages, Settings, and Help and about, so
-help is in reach from inside a game (the start screen's "?" button opens it too); after the player's own Disconnect a tonal Connect
-button is in the title bar where it has room, the title then the name alone. After a drop a banner under it (`ConnectionBanner.kt`) offers Reconnect, Stop and
-Reconnect now while Mudlet's own "Reconnect automatically" retries (which read as one state, not each attempt), and Try
-again after an error, or after a connect that ended before it connected (`connecting` then `disconnected`, as when
-the game is down), with what may be wrong for a player new to these games: with Stop and Reconnect now in place of Try
-again once Mudlet is seen trying again itself ("Reconnect automatically"), and not for a refused certificate, whose question says why. A drop is the connection ending without the player's Disconnect, which the UI tells from the
-status as it changes. The game screen's Reconnect then
-sends `connect` with the front profile's address on its socket, and, while no profile is open, `openProfile` with the
-last one's stored password, as on an engine started again after the notification's Quit, where a bare `connect` would
-have libmudlet make a profile named `MUDLET_PROFILE` with that address, a copy of the player's. A profile's name cannot
-change, as the engine keeps the name a profile was created with.
-Each of the list's "Open games" has the same close button as the sheet's rows, asking first while the game is
-connected (`closeGame` and `CloseGameQuestion` in `CloseGame.kt`, which the game screen, the list and the editor share).
+help is in reach from inside a game (the start screen's "?" button opens it too); after the player's own Disconnect a
+tonal Connect button is in the title bar where it has room, the title then the name alone. After a drop a banner under
+it (`ConnectionBanner.kt`) offers Reconnect, Stop and Reconnect now while Mudlet's own "Reconnect automatically" retries
+(which read as one state, not each attempt), and Try again after an error, or after a connect that ended before it
+connected (`connecting` then `disconnected`, as when the game is down), with what may be wrong for a player new to these
+games: with Stop and Reconnect now in place of Try again once Mudlet is seen trying again itself ("Reconnect
+automatically"), and not for a refused certificate, whose question says why. A drop is the connection ending without the
+player's Disconnect, which the UI tells from the status as it changes. The game screen's Reconnect then sends `connect`
+with the front profile's address on its socket, and, while no profile is open, `openProfile` with the last one's stored
+password, as on an engine started again after the notification's Quit, where a bare `connect` would have libmudlet make
+a profile named `MUDLET_PROFILE` with that address, a copy of the player's. A profile's name cannot change, as the
+engine keeps the name a profile was created with. Each open game on the start screen has the same close button as the
+sheet's rows, asking first while the game is connected (`closeGame` and `CloseGameQuestion` in `CloseGame.kt`, which the
+game screen, the list and the editor share).
 
 The editor shows first only what connecting needs: the name of a new game, the address with a hint of its form, the
 port (23 to start), TLS and Save. The rest is folded under headings (`FoldedSection` in `ProfileEditor.kt`), each a
@@ -668,20 +670,20 @@ with a "Close game" button under it (desktop's "Close profile") that closes the 
 does: at once when it is not connected, after the same question when it is. Delete, Export and Copy then come on
 without leaving the editor (`CloseGameTest`).
 
-Below the profiles, under "More games", the list offers the games of Mudlet's connection dialog
+Behind "Find a game", the start screen offers the games of Mudlet's connection dialog
 (`ui/profiles/DefaultGames.kt`, from `assets/games/games.json` and its logos, which `scripts/sync-mudlet-games.py`
 copies from Mudlet's `src/TGameDetails.h` at a pinned commit), each with its logo, name and the first paragraph of its
 description; its info button opens the whole description, the address and the game's links. A game the player has a
 profile for, of its name or at its address (any of its hosts, and its port), is left out. A tap saves a profile of the
-game's name, address and TLS choice, then opens it as Connect does. The name is the desktop's own, so Mudlet treats the
+game's name, address and TLS choice, then opens it as Play does. The name is the desktop's own, so Mudlet treats the
 profile as that game, as it does a profile made from its dialog, and picks settings for it, such as joining Achaea's
 split lines (`Host::setupIreDriverBugfix`), which the app's "New games" defaults leave alone unless the player changed
 them (`ProfileSession.giveDefaults`).
 
-A swipe either way on a game of "More games" (`SwipeToHide` in `DefaultGameItem.kt`), or the row's TalkBack action,
+A swipe either way on one of these games (`SwipeToHide` in `DefaultGameItem.kt`), or the row's TalkBack action,
 hides it: `HiddenGames` keeps its name in the `ui` preferences as `hiddenGames`, and a snackbar offers Undo. When any
-are hidden, "Show N hidden games" ends the section and lists them below itself when tapped, each with its info button, a
-tap that connects as any other, and Show. Once the profiles show a game hidden that now has a profile, of its name or at
+are hidden, "Show N hidden games" ends the list and lists them below itself when tapped, each with its info button, a
+tap that connects as any other, and Show; a search finds them too. Once the profiles show a game hidden that now has a profile, of its name or at
 its address, its name is forgotten (`DefaultGames.hiddenWithProfile`), so a profile made from a telnet link, an import
 or the editor counts as a connect does.
 
@@ -690,7 +692,7 @@ started in the other app's task is sent on to the app's own, so one Activity tal
 Mudlet's `parseTelnetUri` does (`ui/profiles/TelnetLink.kt`: port 23 by default, 992 and TLS for `telnets://`, which
 takes no IP address; the user name kept, a password dropped as it is read) and refuses anything else, saying so.
 `GameLinkPrompt.kt` then waits for the profiles and looks for the player's profile at the link's address, the last
-used first, else a game of "More games" there; a `telnets://` link takes only one that connects securely. Either is
+used first, else one of Mudlet's games there; a `telnets://` link takes only one that connects securely. Either is
 connected only once the player says yes to a question naming the address, as desktop's `connectFromGameLink` asks:
 an open game comes to the front and connects to its own address if it is not connected, any other opens as Connect
 opens it, with its stored password. Any other address opens the editor of a new game filled in from the link, named
@@ -765,6 +767,26 @@ that a profile of the copy's name left behind is forgotten.
 The self-test's Connect saves and opens the profile `Self-test` at the address typed. `openProfile` connects a running
 profile only while it is not connected, so to connect it elsewhere, disconnect it first. `SmokeTestReceiver`'s
 `connect` stores a password and opens a profile as the profile list does.
+
+
+### The start screen
+The start screen (`ui/profiles/ProfileListScreen.kt`) is for picking up where the player left off: the game in front or,
+while none is open, the one last played, as a large card with Play, and Reconnect while it is open and not connected; the player's other games in short
+rows, the open ones first; and Mudlet's games on a page of their own behind "Find a game", with a search. From 600 dp wide the card stands
+beside the rest. A player with no games starts on that page, one tap from a game (`StartScreenState.newcomer`), and a
+game added any way, by a tap, the editor, an import or a link, goes back to the player's own.
+
+It shows no profile's host and port: they are in its editor, and one of Mudlet's games has them in its details. The large
+card has the logo of the game of Mudlet's that the profile is, by its name or its address (`DefaultGames.gameOf`). What
+the player is told, a refusal, an import or a newer PTB, is above the list rather than in it, so it shows however far the
+list is scrolled. A new way to a game, beside Add and Import, goes into `OtherWays`. On an expanded screen it fills the
+screen until a profile's editor opens beside it (`ListDetail` with no `empty`). What it knows and does (connecting,
+adding and hiding Mudlet's games, closing an open one, the import, the engine's refusals) is in `StartScreenState`, which
+the composables only place.
+
+`StartScreenTest` runs what it does, `StartScreenWideTest` a tablet with the editor open, `StartScreenPseudoLocaleTest`
+the pseudo-locales, `TvStartScreenTest` a TV's remote and margins, and `ProfileDropTest` a dropped file.
+`StartScreenScreenshotTest` saves it for a newcomer, a player and a tablet, light and dark.
 
 ### Backup and transfer to a new phone
 Android's backup takes the app's data through `data/MudletBackupAgent.kt` (`android:fullBackupOnly`, so a full backup
@@ -1577,7 +1599,7 @@ kept by `ScriptItemsClient`:
   desktop's buttons name themselves (`HoverTip`, after 700 ms, about Qt's wait); a press hides it until the pointer
   leaves, and a finger shows none. A button with its label written on it, such as the jump to the newest line, has
   none. TalkBack skips it, as the button says its label. `HoverTipTest` checks it, and
-  `PseudoLocaleTest` the profile list's in en-XA and ar-XB.
+  `PseudoLocaleTest` the start screen's in en-XA and ar-XB.
 - A TV remote's (or game controller's) D-pad moves the focus and never runs a key binding or the input line's history
   (`HardwareKeys.fromRemote`: a D-pad key from a device whose keyboard is not alphabetic, or from the D-pad source
   alone; a remote may call itself a keyboard, never an alphabetic one, and keys made up in code come from the virtual
@@ -2031,7 +2053,7 @@ device shows, below the UI's debug hook:
 - `app/src/androidTest` runs the app against a fake engine in the test's process (`EngineClient`'s `connector`), which
   serves the control socket and a socket for each profile it has open: two profiles' state kept apart
   (`ProfileSessionsTest`); a tap on a game's notification showing that game (`NotificationTapTest`); the game
-  switcher (`GameSwitcherTest`): the profile list's open games, the game title's reading and its next and previous
+  switcher (`GameSwitcherTest`): the start screen's open games, the game title's reading and its next and previous
   actions with the announcement and the focus after a switch, the banner and the title bar for each state of the connection with a drop
   told once and Mudlet's own retries read as one state, the game sheet's Reconnect, Disconnect, switch and close
   (asking first while connected, and back to the list after the last), and "Open another game" opening one beside
@@ -2800,8 +2822,10 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
     - With TLS ticked, connect to a game whose port has no TLS. Expect "Secure handshake failed".
 
 14. The app's screens, with TalkBack on.
-    - The start screen reads "Profiles", then each game as "name, host:port", "Edit name, button" and "Connect to
-      name, button", then "Add a game, button". "Connect to name" opens the game screen, and its "Back, button"
+    - The start screen reads "My games", then the game last played as "name, Last played, heading", "Edit name, button"
+      and "Play name, button", then "Other games, heading" and each as "Play name, button" and "Edit name, button", then
+      "Find a game" with how many there are, and "Add a game, button". "Play name" opens the game screen, and its "Back,
+      button" returns. "Find a game" opens Mudlet's games, each read as "name, what it says of itself", and Back
       returns.
     - In the editor, each field reads its label. Typing in the password field, TalkBack says "dot" or nothing, never
       the letters, and the field reads as a password field, without the text. The switches read their labels and
@@ -2830,7 +2854,7 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       the game comes back, connects and logs in again.
     - With the system's dark theme on and off, every screen follows it, the window behind the first frame included.
     - At the system's largest font size, the start and game screens' text grows and nothing is cut off.
-15. The game screen, connected to a game (Connect on one of the start screen's games).
+15. The game screen, connected to a game (Play on one of the start screen's games).
     - The tour (`ui/game/GameTour.kt`), on a fresh install (or after About's "Take a UI tour"): the first game screen
       dims under a card, "Welcome to Mudlet!", "1 of 6", with Skip tour, Back and Next. Next goes to the console, the
       input line, the scripts button and the menu button with Settings, each lit through the dimming with a ring around it, the
@@ -3232,7 +3256,7 @@ alias of run-lua-code, one of desktop Mudlet's default packages, which a profile
       Mudlet's own (sandstone) at once, and on again the wallpaper's. The game's text keeps its colours either way.
     - Back from any screen, with the predictive gesture, shows the screen it goes back to as the finger moves; let go
       of early, it stays.
-    - On a tablet or an unfolded foldable in landscape, Edit opens the editor beside the profile list, and About's
+    - On a tablet or an unfolded foldable in landscape, Edit opens the editor beside the games, and About's
       components their licence beside the list; Back closes it, and folding the device moves an open editor to its own
       screen.
     - In a game's Settings, Connection: with GMCP turned off, after disconnecting and connecting again, the game sends

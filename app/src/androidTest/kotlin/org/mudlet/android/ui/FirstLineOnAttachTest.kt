@@ -65,7 +65,7 @@ class FirstLineOnAttachTest {
             }
         }
         try {
-            val connect = hasContentDescription(compose.activity.getString(R.string.profile_connect_to, game.name)) and hasClickAction()
+            val connect = hasContentDescription(compose.activity.getString(R.string.start_play_game, game.name)) and hasClickAction()
             compose.waitUntil(WAIT_MS) { compose.onAllNodes(connect).fetchSemanticsNodes().isNotEmpty() }
             compose.onNode(connect).performSemanticsAction(SemanticsActions.OnClick)
             session.profiles(listOf(game), session.receive("openProfile"))

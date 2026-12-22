@@ -108,7 +108,7 @@ class ReportProblemTest {
     }
 
     private fun typeWhileTheGameHidesInput() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         session.hiddenInput(true)
@@ -118,7 +118,7 @@ class ReportProblemTest {
         assertEquals(HIDDEN, session.receive("sendHidden").getString("text"))
         session.hiddenInput(false)
         activate(hasContentDescription(string(R.string.navigate_back)))
-        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.profiles_title))).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.start_my_games))).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)

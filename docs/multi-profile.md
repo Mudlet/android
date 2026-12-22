@@ -6,7 +6,7 @@ a `THeadlessSession` of its own sharing the pool (UP1, merged as Mudlet/Mudlet#1
 together. U1 has the app
 attach to the control socket and to each open profile's socket, with a `ProfileSession` for each. U2 has the game
 switcher and its sheet: several games open, switching, closing, "Open another game", the TalkBack actions and
-announcements, and the profile list's "Open games". U3 has the swipe on the switcher and Ctrl+Tab. U4 has the unread and
+announcements, and the start screen's open games. U3 has the swipe on the switcher and Ctrl+Tab. U4 has the unread and
 attention badges, `markSeen` for the game in front, and what TalkBack says for a game in the background. N1 has the
 engine notification list the open games, files each game's tells under it, opens the game a tell's tap is about, and
 leaves the foreground with no game open.
@@ -113,7 +113,7 @@ there gets `error`, as a control request sent on a profile socket does.
   the map's room search, down, and does not show after the player's own Disconnect. The History button is on the input
   line beside its arrows; the row below the input line shows only with pinned commands or the Sound button.
 - **Tap** opens a bottom sheet with a row per open profile: name, state, an unread badge ("99+" past 99), a bell for
-  `attention` and a close button. "Open another game" at the foot goes to the profile list, where Connect sends
+  `attention` and a close button. "Open another game" at the foot goes to the start screen, where Play sends
   `openProfile` with `alongside` while a game is open. At the cap it says "Close a game to open another (at most 4)". It is 4: the emulator
   measures about 10 MB per profile after the first ([`architecture.md`](architecture.md), "Memory per profile"); raise
   it once that is measured on a phone with real games.
@@ -130,12 +130,12 @@ there gets `error`, as a control request sent on a profile socket does.
   polite live region says "Achaea, connected" and focus goes to the input line. New lines are read only for the front
   profile; a background `announce()` is read politely with the profile's name first, and a background `attention`
   once as "New activity in Achaea".
-- **Back** on the game screen goes to the profile list, which gains an "Open games" section; it never walks the games.
-  Turn on `android:enableOnBackInvokedCallback` for the predictive preview.
+- **Back** on the game screen goes to the start screen, which shows the game in front large and the others under "Open
+  games"; it never walks the games. Turn on `android:enableOnBackInvokedCallback` for the predictive preview.
 - **Closing a game** asks first when it is connected ("Close Achaea? This disconnects from the game and saves the
   profile."), then sends `closeProfile`. Disconnect leaves the profile open with its scrollback and scripts. With the
   last game closed, the engine leaves the foreground until something opens.
-  The sheet's rows, the profile list's "Open games" and the profile editor's "Close game" all close a game this way, so a
+  The sheet's rows, the start screen's open games and the profile editor's "Close game" all close a game this way, so a
   disconnected game can be closed, then deleted, from the list without going back to the game screen.
 - **Per-profile state:** `EngineClient` becomes a registry of `ProfileSession`s by name, each with its `EngineLink`,
   lines, statuses, history, input draft, scroll position, script windows and map. While the Activity is started the

@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,7 +66,10 @@ class SelfTestScreenTest {
     fun openTheSelfTest() {
         // enableAccessibilityChecks() needs API 34: the API 36 emulator runs the checks, API 28 does not
         if (Build.VERSION.SDK_INT >= 34) compose.enableAccessibilityChecks()
-        compose.onNodeWithText(compose.activity.getString(R.string.selftest_title)).performClick()
+        // By its button: a profile the self-test made, named the same, may be there too
+        val selfTest = hasText(compose.activity.getString(R.string.selftest_title)) and hasClickAction()
+        compose.scrollStartScreenTo(selfTest)
+        compose.onNode(selfTest).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.selftest_connect)).assertExists()
         compose.onRoot().tryPerformAccessibilityChecks()
     }
@@ -263,6 +268,9 @@ class FakeEngineRule(private val open: List<String> = emptyList()) : ExternalRes
             Settings.movementPadOverText.set(false)
             PadPlaces.forget(instrumentation.targetContext)
             PadDiagonals.forgetAll(instrumentation.targetContext)
+            // What an earlier test's engine listed and opened, which picks what the start screen shows
+            EngineClient.profiles = null
+            EngineClient.lastProfile = null
             // As a player who has seen every callout; FeatureCalloutTest shows them itself
             FeatureCallouts.reset(instrumentation.targetContext, dismissed = true)
         }

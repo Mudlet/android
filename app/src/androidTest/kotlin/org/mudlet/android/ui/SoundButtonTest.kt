@@ -6,7 +6,6 @@ import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -67,7 +66,7 @@ class SoundButtonTest {
         session.synced(0)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         // As the engine does as the profile loads: EngineClient outlives a test, so an earlier one's would be there
@@ -121,7 +120,7 @@ class SoundButtonTest {
         sounds(played = true, scriptsMuted = true, gameMuted = true)
 
         activate(hasContentDescription(string(R.string.navigate_back)))
-        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.profiles_title))).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(string(R.string.start_my_games))).fetchSemanticsNodes().isNotEmpty() }
         activate(showsAGame)
         waitFor(button)
         compose.onNode(button).assertIsDisplayed().assert(toggled(ToggleableState.On))
@@ -175,7 +174,7 @@ class SoundButtonTest {
     private fun toggled(state: ToggleableState) = SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, state)
 
     // The profile list's row for the open game, which brings it to the front
-    private val showsAGame get() = SemanticsMatcher("shows a game") { it.config.getOrNull(SemanticsActions.OnClick)?.label == string(R.string.game_show) }
+    private val showsAGame get() = hasText(string(R.string.start_play))
 
     private fun values(request: JSONObject): Map<String, Any> = request.getJSONObject("values").let { v -> v.keys().asSequence().associateWith { v.get(it) } }
 

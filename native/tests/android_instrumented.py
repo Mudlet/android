@@ -276,7 +276,7 @@ def run(dev, args):
     install(args.app_tests)
     if args.only_package:
         failures += instrument(dev, "app", APP_TESTS, APP, f"the app's tests in {args.only_package}", 2400,
-                               "-e", "package", args.only_package)
+                               "-e", "class", args.only_package)
         pull_screenshots(dev)
         return failures
     failures += instrument(dev, "app-permission", APP_TESTS, APP, "the app, freshly installed: the notification permission",

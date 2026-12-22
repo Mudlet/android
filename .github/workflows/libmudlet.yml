@@ -435,7 +435,7 @@ jobs:
           script: >-
             python3 native/tests/android_smoke.py --apk app/build/outputs/apk/debug/app-debug.apk --out device-tests
             --symbols native/build-android-x86_64-mudlet/enginehost; smoke=$?;
-true && exit $smoke
+            true && exit $smoke
 
       - id: done
         run: echo "done=true" >> "$GITHUB_OUTPUT"

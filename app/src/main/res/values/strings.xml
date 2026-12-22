@@ -1634,8 +1634,8 @@
     <string name="settings_font_remove">Remove %1$s</string>
     <!-- In the list of fonts while the file the player picked is copied and checked -->
     <string name="settings_font_adding">Adding the font…</string>
-    <!-- In the list of fonts once a font was added, which is then the one chosen. %1$s is the font's name -->
-    <string name="settings_font_added">%1$s added and chosen</string>
+    <!-- In the list of fonts once a font was added. %1$s is the font's name -->
+    <string name="settings_font_added">%1$s added</string>
     <!-- In the list of fonts once a font was removed. %1$s is the font's name -->
     <string name="settings_font_removed">%1$s removed</string>
     <!-- In the list of fonts: the file the player picked is not a font, or is of a kind the app does not take. .ttf and

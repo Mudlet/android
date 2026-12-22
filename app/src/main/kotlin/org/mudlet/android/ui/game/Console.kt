@@ -230,7 +230,8 @@ fun Console(
     val latestOnTextSize by rememberUpdatedState(onTextSize)
     val latestOnScreenSize by rememberUpdatedState(onScreenSize)
 
-    LaunchedEffect(cell, sidePaddingPx) {
+    // Again for a font of the same cell: the sizes the next profile starts with are kept by font
+    LaunchedEffect(cell, sidePaddingPx, font) {
         snapshotFlow { cell.fit(consoleSize, sidePaddingPx) }.filterNotNull().distinctUntilChanged().collectLatest { (columns, rows) ->
             delay(SCREEN_SIZE_SETTLE_MS)
             latestOnScreenSize(columns, rows)

@@ -96,7 +96,7 @@ object ConsoleFonts {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** What came of the last font added or removed, for the list of fonts to say; null once it has closed. */
+    /** What came of the last font added or removed, for the list of fonts to say, which may have closed meanwhile; null once it has. */
     var outcome by mutableStateOf<Outcome?>(null)
         private set
 
@@ -146,7 +146,9 @@ object ConsoleFonts {
         if (id == DEVICE.id) return DEVICE
         bundled.firstOrNull { it.id == id }?.let { return it }
         if (!id.startsWith(ADDED)) return null
-        return opened.getOrPut(id) { store.file(id.removePrefix(ADDED))?.let { open(id, it) } }
+        // Not getOrPut, which takes a null for none
+        if (id !in opened) opened[id] = store.file(id.removePrefix(ADDED))?.let { open(id, it) }
+        return opened[id]
     }
 
     /**
@@ -156,10 +158,14 @@ object ConsoleFonts {
      */
     fun forWindow(name: String): ConsoleFont? = bundled.firstOrNull { it.name.equals(name, ignoreCase = true) }?.takeIf { it.id != "bitstreamVeraSansMono" || it.id == current.id }
 
-    /** Adds the font at [uri], another app's, and chooses it; [outcome] says how it went. */
+    /**
+     * Adds the font at [uri], another app's, and chooses it, unless the player chose another while it was copied;
+     * [outcome] says how it went.
+     */
     fun add(context: Context, uri: Uri) {
         if (outcome == Outcome.Adding) return
         outcome = Outcome.Adding
+        val chosen = Settings.consoleFont.value
         val resolver = context.applicationContext.contentResolver
         scope.launch {
             val added = withContext(Dispatchers.IO) {
@@ -176,7 +182,7 @@ object ConsoleFonts {
                     val id = ADDED + added.id
                     opened.remove(id)
                     changes++
-                    Settings.consoleFont.set(id)
+                    if (Settings.consoleFont.value == chosen) Settings.consoleFont.set(id)
                     Outcome.Added(find(id)?.name)
                 }
 
@@ -237,6 +243,8 @@ object ConsoleFonts {
     private fun trialPaint(typeface: Typeface) = Paint(Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).also {
         it.typeface = typeface
         it.textSize = TRIAL_PX
+        // As it is drawn: a sign two characters join into has the width of both
+        it.fontFeatureSettings = NO_LIGATURES
     }
 
     private fun asciiWidths(typeface: Typeface) = FloatArray(AVERAGE_SAMPLE.length).also { trialPaint(typeface).getTextWidths(AVERAGE_SAMPLE, it) }

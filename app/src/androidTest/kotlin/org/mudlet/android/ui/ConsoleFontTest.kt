@@ -180,6 +180,33 @@ class ConsoleFontTest {
     }
 
     @Test
+    fun aFontPickedWhileAnotherIsCopiedStays() {
+        compose.runOnIdle {
+            ConsoleFonts.add(instrumentation.targetContext, Uri.fromFile(font("VeraMono.ttf")))
+            Settings.consoleFont.set("ubuntuMono")
+        }
+        compose.waitUntil(WAIT_MS) { compose.runOnIdle { ConsoleFonts.outcome } == ConsoleFonts.Outcome.Added(VERA) }
+        assertEquals("ubuntuMono", compose.runOnIdle { Settings.consoleFont.value })
+    }
+
+    @Test
+    fun theNextProfileStartsWithTheSizesOfAFontAsWideAsTheLast() {
+        // Added, the very font the app has too
+        add(font("UbuntuMono-R.ttf"))
+        openTheGameScreen()
+        val size = settledScreenSize()
+        compose.runOnIdle { Settings.consoleFont.set("ubuntuMono") }
+        assertEquals(size, settledScreenSize())
+
+        val read = session.controlReceived.size
+        compose.runOnIdle { EngineClient.openProfile("Another", null) {} }
+        session.receive("openProfile")
+        val before = session.controlReceived.drop(read).associateBy { it.optString("t") }
+        assertTrue("sent before the profile opens: ${before.keys}", before.keys.containsAll(listOf("setScreenSize", "setMainWindowSize", "setMainWindowDevice")))
+        assertEquals(size, before.getValue("setScreenSize").let { it.getInt("columns") to it.getInt("rows") })
+    }
+
+    @Test
     fun aFileThatIsNoSoundFontIsRefusedInWordsAndChangesNothing() {
         openTheFontList()
         val vera = font("VeraMono.ttf").readBytes()
@@ -241,6 +268,11 @@ class ConsoleFontTest {
         openTheGameScreen()
         waitFor(hasText(string(R.string.settings_font_lost)))
         assertEquals("the console's font", ConsoleFonts.DEVICE.family, layout("size").layoutInput.style.fontFamily)
+        // The screen left while it says so, which the player may not have read: it is said again
+        openTheFontList(rowSays = string(R.string.settings_font_lost))
+        compose.onNode(hasText(string(R.string.settings_font_close)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        backToTheGame()
+        waitFor(hasText(string(R.string.settings_font_lost)))
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { Settings.consoleFont.value } == Settings.DEVICE_FONT }
     }

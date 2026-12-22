@@ -431,7 +431,7 @@ object EngineClient {
 
     // What decides the sizes besides the window: the app's text size, layout and font, the device's own unnamed as in
     // the sizes stored before there was a choice
-    private fun startWindow() = "$window ${Settings.textSize.value} ${ScriptWindowsClient.layoutMode}" + Settings.consoleFont.value.let { if (it == Settings.DEVICE_FONT) "" else " $it" }
+    private fun startWindow() = "$window ${Settings.textSize.value} ${ScriptWindowsClient.layoutMode}" + ConsoleFonts.current.id.let { if (it == Settings.DEVICE_FONT) "" else " $it" }
 
     private fun keepStartSizes(sizes: StartSizes) {
         if (sizes == startSizes) return

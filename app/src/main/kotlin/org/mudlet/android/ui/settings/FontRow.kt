@@ -26,7 +26,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,7 +72,12 @@ internal fun FontRow(entry: SettingEntry.Font) {
         if (!font.monospaced) Warning(stringResource(R.string.settings_font_not_monospaced))
         entry.hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
-    if (picking) FontList(stringResource(entry.label)) { picking = false }
+    if (picking) {
+        FontList(stringResource(entry.label)) {
+            picking = false
+            ConsoleFonts.outcomeTold()
+        }
+    }
 }
 
 @Composable
@@ -85,7 +89,6 @@ private fun FontList(title: String, onClose: () -> Unit) {
     val choices = ConsoleFonts.choices()
     val chosen = ConsoleFonts.current.id
     val outcome = ConsoleFonts.outcome
-    DisposableEffect(Unit) { onDispose { ConsoleFonts.outcomeTold() } }
     AlertDialog(
         onDismissRequest = onClose,
         modifier = Modifier.windowInsetsPadding(overscanInsets()),

@@ -276,11 +276,12 @@ private fun WindowsArea(
         val startSize = remember(windows.charWidth, w, h, fitted, metrics, headerHeight) {
             WindowLayout.of(ScriptWindows(charWidth = windows.charWidth), WindowLayout.Area(w, h, fitted, metrics.charWidth, headerHeight, null)).mainWindowSize
         }
-        LaunchedEffect(startSize) { startSize?.let(EngineClient::setStartMainWindowSize) }
+        // By font too, as they are kept
+        LaunchedEffect(startSize, font) { startSize?.let(EngineClient::setStartMainWindowSize) }
         val mouse = rememberMouseConnected()
         val device = remember(asShown.scale, mouse, density.density) { asShown.device(density.density, mouse) }
         LaunchedEffect(device, attaches) { device?.let(client::setMainWindowDevice) }
-        LaunchedEffect(device) { device?.let(EngineClient::setStartMainWindowDevice) }
+        LaunchedEffect(device, font) { device?.let(EngineClient::setStartMainWindowDevice) }
         LaunchedEffect(asShown.placements, attaches) {
             for ((name, placement) in asShown.placements) client.placeUserWindow(name, placement)
         }

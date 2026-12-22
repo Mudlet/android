@@ -351,11 +351,9 @@ private fun ProfileGameScreen(
     val fontLostText = stringResource(R.string.settings_font_lost)
     LaunchedEffect(fontLost) {
         if (!fontLost) return@LaunchedEffect
-        try {
-            snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
-        } finally {
-            ConsoleFonts.lostTold()
-        }
+        snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
+        // Not where the player left this screen first, who may not have seen it: it is said again
+        ConsoleFonts.lostTold()
     }
 
     fun reconnect() = EngineClient.reconnect(passwords::get) { error ->

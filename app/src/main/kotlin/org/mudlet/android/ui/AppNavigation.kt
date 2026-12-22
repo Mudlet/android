@@ -186,7 +186,7 @@ fun AppNavigation(
                             },
                         )
                     },
-                    empty = { DetailPlaceholder(stringResource(R.string.profiles_pick)) },
+                    empty = null,
                 )
             }
             composable(Routes.ABOUT) {

@@ -192,8 +192,7 @@ class ProfileDropTest {
         compose.onNode(label and hasClickAction()).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    // The row reads as one description, which hides the name's own text
-    private fun alphasRow() = hasContentDescription(string(R.string.profile_description, ALPHA.name, ALPHA.host, ALPHA.port))
+    private fun alphasRow() = hasContentDescription(string(R.string.start_play_game, ALPHA.name))
 
     private fun string(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
 

@@ -72,7 +72,7 @@ class ProxyPseudoLocaleTest(private val locale: String) {
         assertFits(R.string.profile_pad_diagonals, R.string.profile_proxy_title, R.string.profile_proxy_while_open)
         activate(hasContentDescription(string(R.string.navigate_back)))
 
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         session.status("profile", "${GAME.name} loaded")
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { EngineClient.front.settingsAvailable } }

@@ -63,7 +63,7 @@ class AppLanguageTest {
         session.synced(0)
         session.profiles(emptyList(), session.receive("listProfiles"))
         english = string(R.string.settings_language)
-        waitFor(hasText(string(R.string.profiles_empty)))
+        waitFor(hasText(string(R.string.start_welcome_title)))
     }
 
     @Test

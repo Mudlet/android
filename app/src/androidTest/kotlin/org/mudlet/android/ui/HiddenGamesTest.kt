@@ -44,7 +44,7 @@ import org.mudlet.android.ui.profiles.DefaultGames
 import org.mudlet.android.ui.profiles.HiddenGames
 
 /**
- * Hiding the games of "More games" the player does not want offered, against a fake engine: by a swipe either way or
+ * Hiding those of Mudlet's games the player does not want offered, against a fake engine: by a swipe either way or
  * TalkBack's action, with an Undo, kept in the `ui` preferences as `hiddenGames`, listed again under "Show N hidden
  * games" with a button that shows each, and forgotten once the game has a profile.
  */
@@ -76,6 +76,7 @@ class HiddenGamesTest {
     @Test
     fun aSwipeEitherWayHidesAGameAndUndoBringsItBack() {
         listed(ALPHA)
+        compose.findAGame()
         val achaea = gameRow(game(ACHAEA))
         scrollToGame(achaea)
         compose.onNode(achaea).performTouchInput { swipeRight() }
@@ -100,6 +101,7 @@ class HiddenGamesTest {
     @Test
     fun talkBackOffersHidingAsTheRowsAction() {
         listed(ALPHA)
+        compose.findAGame()
         val achaea = gameRow(game(ACHAEA))
         scrollToGame(achaea)
         hideByTalkBack(achaea, ACHAEA)
@@ -114,6 +116,7 @@ class HiddenGamesTest {
             HiddenGames.hide(compose.activity, AETOLIA)
         }
         listed(ALPHA)
+        compose.findAGame()
         val achaea = gameRow(game(ACHAEA))
         val toggle = hasText(plural(R.plurals.default_games_show_hidden, 2)) and hasClickAction()
         scrollToGame(toggle)
@@ -147,6 +150,7 @@ class HiddenGamesTest {
     @Test
     fun aHiddenGameStaysHiddenWhenTheScreenComesBackInANewSession() {
         listed(ALPHA)
+        compose.findAGame()
         val achaea = gameRow(game(ACHAEA))
         scrollToGame(achaea)
         hideByTalkBack(achaea, ACHAEA)
@@ -157,6 +161,7 @@ class HiddenGamesTest {
         // The new Activity attaches to the engine again
         engine = fake.engine.nextSession()
         listed(ALPHA)
+        // Still on Mudlet's games
         scrollToGame(hasText(plural(R.plurals.default_games_show_hidden, 1)) and hasClickAction())
         compose.onNode(achaea).assertDoesNotExist()
     }
@@ -165,6 +170,7 @@ class HiddenGamesTest {
     fun aHiddenGameConnectedToIsHiddenNoMore() {
         compose.runOnIdle { HiddenGames.hide(compose.activity, ACHAEA) }
         listed(ALPHA)
+        compose.findAGame()
         val game = game(ACHAEA)
         val toggle = hasText(plural(R.plurals.default_games_show_hidden, 1)) and hasClickAction()
         scrollToGame(toggle)

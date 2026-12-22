@@ -62,6 +62,7 @@ class HiddenGamesPseudoLocaleTest(private val locale: String) {
         engine = fake.engine.nextSession()
         engine.profiles(listOf(ALPHA), engine.receive("listProfiles"))
         compose.waitUntil(10_000) { EngineClient.profiles == listOf(ALPHA) }
+        compose.findAGame()
     }
 
     @After
@@ -81,6 +82,10 @@ class HiddenGamesPseudoLocaleTest(private val locale: String) {
 
         val aetolia = gameRow(AETOLIA)
         scrollTo(aetolia)
+        // Clear of what tells that the first is hidden, which floats over the list's foot
+        val row = compose.onNode(aetolia).fetchSemanticsNode().boundsInRoot
+        val middle = compose.onRoot().fetchSemanticsNode().size.height / 2f
+        compose.onNode(hasScrollToNodeAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, row.top - middle) }
         compose.onNode(aetolia).performTouchInput { swipeLeft() }
         waitFor(hasText(string(R.string.default_game_hidden, AETOLIA)))
         compose.runOnIdle { assertEquals("$locale: hidden by a swipe each way", setOf(ACHAEA, AETOLIA), HiddenGames.names(compose.activity)) }

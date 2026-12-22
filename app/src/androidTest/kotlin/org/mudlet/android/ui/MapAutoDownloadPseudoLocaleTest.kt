@@ -64,7 +64,7 @@ class MapAutoDownloadPseudoLocaleTest(private val locale: String) {
         session.synced(1)
         session.profiles(listOf(game), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(game) }
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, game.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, game.name)))
         session.profiles(listOf(game), session.receive("openProfile"))
         waitFor(hasText("the main console"))
     }

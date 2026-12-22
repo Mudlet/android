@@ -145,19 +145,20 @@ class GameBadgesTest {
         fake.engine.counts(name, seq, unread = 0, attention = false)
     }
 
-    // From the profile list's open games, as a double tap under TalkBack does
+    // From the start screen's open games, as a double tap under TalkBack does
     private fun show(name: String, unread: Long = 0, attention: Boolean = false) {
-        waitFor(hasText(string(R.string.games_title)))
-        activate(openGame(name, unread, attention))
+        activate(compose.openGameControl(name, read(name, unread, attention)))
         assertEquals(name, beta.receive("setFront").getString("name"))
         waitFor(gameTitle)
     }
 
-    private fun openGame(name: String, unread: Long = 0, attention: Boolean = false): SemanticsMatcher {
+    private fun openGame(name: String, unread: Long = 0, attention: Boolean = false) = hasContentDescription(read(name, unread, attention)) and hasClickAction()
+
+    private fun read(name: String, unread: Long, attention: Boolean): String {
         var description = string(R.string.game_state, name, string(R.string.connection_connected))
         if (unread > 0) description = string(R.string.game_description_more, description, quantity(R.plurals.game_unread, unread))
         if (attention) description = string(R.string.game_description_more, description, string(R.string.game_wants_attention))
-        return hasContentDescription(description) and hasClickAction()
+        return description
     }
 
     private fun titleReading(name: String, index: Int, others: Long = 0, attention: Boolean = false): SemanticsMatcher {

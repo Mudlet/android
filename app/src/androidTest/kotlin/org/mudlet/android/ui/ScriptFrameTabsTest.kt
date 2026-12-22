@@ -71,7 +71,7 @@ class ScriptFrameTabsTest {
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
         compose.onRoot().tryPerformAccessibilityChecks()
-        val connect = hasContentDescription(string(R.string.profile_connect_to, GAME.name)) and hasClickAction()
+        val connect = hasContentDescription(string(R.string.start_play_game, GAME.name)) and hasClickAction()
         compose.onNode(connect).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText("the main console")).fetchSemanticsNodes().isNotEmpty() }

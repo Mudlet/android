@@ -66,7 +66,7 @@ class MapControlsPseudoLocaleTest(private val locale: String) {
         session.synced(1)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(compose.activity.getString(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(compose.activity.getString(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.runOnIdle { ScriptWindowsClient.layoutMode = LayoutMode.STACKED }
         session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)

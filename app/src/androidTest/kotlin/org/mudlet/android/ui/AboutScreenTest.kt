@@ -90,7 +90,7 @@ class AboutScreenTest {
 
     @Test
     fun showsTheVersionsAndEveryLicenceTextOfAComponent() {
-        compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.start_my_games)).assertIsDisplayed()
         activate(hasContentDescription(string(R.string.about_title)))
 
         compose.onNodeWithText(compose.activity.getString(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
@@ -111,7 +111,7 @@ class AboutScreenTest {
         // back on the list, further down: its group titles are headings for TalkBack's headings navigation
         scrollTo(hasText(string(R.string.about_group_android)) and isHeading())
         backFromDeepInTheList()
-        compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.start_my_games)).assertIsDisplayed()
     }
 
     /**

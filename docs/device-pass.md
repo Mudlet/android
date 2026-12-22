@@ -55,7 +55,8 @@ easier than typing them.
    <https://github.com/Mudlet/android/releases/tag/ptb> and open it; your phone asks to allow installing apps from
    the browser. On a Chromebook with an Intel or AMD chip, take `mudlet-ptb-x86_64.apk` instead.
 2. Open it. On Android 13 and later it explains its notification and asks to allow notifications: allow them.
-3. It opens on "Profiles", with "More games" below: the games Mudlet knows.
+3. It opens on "Find a game": a welcome, then the games Mudlet knows. Once you have a game of your own it opens on "My
+   games", with the game you last played large, and the games Mudlet knows are behind "Find a game".
 4. Tap the "?" button at the top (Help and about) and write down the **version** shown at the top. Go back.
 
 **Write down:** your phone's make and model, its Android version, the app's version, and whether you installed from
@@ -63,11 +64,11 @@ Play or from GitHub.
 
 ## Part 2. Get a game ready
 
-Most later parts use a game you can log in to. Use a game you already play if it is listed under "More games", or add
+Most later parts use a game you can log in to. Use a game you already play if it is listed under "Find a game", or add
 it with "Add a game" (its name, address and port, which the game's website gives). If you have no game, Aardwolf and
 Multi-Users in Middle-earth (MUME) in the list let you make a character in a few minutes.
 
-1. Tap the game under "More games" (it connects at once), or Connect beside a game you added. The game's text
+1. Tap the game under "Find a game" (it connects at once), or Play for a game you added. The game's text
    appears, in colour.
 2. **Write down** how many seconds it took from your tap to the first text.
 3. Log in with your character.
@@ -159,7 +160,7 @@ Many phone makers' battery savers are described at <https://dontkillmyapp.com>, 
 
 ## Part 7. Secure connections and downloads
 
-1. Connect to Multi-Users in Middle-earth (MUME) from "More games": it uses a secure connection. The game's text
+1. Connect to Multi-Users in Middle-earth (MUME) from "Find a game": it uses a secure connection. The game's text
    appears. **Write down** how many seconds it took.
 2. Connected to any game, send this command, all on one line:
    `lua registerAnonymousEventHandler("sysDownloadDone", function(_, f) echo("got " .. f .. "\n") end) registerAnonymousEventHandler("sysDownloadError", function(_, e) echo("failed: " .. e .. "\n") end) downloadFile(getMudletHomeDir() .. "/tls-check.html", "https://www.mudlet.org/")`
@@ -178,8 +179,8 @@ TalkBack is Android's screen reader. Turn it on in the phone's Settings, Accessi
 use the phone: tap once to hear something, double tap to use it, swipe right or left with one finger to move from one
 thing to the next. Skip this part if you are not comfortable with it.
 
-1. On "Profiles": swiping goes through "Profiles", each game ("name, address"), its "Edit" and "Connect to" buttons,
-   and "Add a game".
+1. On "My games": swiping goes through "My games", the game you last played (its name), its "Edit" and "Play" buttons,
+   your other games, each with "Play" and "Edit", then "Find a game" and "Add a game".
 2. Connect to a game. New text from the game is read as it comes, without you doing anything. A lot of text at once
    is read once, as how many lines and the last of them, not line by line.
 3. Swiping goes from the game's lines to the input line ("Command, edit box"), then its buttons, then the game's name
@@ -208,7 +209,7 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
    Back (the button or the gesture) still leaves the game. Open the map with its button: Escape closes it.
 8. In the Settings and in a profile's editor, Escape goes back, as Back does.
 9. In a game, press Ctrl+F: the search bar opens. Escape closes it, and typing goes into the input line again.
-10. In Help and about (the profile list's "?" button), press Tab again and again: it goes through every link and on through the
+10. In Help and about (the start screen's "?" button), press Tab again and again: it goes through every link and on through the
     licence list, and after the last licence to Back, then "Open the releases page" and "Report a problem".
 
 ## Part 11. Look and size
@@ -243,7 +244,7 @@ Only with a Bluetooth or USB keyboard, or a Chromebook's own.
 
 ## Part 14. The map
 
-1. Connect to a game that offers its map (Achaea, Aetolia, Imperian, Lusternia or Starmourn from "More games"
+1. Connect to a game that offers its map (Achaea, Aetolia, Imperian, Lusternia or Starmourn from "Find a game"
    should; so do many others with a mapping script). Tap the Map button at the top. If there is no map yet, it offers to
    download it: tap that, and the map appears.
 2. Walk around in the game: the map follows you. A tap on a room shows its name and exits, with "Walk here".
@@ -291,7 +292,7 @@ The app should take the mouse as desktop Mudlet does.
 8. Turn TalkBack on (part 9) with the mouse still plugged in: TalkBack reads the screen as before.
 9. Drag a package's `.mpackage` or `.xml` file from the Files app onto the game's text: the text is outlined while the
    file is over it, and on the drop the package installs, as on desktop Mudlet, which the game's text says.
-10. Rest the pointer on a button that is only an icon, such as the profile list's Help and about ("?") or the game's menu: after a
+10. Rest the pointer on a button that is only an icon, such as the start screen's Help and about ("?") or the game's menu: after a
     moment its name shows under it, and goes when you move off it or click. A finger on it shows none.
 
 ## Part 17. A window you resize
@@ -320,7 +321,7 @@ top of the screen and pick the desktop view), with a game connected:
 On an Android TV or Google TV, with the remote alone (no keyboard), from where you would sit:
 
 1. Mudlet is in the TV's list of apps with its banner, and opens from it.
-2. Nothing is cut off at the edges of the screen, on the profile list, the game screen or the settings, nor in a
+2. Nothing is cut off at the edges of the screen, on the start screen, the game screen or the settings, nor in a
    sheet or a long list that opens over them (the command history, the settings' list of languages).
 3. You can always see which control the remote is on.
 4. With the arrows and the centre button, open a game. Choose the input line: the TV's keyboard comes up, and what

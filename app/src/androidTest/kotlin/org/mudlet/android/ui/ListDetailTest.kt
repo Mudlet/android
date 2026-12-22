@@ -2,6 +2,7 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import android.view.View
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -93,11 +95,10 @@ class ListDetailTest {
 
     @Test
     fun theEditorOpensBesideTheListAndBackClosesIt() {
-        displayed(hasText(string(R.string.profiles_pick)))
         activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
         editorShown()
         // Beside the list, still there
-        displayed(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        displayed(hasContentDescription(string(R.string.start_play_game, GAME.name)))
 
         // A back gesture let go of before it is done leaves the editor open
         compose.runOnUiThread {
@@ -109,9 +110,8 @@ class ListDetailTest {
         editorShown()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        displayed(hasText(string(R.string.profiles_pick)))
-        compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).assertDoesNotExist()
-        displayed(hasText(string(R.string.profiles_title)))
+        editorGone()
+        displayed(hasText(string(R.string.start_my_games)))
     }
 
     @Test
@@ -122,12 +122,29 @@ class ListDetailTest {
         compose.runOnUiThread { narrow = true }
         waitFor("the editor on a screen of its own, with Back", hasContentDescription(string(R.string.navigate_back)))
         compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).assertIsDisplayed()
-        compose.onNode(hasText(string(R.string.profiles_title))).assertDoesNotExist()
+        compose.onNode(hasText(string(R.string.start_my_games))).assertDoesNotExist()
 
         // Back from the editor's own screen is the profile list, with no editor beside it
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        displayed(hasText(string(R.string.profiles_title)))
+        displayed(hasText(string(R.string.start_my_games)))
         compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).assertDoesNotExist()
+    }
+
+    @Test
+    fun theLargeGameIsInViewOnceAWideScreenNarrows() {
+        val many = (1..15).map { Profile("Profile $it", "127.0.0.1", 4000 + it, false, "", false) }
+        session.profiles(many)
+        val play = hasContentDescription(string(R.string.start_play_game, many[0].name))
+        displayed(play)
+        // By the window's own layout, as a resize or a fold comes, which composes the games anew in the middle of it
+        compose.runOnUiThread {
+            val window = compose.activity.window.decorView
+            val width = (COMPACT_DP * scale * compose.activity.resources.displayMetrics.density).toInt()
+            window.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(window.height, View.MeasureSpec.EXACTLY))
+            window.layout(0, 0, width, window.height)
+        }
+        compose.waitForIdle()
+        displayed(play)
     }
 
     @Test
@@ -169,13 +186,33 @@ class ListDetailTest {
     }
 
     @Test
+    fun aChangeOfDensityAloneMovesTheDetailIntoAndOutOfItsPlaceBesideTheList() {
+        var density by mutableStateOf(1f)
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                // The same pixels throughout, as when the player changes the system's display size
+                val wide = LocalWindowInfo.current.containerSize.width / EXPANDED_DP
+                CompositionLocalProvider(LocalDensity provides Density(wide * density)) {
+                    ListDetail<String>(null, {}, {}, list = { twoPane -> Text(if (twoPane) "beside" else "alone") }, detailContent = {}, empty = { Text("empty") })
+                }
+            }
+        }
+        displayed(hasText("beside"))
+        compose.runOnUiThread { density = 2f }
+        displayed(hasText("alone"))
+        compose.onNode(hasText("empty")).assertDoesNotExist()
+        compose.runOnUiThread { density = 1f }
+        displayed(hasText("beside"))
+    }
+
+    @Test
     fun anEditorClosedOpensAfresh() {
         activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
         editorShown()
         compose.onNode(hasSetTextAction() and hasText(string(R.string.profile_host))).performTextReplacement(TYPED_HOST)
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        displayed(hasText(string(R.string.profiles_pick)))
+        editorGone()
         activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
         editorShown()
         displayed(hasSetTextAction() and hasText(GAME.host))
@@ -195,12 +232,11 @@ class ListDetailTest {
         session.profiles(PROFILES, save)
         compose.waitForIdle()
         displayed(hasContentDescription(string(R.string.detail_close, OTHER.name)) and hasClickAction())
-        compose.onNode(hasText(string(R.string.profiles_pick))).assertDoesNotExist()
     }
 
     @Test
     fun aScriptItemOpensBesideTheLibraryWhichMarksItsDraft() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(PROFILES, session.receive("openProfile"))
         activate(hasContentDescription(string(R.string.scripts_open, GAME.name)))
         val triggers = JSONArray().put(scriptNode(1, "Greet")).put(scriptNode(2, "Wave"))
@@ -240,7 +276,7 @@ class ListDetailTest {
 
     @Test
     fun aSettingsPageBesideTheHubLeavesTheHubToSayThatAChangeWaitsForTheNextConnection() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(PROFILES, session.receive("openProfile"))
         session.status("profile", "${GAME.name} loaded")
         session.settings(mapOf("enableGMCP" to true), session.receive("getSettings").getLong("id"))
@@ -279,8 +315,10 @@ class ListDetailTest {
     private fun editorShown() {
         displayed(hasSetTextAction() and hasText(string(R.string.profile_host)))
         displayed(hasContentDescription(compose.activity.getString(R.string.detail_close, GAME.name)) and hasClickAction())
-        displayed(hasText(string(R.string.profiles_title)))
+        displayed(hasText(string(R.string.start_my_games)))
     }
+
+    private fun editorGone() = compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasSetTextAction() and hasText(string(R.string.profile_host))).fetchSemanticsNodes().isEmpty() }
 
     private fun displayed(node: SemanticsMatcher) {
         waitFor("$node", node)

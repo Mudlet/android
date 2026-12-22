@@ -4,8 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,26 +47,15 @@ import java.nio.file.FileAlreadyExistsException
 import java.util.UUID
 
 /**
- * The profile list's Import: a `.zip` of one profile's folder, as Export writes it or as a player zips desktop's, picked
- * through Android's own file picker, so the app needs no storage permission. It is unpacked and checked away from the
- * engine's profiles, then added under a name the player confirms, which is never one a profile already has.
- * [ProfileImportDialog] goes outside the list, which disposes this row whenever it scrolls away or moves.
+ * How the start screen's Import is going, or how it ended: a `.zip` of one profile's folder, as Export writes it or as a
+ * player zips desktop's, picked through Android's own file picker ([rememberStartScreenState]), so the app needs no
+ * storage permission. It is unpacked and checked away from the engine's profiles, then added under a name the player
+ * confirms ([ProfileImportDialog]), which is never one a profile already has.
  */
 @Composable
-fun ProfileImport(modifier: Modifier = Modifier) {
-    val context = LocalContext.current.applicationContext
-    val state = Imports.state
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) Imports.start(context, uri)
-    }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            { launcher.launch(ProfileArchive.MIME_TYPES.toTypedArray()) },
-            enabled = state == null || state.ended,
-        ) { Text(stringResource(R.string.profiles_import)) }
-        // A file opened from another app says the same in its own dialog, and TalkBack is to read it once
-        if (!Imports.fromOutside) state?.let { ImportStatus(it, style = MaterialTheme.typography.bodyMedium) }
-    }
+internal fun ProfileImportStatus() {
+    // A file opened from another app says the same in its own dialog, and TalkBack is to read it once
+    if (!Imports.fromOutside) Imports.state?.let { ImportStatus(it, style = MaterialTheme.typography.bodyMedium) }
 }
 
 // Says how the import is going, or how it ended, as it changes
@@ -234,6 +220,9 @@ internal object Imports {
     /** Whether [state] is of a file another app opened with Mudlet, whose dialogs [OpenedProfileFile] shows. */
     var fromOutside by mutableStateOf(false)
         private set
+
+    /** Whether the player can pick a file: no import is under way. */
+    val canStart: Boolean get() = state?.ended != false
 
     fun forgetEnded() {
         if (state?.ended == true) state = null

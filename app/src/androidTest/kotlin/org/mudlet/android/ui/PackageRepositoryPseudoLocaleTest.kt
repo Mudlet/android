@@ -89,7 +89,7 @@ class PackageRepositoryPseudoLocaleTest(private val locale: String) {
         session.clear()
         session.synced(0)
         session.profiles(listOf(game), session.receive("listProfiles"))
-        activate(hasContentDescription(string(R.string.profile_connect_to, game.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, game.name)))
         compose.waitForIdle()
         session.profiles(listOf(game), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))

@@ -77,7 +77,7 @@ class EscapeKeyTest {
     @Before
     fun listTheGame() {
         compose.enableAccessibilityChecksOfWhatShows()
-        profiles = hasText(string(R.string.profiles_title))
+        profiles = hasText(string(R.string.start_my_games))
         session = fake.engine.nextSession()
         // EngineClient lives as long as the process, so an earlier test's lines would still be there
         session.clear()
@@ -235,7 +235,7 @@ class EscapeKeyTest {
     }
 
     private fun openTheGame() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         shows(title)
     }

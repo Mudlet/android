@@ -1,7 +1,6 @@
 package org.mudlet.android.ui
 
 import android.Manifest
-import android.app.UiModeManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -37,10 +36,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
-import org.junit.runner.Description
 import org.junit.runner.RunWith
-import org.junit.runners.model.Statement
 import org.mudlet.android.R
 import org.mudlet.android.data.Settings
 import org.mudlet.android.protocol.Profile
@@ -48,11 +44,9 @@ import org.mudlet.android.protocol.RUN_BOLD
 import org.mudlet.android.ui.game.GAME_SHEET_TAG
 import org.mudlet.android.ui.game.GAME_TITLE_TAG
 import org.mudlet.android.ui.game.HardwareKeyboard
-import org.mudlet.android.ui.game.MOVEMENT_PAD_TAG
 import org.mudlet.android.ui.game.PadPlaces
 import org.mudlet.android.ui.scripts.LUA_EDITOR_TAG
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.FileInputStream
 import java.util.Base64
 import java.util.concurrent.CompletableFuture
@@ -115,7 +109,7 @@ class ScreenshotTest {
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == PROFILES }
         save("profiles-$mode")
 
-        activate(hasContentDescription(string(R.string.profile_connect_to, PROFILES[0].name)))
+        activate(hasContentDescription(string(R.string.start_play_game, PROFILES[0].name)))
         session.profiles(PROFILES, session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(GAME_LINES.last().first)).fetchSemanticsNodes().isNotEmpty() }
         // The first ask may come before the game screen's openProfile, which the test reads past
@@ -370,7 +364,7 @@ class ScreenshotTest {
         session.synced(GAME_LINES.size.toLong())
         session.profiles(PROFILES, session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == PROFILES }
-        activate(hasContentDescription(string(R.string.profile_connect_to, PROFILES[0].name)))
+        activate(hasContentDescription(string(R.string.start_play_game, PROFILES[0].name)))
         session.profiles(PROFILES, session.receive("openProfile"))
         waitFor(hasText(GAME_LINES.last().first))
 
@@ -453,15 +447,7 @@ class ScreenshotTest {
         compose.waitForIdle()
     }
 
-    /** The whole screen, system bars included, once the app has drawn what it last composed. */
-    private fun save(name: String) {
-        compose.waitForIdle()
-        Thread.sleep(SETTLE_MS)
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val shot = instrumentation.uiAutomation.takeScreenshot() ?: throw AssertionError("no screenshot of $name")
-        val dir = File(instrumentation.targetContext.filesDir, "screenshots").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun save(name: String) = saveScreenshot(compose, name)
 
     private fun appMap(size: JSONObject, roomName: String? = null, view: JSONObject? = null, viewOnly: Boolean = true): JSONObject {
         val w = size.getInt("w")
@@ -523,26 +509,6 @@ class ScreenshotTest {
         compose.onNode(label and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    /**
-     * The app's own night mode for a test whose name says dark, set before the activity starts: changing it later would
-     * recreate the activity, which attaches to the engine anew. Each test ends following the system again.
-     */
-    private class NightMode : TestRule {
-        override fun apply(base: Statement, description: Description) = object : Statement() {
-            override fun evaluate() {
-                if (Build.VERSION.SDK_INT < 31) return base.evaluate()
-                val modes = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(UiModeManager::class.java)
-                val dark = description.methodName.contains("dark", ignoreCase = true)
-                modes.setApplicationNightMode(if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO)
-                try {
-                    base.evaluate()
-                } finally {
-                    modes.setApplicationNightMode(UiModeManager.MODE_NIGHT_AUTO)
-                }
-            }
-        }
-    }
-
     private companion object {
         val PROFILES = listOf(
             Profile("Achaea", "achaea.com", 23, false, "", false),
@@ -592,7 +558,6 @@ class ScreenshotTest {
         const val SNACKBAR_MS = 15_000L
 
         // For the window to show the last frame drawn, which compose's idle does not wait for
-        const val SETTLE_MS = 750L
         const val TIMEOUT_MS = 240_000L
     }
 }

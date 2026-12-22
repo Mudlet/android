@@ -62,7 +62,7 @@ class LanguagePseudoLocaleTest(private val locale: String) {
         session.clear()
         session.synced(0)
         session.profiles(emptyList(), session.receive("listProfiles"))
-        waitFor(hasText(string(R.string.profiles_empty)))
+        waitFor(hasText(string(R.string.start_welcome_title)))
         activate(hasContentDescription(string(R.string.settings_title)))
         waitFor(hasText(string(R.string.settings_new_games)))
         compose.scrollSettingsHubTo(hasText(string(R.string.settings_appearance)))

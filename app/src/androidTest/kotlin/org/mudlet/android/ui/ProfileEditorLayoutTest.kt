@@ -86,7 +86,7 @@ class ProfileEditorLayoutTest {
     @Test
     fun aNewGameShowsWhatConnectingNeedsAndFoldsTheRest() {
         listed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         for (field in listOf(R.string.profile_name, R.string.profile_host, R.string.profile_port)) {
             compose.onNode(hasSetTextAction() and hasText(string(field))).assertIsDisplayed()
         }
@@ -116,7 +116,7 @@ class ProfileEditorLayoutTest {
     @Test
     fun thePasswordFieldSaysItGoesUnencryptedWhileTheConnectionIsNotSecure() {
         listed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         val tls = hasText(string(R.string.profile_tls)) and hasClickAction()
         val hint = hasText(string(R.string.profile_password_unencrypted))
         compose.onNode(tls).assertIsOff()
@@ -133,7 +133,7 @@ class ProfileEditorLayoutTest {
     @Test
     fun aHeadingOpensItsSectionAndClosesItAgain() {
         listed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         unfold(R.string.profile_login_section)
         heading(R.string.profile_login_section).assert(state(R.string.profile_section_expanded))
         field(R.string.profile_login).assertIsDisplayed()
@@ -192,7 +192,7 @@ class ProfileEditorLayoutTest {
     @Test
     fun whatIsOpenOutlivesARotation() {
         listed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         unfold(R.string.profile_login_section)
         type(R.string.profile_login, "hero")
         compose.activityRule.scenario.recreate()
@@ -207,7 +207,7 @@ class ProfileEditorLayoutTest {
     @Test
     fun aGameIsSavedWithItsSectionsFolded() {
         listed()
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         type(R.string.profile_name, NEW.name)
         type(R.string.profile_host, NEW.host)
         unfold(R.string.profile_login_section)
@@ -224,7 +224,7 @@ class ProfileEditorLayoutTest {
         assertEquals(NEW, profileOf(save))
         assertFalse(save.has("password"))
         engine.profiles(listOf(NEW), save)
-        waitFor(hasContentDescription(string(R.string.profile_description, NEW.name, NEW.host, NEW.port)))
+        waitFor(hasContentDescription(string(R.string.start_play_game, NEW.name)))
         compose.runOnIdle { assertEquals("a password typed into a folded section is stored", SECRET, passwords.get(NEW.name)) }
     }
 
@@ -243,7 +243,7 @@ class ProfileEditorLayoutTest {
 
     private fun openLoaded(profile: Profile): FakeEngine.Session {
         listed(profile)
-        activate(hasContentDescription(string(R.string.profile_connect_to, profile.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, profile.name)))
         engine.profiles(listOf(profile), engine.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
         engine.status("profile", "${profile.name} loaded")

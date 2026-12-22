@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -82,17 +83,17 @@ class PseudoLocaleTest(private val locale: String) {
     @Test
     fun everyScreenFitsItsTextAndFollowsTheLayoutDirection() {
         // The pseudo-locale is in force: its text is not the English
-        assertNotEquals("$locale's title", english(R.string.profiles_title), string(R.string.profiles_title))
+        assertNotEquals("$locale's title", english(R.string.start_my_games), string(R.string.start_my_games))
 
-        compose.onNodeWithText(string(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.start_my_games)).assertIsDisplayed()
         val session = fake.engine.nextSession()
         // EngineClient lives as long as the process, so an earlier test's lines would still be there
         session.clear()
         session.synced(0)
         session.profiles(emptyList(), session.receive("listProfiles"))
-        waitFor(hasText(string(R.string.profiles_empty)))
-        assertTextFits("the empty profile list")
-        assertAtStart("the empty profile list's text", hasText(string(R.string.profiles_empty)))
+        waitFor(hasText(string(R.string.start_welcome_title)))
+        assertTextFits("a newcomer's first screen")
+        assertAtStart("its welcome", hasText(string(R.string.start_welcome_title)))
 
         // The tooltip a mouse resting on the About button shows: a window of its own, inside the app's
         val about = string(R.string.about_title)
@@ -110,12 +111,12 @@ class PseudoLocaleTest(private val locale: String) {
         compose.onNode(aboutButton).performMouseInput { moveTo(Offset(centerX, height * 4f)) }
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(about), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
 
-        activate(hasContentDescription(string(R.string.profiles_add)))
+        activate(hasText(string(R.string.profiles_add)))
         waitFor(hasText(string(R.string.profile_new_title)))
         assertTextFits("the profile editor")
         assertAtStart("the profile editor's Back button", hasContentDescription(string(R.string.navigate_back)))
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_find)))
 
         activate(hasContentDescription(string(R.string.settings_title)))
         waitFor(hasText(string(R.string.settings_new_games)))
@@ -144,12 +145,12 @@ class PseudoLocaleTest(private val locale: String) {
         assertTextFits("the Input page, with the command separator")
         activate(hasContentDescription(string(R.string.navigate_back)))
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_find)))
 
         session.profiles(listOf(GAME))
-        waitFor(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
-        assertTextFits("the profile list")
-        assertAtStart("a profile", hasContentDescription(string(R.string.profile_description, GAME.name, GAME.host, GAME.port)))
+        waitFor(hasContentDescription(string(R.string.start_play_game, GAME.name)))
+        assertTextFits("the player's games")
+        assertAtStart("a game", isHeading() and hasContentDescription(GAME.name))
 
         activate(hasContentDescription(string(R.string.profile_edit, GAME.name)))
         compose.onNode(hasText(string(R.string.profile_manage_section)) and hasClickAction()).performScrollTo()
@@ -159,9 +160,9 @@ class PseudoLocaleTest(private val locale: String) {
         assertTextFits("a profile's editor, at its Export")
         assertAtStart("the Export heading", hasText(string(R.string.profile_export_title)))
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        waitFor(hasContentDescription(string(R.string.start_play_game, GAME.name)))
 
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
         assertTextFits("the game screen")
@@ -297,7 +298,7 @@ class PseudoLocaleTest(private val locale: String) {
         waitFor(hasTestTag(GAME_TITLE_TAG))
 
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_my_games)))
 
         activate(hasContentDescription(string(R.string.about_title)))
         waitFor(hasText(string(R.string.about_report)))
@@ -307,7 +308,7 @@ class PseudoLocaleTest(private val locale: String) {
         assertAtStart("the problem report's heading", hasText(string(R.string.report_contents_heading)))
         activate(hasContentDescription(string(R.string.navigate_back)))
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_my_games)))
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)

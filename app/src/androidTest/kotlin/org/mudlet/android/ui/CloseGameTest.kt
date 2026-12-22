@@ -105,9 +105,8 @@ class CloseGameTest {
         activate(listClose)
         compose.onNode(isDialog()).assertDoesNotExist()
         closeInTheEngine()
-        waitUntilGone(hasText(string(R.string.games_title)))
-        compose.onNode(listClose).assertDoesNotExist()
-        compose.onNode(hasContentDescription(string(R.string.profile_connect_to, GAME.name))).assertIsDisplayed()
+        waitUntilGone(listClose)
+        compose.onNode(hasContentDescription(string(R.string.start_play_game, GAME.name))).assertIsDisplayed()
     }
 
     @Test
@@ -124,7 +123,7 @@ class CloseGameTest {
         activate(listClose)
         activate(hasText(string(R.string.game_close_confirm)) and hasAnyAncestor(isDialog()))
         closeInTheEngine()
-        waitUntilGone(hasText(string(R.string.games_title)))
+        waitUntilGone(listClose)
     }
 
     private val delete get() = hasText(string(R.string.profile_delete)) and hasClickAction()

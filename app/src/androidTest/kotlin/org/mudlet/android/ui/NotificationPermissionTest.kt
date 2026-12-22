@@ -38,7 +38,7 @@ class NotificationPermissionTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val notifications = context.getSystemService(NotificationManager::class.java)
-    private val startScreenTitle = context.getString(R.string.profiles_title)
+    private val startScreenTitle = context.getString(R.string.start_my_games)
 
     @Test
     fun theAppAsksForIt_deniedItStillWorks_allowedTellsArePosted() {

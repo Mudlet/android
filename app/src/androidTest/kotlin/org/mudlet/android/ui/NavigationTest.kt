@@ -51,7 +51,7 @@ class NavigationTest {
 
     @Test
     fun startsOnTheProfileListAndReachesEveryScreenThroughLabelledControls() {
-        assertOnScreen(R.string.profiles_title)
+        assertOnScreen(R.string.start_my_games)
         val engine = fake.engine.nextSession()
         val profiles = listOf(Profile("Nav", "n.example", 23, false, "", false))
         engine.profiles(profiles, engine.receive("listProfiles"))
@@ -60,19 +60,20 @@ class NavigationTest {
         activate(hasContentDescription(string(R.string.profile_edit, "Nav")))
         compose.onNodeWithText("Nav").assertIsDisplayed()
         activate(hasContentDescription(string(R.string.navigate_back)))
-        assertOnScreen(R.string.profiles_title)
+        assertOnScreen(R.string.start_my_games)
 
-        activate(hasContentDescription(string(R.string.profile_connect_to, "Nav")))
+        activate(hasContentDescription(string(R.string.start_play_game, "Nav")))
         engine.profiles(profiles, engine.receive("openProfile"))
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(GAME_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(GAME_TITLE_TAG).assertIsDisplayed()
         activate(hasContentDescription(string(R.string.navigate_back)))
-        assertOnScreen(R.string.profiles_title)
+        assertOnScreen(R.string.start_my_games)
 
+        compose.scrollStartScreenTo(hasText(string(R.string.selftest_title)))
         activate(hasText(string(R.string.selftest_title)))
         compose.onNodeWithText(string(R.string.selftest_connect)).assertIsDisplayed()
         activate(hasContentDescription(string(R.string.navigate_back)))
-        assertOnScreen(R.string.profiles_title)
+        assertOnScreen(R.string.start_my_games)
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)

@@ -31,9 +31,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Accessibil
 import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityViewCheckException
-import com.google.android.apps.common.testing.accessibility.framework.uielement.ViewHierarchyElement
 import org.hamcrest.BaseMatcher
-import org.hamcrest.CoreMatchers.anyOf
 import org.hamcrest.Description
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,7 +76,7 @@ class GameSwitcherTest {
     fun attach() {
         // enableAccessibilityChecks() needs API 34: the API 36 emulator runs the checks, API 28 does not
         if (Build.VERSION.SDK_INT >= 34) {
-            compose.enableAccessibilityChecks(AccessibilityValidator().setRunChecksFromRootView(true).setSuppressingResultMatcher(anyOf(UnderTheAddButton, ScrimBelowTheSheet(string(ComposeUiR.string.close_sheet)))))
+            compose.enableAccessibilityChecks(AccessibilityValidator().setRunChecksFromRootView(true).setSuppressingResultMatcher(ScrimBelowTheSheet(string(ComposeUiR.string.close_sheet))))
         }
         // The one opened last is the front
         beta = fake.engine.nextSession()
@@ -91,31 +89,6 @@ class GameSwitcherTest {
             session.status("connection", "connected")
         }
         compose.waitUntil(WAIT_MS) { EngineClient.sessions.all { it.status["connection"] == "connected" } }
-    }
-
-    /**
-     * TouchTargetSizeCheck on a profile's button the Add button floats over: TalkBack is given only the part left
-     * uncovered, and the list scrolls the row out from under it. With games open above the profiles, the CI emulator's
-     * 640 px screen puts one there.
-     */
-    private object UnderTheAddButton : BaseMatcher<Any>() {
-        override fun matches(item: Any?): Boolean {
-            val result = item as? AccessibilityViewCheckResult ?: return false
-            if (result.sourceCheckClass != TouchTargetSizeCheck::class.java) return false
-            val element = result.element ?: return false
-            val list = ancestors(element).firstOrNull { it.isScrollable == true } ?: return false
-            val bounds = element.boundsInScreen
-            return element.window.allViews.any { view ->
-                val over = view.boundsInScreen
-                view.isClickable && list !in ancestors(view) && over.top == bounds.bottom && over.left < bounds.right && over.right > bounds.left
-            }
-        }
-
-        private fun ancestors(element: ViewHierarchyElement) = generateSequence(element.parentView) { it.parentView }
-
-        override fun describeTo(description: Description) {
-            description.appendText("a small touch target where the Add button covers a profile's button")
-        }
     }
 
     @Test
@@ -271,8 +244,8 @@ class GameSwitcherTest {
         compose.onNode(hasContentDescription(string(R.string.game_close, BETA.name)) and hasClickAction()).performScrollTo()
         activate(hasContentDescription(string(R.string.game_close, BETA.name)))
         closeInTheEngine(BETA.name)
-        waitFor(hasText(string(R.string.profiles_title)))
-        compose.onNode(hasText(string(R.string.games_title))).assertDoesNotExist()
+        waitFor(hasText(string(R.string.start_my_games)))
+        compose.onNode(hasContentDescription(string(R.string.game_close, BETA.name))).assertDoesNotExist()
     }
 
     @Test
@@ -290,7 +263,7 @@ class GameSwitcherTest {
         openTheSheet()
         compose.onNode(hasText(string(R.string.game_open_another)) and hasClickAction()).performScrollTo()
         activate(hasText(string(R.string.game_open_another)))
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAMMA.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAMMA.name)))
         beta.receive("openProfile")
         // On the control socket, before it: the new profile's own socket exists only once it has opened
         val frames = beta.controlReceived
@@ -308,7 +281,7 @@ class GameSwitcherTest {
         openTheSheet()
         compose.onNode(hasText(string(R.string.game_open_another)) and hasClickAction()).performScrollTo()
         activate(hasText(string(R.string.game_open_another)))
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAMMA.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAMMA.name)))
         val open = beta.receive("openProfile")
         assertEquals(GAMMA.name, open.getString("name"))
         assertTrue("beside those open", open.getBoolean("alongside"))
@@ -328,8 +301,7 @@ class GameSwitcherTest {
     }
 
     private fun showFromTheList(name: String) {
-        waitFor(hasText(string(R.string.games_title)))
-        activate(hasContentDescription(gameState(name, R.string.connection_connected)))
+        activate(compose.openGameControl(name, gameState(name, R.string.connection_connected)))
         waitFor(gameTitle)
     }
 

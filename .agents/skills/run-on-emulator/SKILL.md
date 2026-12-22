@@ -79,8 +79,9 @@ does not stop it.
   `ANDROID_NDK_ROOT` were given. `stacks-<name>.txt`: the threads of a process that hung.
 - `screenshot.png`, `before-kill.png`, `instrumented-screenshot.png`, `ui-state.json`, `memory.json`,
   `scrollback.json` (what 10,000 lines of scrollback cost the UI and the engine, a scroll and a catch-up).
-- `screenshots/`: what `ScreenshotTest` took (the profile list, the game screen, a selection, settings, the map in
-  front, a trigger's page, light and dark), on API 31 and later, so only from the API 36 job in CI. These are the
+- `screenshots/`: what `ScreenshotTest` took (the start screen, the game screen, a selection, settings, the map in
+  front, a trigger's page, light and dark) and
+  `StartScreenScreenshotTest` (the start screen, `start-*`), on API 31 and later, so only from the API 36 job in CI. These are the
   before and after shots for a pull request that changes how the app looks: take them from the base's run and the
   branch's.
 

@@ -112,7 +112,7 @@ class ScriptWindowsTest {
         session.synced(1)
         session.profiles(listOf(GAME), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(GAME) }
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         waitUntilDisplayed("the main console")
         compose.onNodeWithText("the main console").assertIsDisplayed()
@@ -211,7 +211,9 @@ class ScriptWindowsTest {
     fun autoDrawsAnAdaptiveProfileFittedOnAnUprightPhoneAndGivesItsScriptsTheWindowInDp() {
         // The emulator's upright phone, on which automatic draws any other profile stacked
         session.mainArea(800, 600, MUDLET_COLUMNS, 40, 0, 0, MUDLET_TEXT_WIDTH, 600, adaptive = true)
-        waitUntilDisplayed("the main console")
+        // The console shows already, and the test's clock composes for the area only while the test waits on Compose
+        compose.waitUntil(WAIT_MS) { EngineClient.front.windows.state.mainArea?.adaptive == true }
+        compose.waitForIdle()
 
         val area = bounds(console)
         val size = session.receiveLast("setMainWindowSize", readPast = true)

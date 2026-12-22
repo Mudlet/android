@@ -50,13 +50,34 @@ internal class RemoteWalk(private val compose: AndroidComposeTestRule<ActivitySc
         for (key in keys) {
             repeat(MAX_STEPS) {
                 if (focusedNow(target)) return
-                val before = focus()
-                press(key)
-                if (!awaitFocusFrom(before)) return@repeat
+                if (!step(key)) return@repeat
             }
             if (focusedNow(target)) return
         }
         if (!focusedNow(target)) throw AssertionError("the remote did not reach $what; the focus is on ${focus()}, keyboard shows: ${keyboardShows()}")
+    }
+
+    /** Presses [key], and whether the focus went anywhere. */
+    fun step(key: Int): Boolean {
+        val before = focus()
+        press(key)
+        return awaitFocusFrom(before)
+    }
+
+    /**
+     * Looks for [target] as a player who does not know where it is: from the top of the screen straight down, then again
+     * along each row to its ends on the way.
+     */
+    fun find(what: String, target: SemanticsMatcher) {
+        fun along(key: Int, steps: Int = MAX_STEPS): Boolean {
+            repeat(steps) { if (focusedNow(target) || !step(key)) return focusedNow(target) }
+            return focusedNow(target)
+        }
+        if (along(UP) || along(DOWN, MAX_ROWS) || along(UP)) return
+        for (row in 1..MAX_ROWS) {
+            if (along(LEFT) || along(RIGHT) || along(DOWN, steps = 1)) return
+        }
+        throw AssertionError("the remote did not find $what; the focus is on ${focus()}; its keys:\n$path")
     }
 
     // The keys come through the system, so after press() returns
@@ -118,6 +139,7 @@ internal class RemoteWalk(private val compose: AndroidComposeTestRule<ActivitySc
         const val BACK = KeyEvent.KEYCODE_BACK
         const val WAIT_MS = 10_000L
         private const val MAX_STEPS = 25
+        private const val MAX_ROWS = 8
         private const val DESCRIBED = 60
         private const val MOVE_MS = 2_000L
     }

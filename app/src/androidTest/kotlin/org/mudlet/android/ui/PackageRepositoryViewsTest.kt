@@ -190,7 +190,7 @@ class PackageRepositoryViewsTest {
         session.synced(0)
         session.profiles(listOf(game), session.receive("listProfiles"))
         compose.waitUntil(WAIT_MS) { EngineClient.profiles == listOf(game) }
-        activate(hasContentDescription(string(R.string.profile_connect_to, game.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, game.name)))
         session.profiles(listOf(game), session.receive("openProfile"))
         waitFor(hasTestTag(GAME_TITLE_TAG))
         compose.pickFromGameMenu(string(R.string.packages_open, game.name))

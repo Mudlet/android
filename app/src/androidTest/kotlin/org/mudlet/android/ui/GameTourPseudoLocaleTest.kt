@@ -60,7 +60,7 @@ class GameTourPseudoLocaleTest(private val locale: String) {
     @Test
     fun eachStepsTextFits() {
         compose.runOnIdle { GameTourShown.set(compose.activity, false) }
-        activate(SemanticsMatcher("shows a game") { it.config.getOrNull(SemanticsActions.OnClick)?.label == string(R.string.game_show) })
+        activate(hasText(string(R.string.start_play)))
         for ((index, title) in TITLES.withIndex()) {
             waitFor(hasText(string(title)))
             assertTextFits("the tour's step ${index + 1}")

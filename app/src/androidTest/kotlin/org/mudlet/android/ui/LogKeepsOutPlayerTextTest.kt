@@ -60,7 +60,7 @@ class LogKeepsOutPlayerTextTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         // Only a tell that is not posted is logged
         val tellLogged = Build.VERSION.SDK_INT >= 33 && app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         session.line(1, "$GAME_TEXT says hello")
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(GAME_TEXT, substring = true)).fetchSemanticsNodes().isNotEmpty() }

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -120,7 +121,7 @@ class GameLinkTest {
     @Test
     fun waitingForWhatALinkShowsLastsThroughThePauseAndroid9PutsAroundIt() {
         listed(ALPHA)
-        val title = hasText(text(R.string.profiles_title))
+        val title = hasText(text(R.string.start_my_games))
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         assertTrue("the paused Activity still shows ui-test its hierarchy", compose.onAllNodes(title).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
         val resume = FutureTask {
@@ -143,7 +144,7 @@ class GameLinkTest {
         activate(inDialog(text(R.string.game_link_cancel)))
         compose.onNode(isDialog()).assertDoesNotExist()
         engine.assertNoRequest(setOf("openProfile", "saveProfile", "setFront"), QUIET_MS)
-        compose.onNodeWithText(text(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.start_my_games)).assertIsDisplayed()
     }
 
     @Test
@@ -182,7 +183,7 @@ class GameLinkTest {
         assertEquals(Profile("New", "new.example", 6000, true, "hero", false), profileOf(save))
         assertFalse(save.has("password"))
         engine.profiles(listOf(ALPHA, profileOf(save)), save)
-        waitFor(hasText(text(R.string.profiles_title)))
+        waitFor(hasText(text(R.string.start_my_games)))
         compose.runOnIdle { assertFalse("the link's password is not stored", passwords.has("New")) }
         engine.assertNoRequest("openProfile", QUIET_MS)
     }
@@ -200,7 +201,7 @@ class GameLinkTest {
             val save = engine.receive("saveProfile")
             assertEquals(Profile("A", "a.example", port, tls, "", false), profileOf(save))
             engine.profiles(listOf(ALPHA), save)
-            waitFor(hasText(text(R.string.profiles_title)))
+            waitFor(hasText(text(R.string.start_my_games)))
         }
         compose.runOnIdle { assertEquals(listOf(ALPHA), EngineClient.profiles) }
     }
@@ -234,7 +235,7 @@ class GameLinkTest {
             compose.onNode(isDialog()).assertDoesNotExist()
         }
         engine.assertNoRequest(setOf("openProfile", "saveProfile", "setFront"), QUIET_MS)
-        compose.onNodeWithText(text(R.string.profiles_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.start_my_games)).assertIsDisplayed()
     }
 
     private fun openLink(link: String) {
@@ -338,7 +339,7 @@ class GameLinkColdStartTest {
             context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             val before = fake.engine.nextSession()
             before.profiles(listOf(OTHER), before.receive("listProfiles"))
-            compose.waitUntil(10_000) { compose.onAllNodes(hasText(context.getString(R.string.default_games_title))).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(context.getString(R.string.start_play_game, OTHER.name))).fetchSemanticsNodes().isNotEmpty() }
             finishAll()
             compose.waitUntil(10_000) { !EngineClient.profilesKnown }
 

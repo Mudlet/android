@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -86,7 +85,7 @@ class GameTourTest {
         assertTrue(none(hasText(string(R.string.tour_skip))))
 
         activate(hasContentDescription(string(R.string.navigate_back)))
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_my_games)))
         showGame()
         waitFor(hasTestTag(GAME_TITLE_TAG))
         compose.waitForIdle()
@@ -132,7 +131,7 @@ class GameTourTest {
         waitFor(hasTestTag(GAME_TITLE_TAG))
         activate(hasContentDescription(string(R.string.navigate_back)))
         // A second game screen would bring Back to Help and about, not to the profile list
-        waitFor(hasText(string(R.string.profiles_title)))
+        waitFor(hasText(string(R.string.start_my_games)))
     }
 
     @Test
@@ -144,7 +143,7 @@ class GameTourTest {
         try {
             waitFor(hasText(string(R.string.engine_stopped_title)))
             // Under the explanation's dialog, so without the checks on one root, which the dialog makes two
-            val show = SemanticsMatcher("shows a game") { it.config.getOrNull(SemanticsActions.OnClick)?.label == string(R.string.game_show) }
+            val show = hasText(string(R.string.start_play))
             compose.onNode(show).performSemanticsAction(SemanticsActions.OnClick)
             waitFor(hasTestTag(GAME_TITLE_TAG))
             Thread.sleep(QUIET_MS)
@@ -162,7 +161,7 @@ class GameTourTest {
         }
     }
 
-    private fun showGame() = activate(SemanticsMatcher("shows a game") { it.config.getOrNull(SemanticsActions.OnClick)?.label == string(R.string.game_show) })
+    private fun showGame() = activate(hasText(string(R.string.start_play)))
 
     /** The card shows step [index] of the six, TalkBack has been told it, and reaches nothing of the game screen. */
     private fun atStep(index: Int) {

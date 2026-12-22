@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -93,9 +92,7 @@ abstract class GameSwipeTestBase(locale: String?) {
 
     /** Shows the profile [name] from the profile list's open games, and takes the engine's setFront for it. */
     protected fun show(name: String) {
-        waitFor(hasText(string(R.string.games_title)))
-        val row = hasContentDescription(string(R.string.game_state, name, string(R.string.connection_connected))) and hasClickAction()
-        waitFor(row)
+        val row = compose.openGameControl(name, string(R.string.game_state, name, string(R.string.connection_connected)))
         compose.onNode(row).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(name, gamma.receive("setFront").getString("name"))
         waitFor(titleReading(name))

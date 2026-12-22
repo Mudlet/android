@@ -167,7 +167,7 @@ class ShareLogTest {
 
     @Test
     fun theGamesLoggingPageListsItsLogs() {
-        activate(hasContentDescription(string(R.string.profile_connect_to, GAME.name)))
+        activate(hasContentDescription(string(R.string.start_play_game, GAME.name)))
         session.profiles(listOf(GAME), session.receive("openProfile"))
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(GAME_TITLE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         session.status("profile", "${GAME.name} loaded")

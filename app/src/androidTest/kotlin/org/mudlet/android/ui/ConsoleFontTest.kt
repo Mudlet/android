@@ -286,6 +286,13 @@ class ConsoleFontTest {
         compose.onNode(hasText(string(R.string.settings_font_close)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         backToTheGame()
         waitFor(hasText(string(R.string.settings_font_lost)))
+        // A newer message takes its place, and it comes back after that one
+        val newer = hasText(string(R.string.send_error, "not connected"))
+        session.status("sendError", "not connected")
+        waitFor(newer)
+        assertEquals("the choice, until its loss was read", id, compose.runOnIdle { Settings.consoleFont.value })
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        waitFor(hasText(string(R.string.settings_font_lost)))
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { Settings.consoleFont.value } == Settings.DEVICE_FONT }
     }

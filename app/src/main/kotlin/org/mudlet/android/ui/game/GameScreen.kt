@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -277,6 +278,16 @@ private fun ProfileGameScreen(
     var padFolded by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf<String?>(null) }
     val snackbars = remember { SnackbarHostState() }
+    val fontLostText = stringResource(R.string.settings_font_lost)
+    // Another message took the place of the lost font's, which the player may not have read
+    var fontLostReplaced by remember { mutableStateOf(false) }
+
+    // For a newer message to show at once
+    fun replaceSnackbar() {
+        val shown = snackbars.currentSnackbarData ?: return
+        if (shown.visuals.message == fontLostText) fontLostReplaced = true
+        shown.dismiss()
+    }
     val scope = rememberCoroutineScope()
     val notSent = stringResource(R.string.input_not_sent)
     val context = LocalContext.current
@@ -320,7 +331,7 @@ private fun ProfileGameScreen(
         LaunchedEffect(sendError) {
             c.sendErrorShown()
             // The newest reason replaces one still showing; launched apart, as sendErrorShown ends this effect
-            snackbars.currentSnackbarData?.dismiss()
+            replaceSnackbar()
             scope.launch { snackbars.showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Long) }
         }
     }
@@ -348,10 +359,14 @@ private fun ProfileGameScreen(
     }
 
     val fontLost = ConsoleFonts.lost
-    val fontLostText = stringResource(R.string.settings_font_lost)
     LaunchedEffect(fontLost) {
         if (!fontLost) return@LaunchedEffect
-        snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
+        do {
+            fontLostReplaced = false
+            snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
+            // The message that replaced it goes first, then this one again
+            withFrameNanos {}
+        } while (fontLostReplaced)
         // Not where the player left this screen first, who may not have seen it: it is said again
         ConsoleFonts.lostTold()
     }
@@ -382,7 +397,7 @@ private fun ProfileGameScreen(
 
     fun hideMapInCorner() {
         Settings.mapInCorner.set(false)
-        snackbars.currentSnackbarData?.dismiss()
+        replaceSnackbar()
         scope.launch {
             if (snackbars.showSnackbar(cornerHidden, cornerUndo, withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
                 Settings.mapInCorner.set(true)

@@ -225,6 +225,9 @@ sealed class SettingEntry(
         override val key get() = LANGUAGE_KEY
     }
 
+    /** The font of the game's text: a row with the current one, which opens the list to pick from, add to and remove from. */
+    class Font(category: SettingsCategory, override val setting: Settings.TextSetting, label: Int, hint: Int, keywords: Int) : Value(category, label, hint, keywords)
+
     /**
      * A whole number: a slider, with buttons a step [less] and [more], its value as [valueText] has it and, for the
      * console's text size, a [sample] of game text at that size.
@@ -725,6 +728,7 @@ val settingsCatalogue: List<SettingEntry> by lazy {
             more = R.string.settings_text_larger,
             sample = true,
         ),
+        SettingEntry.Font(SettingsCategory.APPEARANCE, Settings.consoleFont, R.string.settings_font, R.string.settings_font_hint, R.string.settings_font_keywords),
         SettingEntry.Language(SettingsCategory.APPEARANCE, R.string.settings_language, R.string.settings_language_hint, R.string.settings_language_keywords),
         // Android 12 and later only, which can colour apps from the wallpaper
         if (wallpaperColoursAvailable) {

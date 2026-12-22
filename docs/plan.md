@@ -300,15 +300,15 @@ indent), Color view (the 16 ANSI colours, foreground, background, command colour
 
 **Engine.** `getSettings` and `setSettings` (patch 0011, `THeadlessSession::settings()`) carry the keys `getConfig()`
 knows; encoding is `setServerEncoding()` and the colour palette is `Host` state, so patch 0011 grows (or upstream's
-`getConfig` gains the keys). Fonts: the engine reports `fontFamily`; a font family choice needs bundled fonts (none
-today: `docs/architecture.md`, "Gaps").
+`getConfig` gains the keys). Fonts: the app's own choice, not the profile's (`docs/divergences.md`, "The main console's
+font").
 
 **Pull requests.** One per page, each small:
 1. Connection: server encoding, from Mudlet's list.
 2. Input: command separator, highlight history, show passwords as typed.
 3. Colours: the console palette, from Mudlet's colours, with "let the game change colours" and reset.
 4. Display: OSC 8 links, blinking text, notify on new text while in the background.
-5. Fonts: bundle Mudlet's own console fonts and offer the choice (APK size budget checked).
+5. Fonts: done; Mudlet's two console fonts, and fonts the player adds (`docs/architecture.md`, "The game's font").
 
 **Files.** `ui/settings/SettingsCatalogue.kt`, `data/Settings.kt`, `ui/settings/SettingsPageScreen.kt`, patch 0011,
 `ui/AnsiText.kt` for the palette, strings. One settings PR at a time (same catalogue file); beside non-settings lanes.

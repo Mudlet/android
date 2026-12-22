@@ -72,6 +72,7 @@ import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.ui.CONSOLE_BACKGROUND
 import org.mudlet.android.ui.CONSOLE_FOREGROUND
 import org.mudlet.android.ui.CertificateFacts
+import org.mudlet.android.ui.ConsoleFonts
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.HoverTip
 import org.mudlet.android.ui.ListSegment
@@ -204,6 +205,7 @@ private fun EntryRows(entry: SettingEntry, owner: SettingsOwner, game: String?, 
         is SettingEntry.TypedNumber -> TypedNumberRow(entry, owner)
         is SettingEntry.Colour -> ColourRow(entry, owner)
         is SettingEntry.Language -> LanguageRow(entry)
+        is SettingEntry.Font -> FontRow(entry)
     }
 }
 
@@ -516,8 +518,7 @@ private fun NumberRows(entry: SettingEntry.Number, owner: SettingsOwner) {
                 stringResource(R.string.settings_text_size_sample),
                 Modifier.fillMaxWidth().background(CONSOLE_BACKGROUND).padding(8.dp),
                 color = CONSOLE_FOREGROUND,
-                fontFamily = FontFamily.Monospace,
-                fontSize = size.sp,
+                style = ConsoleFonts.current.style(size.sp),
             )
         }
     }

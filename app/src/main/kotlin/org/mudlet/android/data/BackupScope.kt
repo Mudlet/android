@@ -6,7 +6,7 @@ import java.io.File
  * What of the app's data Android's backup takes, for [MudletBackupAgent]: the profiles, Mudlet's settings, the
  * player's pinned commands and the app's settings go to a cloud backup and to a new phone, though only each profile's
  * latest map and profile save to the cloud; logs and command suggestions, which hold the game's text and what the
- * player typed, only to a new phone. Passwords, sign-in tokens
+ * player typed, and the fonts the player added, only to a new phone. Passwords, sign-in tokens
  * and this device's engine state go nowhere. Anything not named here stays, so a file added later does not travel
  * until someone decides it should.
  */
@@ -15,6 +15,7 @@ object BackupScope {
 
     private const val PROFILES = "mudlet/profiles/"
     private const val SUGGESTIONS = "suggest/"
+    private const val FONTS = FontStore.FOLDER + "/"
     private val SAVE_FOLDERS = setOf("map", "current")
 
     /** The SharedPreferences that travel; `engine` and `ui` hold this device's engine runs and its questions asked. */
@@ -56,6 +57,8 @@ object BackupScope {
             val name = path.removePrefix(SUGGESTIONS)
             return !name.contains('/') && (name.endsWith(".pins") || to == Destination.NEW_PHONE)
         }
+        // Not to the cloud: one font can be more than the 25 MB it takes, past which it takes nothing, the games neither
+        if (path.startsWith(FONTS)) return to == Destination.NEW_PHONE
         return false
     }
 

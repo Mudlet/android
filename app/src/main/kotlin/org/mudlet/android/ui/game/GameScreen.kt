@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -79,6 +80,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.data.PasswordStore
@@ -91,6 +94,7 @@ import org.mudlet.android.protocol.PxRect
 import org.mudlet.android.protocol.RefusedCertificate
 import org.mudlet.android.ui.CertificateFacts
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.ConsoleFonts
 import org.mudlet.android.ui.EngineClient
 import org.mudlet.android.ui.EscapeEnd
 import org.mudlet.android.ui.Feature
@@ -276,6 +280,16 @@ private fun ProfileGameScreen(
     var padFolded by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf<String?>(null) }
     val snackbars = remember { SnackbarHostState() }
+    val fontLostText = stringResource(R.string.settings_font_lost)
+    // Another message took the place of the lost font's, which the player may not have read
+    var fontLostReplaced by remember { mutableStateOf(false) }
+
+    // For a newer message to show at once
+    fun replaceSnackbar() {
+        val shown = snackbars.currentSnackbarData ?: return
+        if (shown.visuals.message == fontLostText) fontLostReplaced = true
+        shown.dismiss()
+    }
     val scope = rememberCoroutineScope()
     val notSent = stringResource(R.string.input_not_sent)
     val context = LocalContext.current
@@ -319,7 +333,7 @@ private fun ProfileGameScreen(
         LaunchedEffect(sendError) {
             c.sendErrorShown()
             // The newest reason replaces one still showing; launched apart, as sendErrorShown ends this effect
-            snackbars.currentSnackbarData?.dismiss()
+            replaceSnackbar()
             scope.launch { snackbars.showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Long) }
         }
     }
@@ -344,6 +358,23 @@ private fun ProfileGameScreen(
         val was = heard.value
         heard.value = state::class
         if (was != null && was != state::class) Announcer.announce(transitionText, assertive = false)
+    }
+
+    val fontLost = ConsoleFonts.lost
+    LaunchedEffect(fontLost) {
+        if (!fontLost) return@LaunchedEffect
+        do {
+            fontLostReplaced = false
+            snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
+            // Again once no message shows nor has just gone, as one queued before a newer one would show ahead of it
+            while (fontLostReplaced) {
+                snapshotFlow { snackbars.currentSnackbarData }.first { it == null }
+                delay(BETWEEN_MESSAGES_MS)
+                if (snackbars.currentSnackbarData == null) break
+            }
+        } while (fontLostReplaced)
+        // Not where the player left this screen first, who may not have seen it: it is said again
+        ConsoleFonts.lostTold()
     }
 
     fun reconnect() = EngineClient.reconnect(passwords::get) { error ->
@@ -372,7 +403,7 @@ private fun ProfileGameScreen(
 
     fun hideMapInCorner() {
         Settings.mapInCorner.set(false)
-        snackbars.currentSnackbarData?.dismiss()
+        replaceSnackbar()
         scope.launch {
             if (snackbars.showSnackbar(cornerHidden, cornerUndo, withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
                 Settings.mapInCorner.set(true)
@@ -571,6 +602,7 @@ private fun ProfileGameScreen(
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { consoleInText.text = it }) {
                     val textSizeSp = Settings.textSize.value
+                    val font = ConsoleFonts.current
                     val colors = ConsoleColors.of(c.status["consoleColors"])
                     // One map on the screen: none behind the text while it is beside it
                     val behind = Settings.mapBehindText.value && !mapBeside
@@ -592,12 +624,13 @@ private fun ProfileGameScreen(
                     } else {
                         null
                     }
-                    ScriptWindowsArea(textSizeSp, Modifier.fillMaxSize().then(covered).then(faint), mapCorner) { consoleModifier, mapperDrawn ->
+                    ScriptWindowsArea(textSizeSp, font, Modifier.fillMaxSize().then(covered).then(faint), mapCorner) { consoleModifier, mapperDrawn ->
                         Console(
                             c.lines,
                             c.tail,
                             c.linesAdded,
                             textSizeSp = textSizeSp,
+                            font = font,
                             colors = colors,
                             onTextSize = Settings.textSize::set,
                             onScreenSize = EngineClient::setGameConsoleSize,
@@ -818,6 +851,9 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     down += native.keyCode
     return true
 }
+
+// Longer than one message takes to follow another
+private const val BETWEEN_MESSAGES_MS = 500L
 
 // Round the pad over the text, from the text area's edges
 private val PAD_OVER_TEXT_MARGIN = 8.dp

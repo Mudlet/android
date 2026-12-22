@@ -429,8 +429,9 @@ object EngineClient {
     /** What the game screen draws a profile's main window on, which the next profile opened starts with. */
     fun setStartMainWindowDevice(device: MainWindowDevice) = keepStartSizes(StartSizes.withDevice(startSizes, startWindow(), device))
 
-    // What decides the sizes besides the window: the app's text size and layout
-    private fun startWindow() = "$window ${Settings.textSize.value} ${ScriptWindowsClient.layoutMode}"
+    // What decides the sizes besides the window: the app's text size, layout and font, the device's own unnamed as in
+    // the sizes stored before there was a choice
+    private fun startWindow() = "$window ${Settings.textSize.value} ${ScriptWindowsClient.layoutMode}" + ConsoleFonts.current.id.let { if (it == Settings.DEVICE_FONT) "" else " $it" }
 
     private fun keepStartSizes(sizes: StartSizes) {
         if (sizes == startSizes) return

@@ -1604,7 +1604,51 @@
          game's text, the map behind the text, the movement pad). The game's own colours never change with them. -->
     <string name="settings_appearance">Appearance</string>
     <!-- Under "Appearance" in the list of settings pages, what that page holds -->
-    <string name="settings_appearance_summary">Language, text size, colours and the map</string>
+    <string name="settings_appearance_summary">Language, text size and font, colours and the map</string>
+    <!-- On the Appearance page, under "Text size": the font of the game's text, as desktop Mudlet's "Font" on "Main
+         display". Tapping it opens the list of fonts -->
+    <string name="settings_font">Font</string>
+    <!-- Under "Font", what it changes. "Monospaced" is the word for a font whose letters are all as wide -->
+    <string name="settings_font_hint">The font of the game\'s text, for every game. In a monospaced one, whose letters are all as wide, maps and tables line up.</string>
+    <!-- Words a player might search the settings for to find "Font", besides the words of its name and description,
+         separated by commas. Use the words a player of your language would search for. Bitstream Vera and Ubuntu Mono
+         are fonts, ttf and otf the endings of font files -->
+    <string name="settings_font_keywords">typeface, fixed width, Bitstream Vera Sans Mono, Ubuntu Mono, ttf, otf, add font</string>
+    <!-- First in the list of fonts, and under "Font" while it is chosen: the font the phone, tablet or TV itself has
+         for monospaced text -->
+    <string name="settings_font_device">Device default</string>
+    <!-- In place of the name of a font the player added that gives itself none -->
+    <string name="settings_font_unnamed">Font without a name</string>
+    <!-- In the list of fonts, in place of the name of one the player added whose file is damaged. It can only be removed -->
+    <string name="settings_font_broken">Font that cannot be opened</string>
+    <!-- Under a font whose letters are of many widths, in the list of fonts, and under "Font" while it is chosen -->
+    <string name="settings_font_not_monospaced">Not monospaced: maps and tables will not line up.</string>
+    <!-- Under "Font", and in a message on the game screen: the font the player added and chose is gone or damaged, as
+         after moving to a new phone -->
+    <string name="settings_font_lost">The font chosen for the game\'s text is missing or damaged. The text is in the device\'s own font.</string>
+    <!-- The button in the list of fonts that opens Android's file picker, for a font of the player's own -->
+    <string name="settings_font_add">Add a font file</string>
+    <!-- The button that closes the list of fonts -->
+    <string name="settings_font_close">Close</string>
+    <!-- Read by a screen reader: the button that removes a font the player added. %1$s is the font's name -->
+    <string name="settings_font_remove">Remove %1$s</string>
+    <!-- In the list of fonts while the file the player picked is copied and checked -->
+    <string name="settings_font_adding">Adding the font…</string>
+    <!-- In the list of fonts once a font was added. %1$s is the font's name -->
+    <string name="settings_font_added">%1$s added</string>
+    <!-- In the list of fonts once a font was removed. %1$s is the font's name -->
+    <string name="settings_font_removed">%1$s removed</string>
+    <!-- In the list of fonts: the file the player picked is not a font, or is of a kind the app does not take. .ttf and
+         .otf are the endings of font files -->
+    <string name="settings_font_not_a_font">That file is not a .ttf or .otf font.</string>
+    <!-- In the list of fonts: the file the player picked is a font, but part of it is missing or wrong -->
+    <string name="settings_font_damaged">That font is damaged, so text cannot be shown in it.</string>
+    <!-- In the list of fonts: the file the player picked is too large. %1$d is a number of megabytes, 32 -->
+    <string name="settings_font_too_large">That font is too large. A font can be up to %1$d MB.</string>
+    <!-- In the list of fonts: the app that has the file did not hand it over, or the device has no space left for it -->
+    <string name="settings_font_not_copied">Could not copy that font. The file could not be read, or the device is full.</string>
+    <!-- A short message on a device with no app to pick files with, as many TVs -->
+    <string name="settings_font_no_picker">This device has no app to pick a file with.</string>
     <!-- First on the Appearance page: the language the app's screens and notifications are shown in, as desktop
          Mudlet's "Interface language". Tapping it opens the list of languages, each named in its own language -->
     <string name="settings_language">Language</string>

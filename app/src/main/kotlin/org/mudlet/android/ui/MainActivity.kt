@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
         }
         EngineClient.init(this)
         Settings.init(this)
+        ConsoleFonts.init(this)
         PtbUpdates.init(this)
         Announcer.init(this)
         explainNotifications = shouldAskForNotifications()

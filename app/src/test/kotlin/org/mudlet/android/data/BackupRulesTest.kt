@@ -88,6 +88,14 @@ class BackupRulesTest {
     }
 
     @Test
+    fun theFontsAddedGoOnlyToANewPhoneAsOneCouldFillACloudBackup() {
+        val path = "fonts/0123456789abcdef.font"
+        assertFalse(takes(path, CLOUD))
+        assertTrue(takes(path, NEW_PHONE))
+        assertTrue("a restore keeps them", BackupScope.restores(path))
+    }
+
+    @Test
     fun theProfilesMudletsSettingsAndPinsGoToBoth() {
         val paths = listOf(
             "mudlet/profiles/My Game/current/2026-11-18#10-00-00.xml",

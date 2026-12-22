@@ -252,9 +252,11 @@ A console draws its rows in the font family a script gave it (`fontFamily`: `set
 monospace, sans serif, serif and cursive fonts its name points to, by words in the name as a label's `font-family` is
 read (`fontFamily()` in `ScriptLabel.kt`): monospace for one with mono, courier, consol or fixed in it, then sans serif
 for sans, serif for serif, slab, times or georgia, sans serif for Roboto, the device's own, or Ubuntu, a proportional
-font Mudlet bundles, and cursive for cursive, comic, script, dancing or coming soon. So Mudlet's own console fonts,
-Bitstream Vera Sans Mono and Ubuntu Mono, are monospace, and so is a name with none of the words, as every console was
-before. The size fits the console's `columns` in its width by the family's average character width, as the engine counts
+font Mudlet bundles, and cursive for cursive, comic, script, dancing or coming soon. A name with none of the words is
+monospace, as every console was before. Mudlet's own console fonts are drawn as themselves (`ConsoleFonts.forWindow`):
+Ubuntu Mono, and Bitstream Vera Sans Mono, which the engine gives every console no script gave a font, while it is the
+player's choice for the main console, and in monospace otherwise. They are monospaced, so their rows fit as monospace's
+do, and Ubuntu Mono's, larger for the same width, are as far apart. The size fits the console's `columns` in its width by the family's average character width, as the engine counts
 them: monospace's cell, or for another family its printable ASCII characters' average, measured once a family at the
 main console's text size, as the cell is, which can differ from Qt's `averageCharWidth()`, the font's OS/2 average, by
 as much as a fifth either way even when the device font is the one the script named, and far more for a CJK font, whose

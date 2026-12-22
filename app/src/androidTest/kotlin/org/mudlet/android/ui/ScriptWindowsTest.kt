@@ -125,6 +125,7 @@ class ScriptWindowsTest {
             EngineClient.front.consoleZoom.reset("chat", 0)
             ScriptWindowsClient.layoutMode = LayoutMode.AUTO
             Settings.blankLines.reset()
+            Settings.consoleFont.reset()
             EngineClient.sessions.forEach { it.settings.clear() }
             Announcer.touchExplorationOverride = null
         }
@@ -599,6 +600,35 @@ class ScriptWindowsTest {
     }
 
     @Test
+    fun aMiniConsoleAScriptGaveUbuntuMonoIsDrawnInItOnTheSameGrid() {
+        assertOnTheGridOfMonospaceInMudlets("ubuntuMono", "Ubuntu Mono")
+        // A gauge of a character it lacks, from a font of wider ones, is squeezed to its columns rather than cut off
+        val gauge = "\u25A0".repeat(40)
+        session.windowText("chat", listOf(gauge))
+        waitUntilDisplayed(gauge)
+        assertFalse("the gauge cut off", layoutOf(hasText(gauge) and inChat).didOverflowWidth)
+        // A line it has itself keeps to the letters' columns
+        val line = "\u2500".repeat(40)
+        session.windowText("chat", listOf(line))
+        waitUntilDisplayed(line)
+        assertEquals("a line squeezed", 1f, layoutOf(hasText(line) and inChat).scaleX, 0f)
+        // Its command line too
+        compose.runOnIdle { Settings.consoleFont.set("bitstreamVeraSansMono") }
+        chatCommandLine(family = "Ubuntu Mono")
+        assertEquals("the command line's font", mudlets("ubuntuMono"), chatCommandLineLayout().layoutInput.style.fontFamily)
+    }
+
+    @Test
+    fun aMiniConsoleInMudletsOwnFontIsDrawnInItOnceThePlayerPicksIt() {
+        compose.runOnIdle { Settings.consoleFont.set("bitstreamVeraSansMono") }
+        assertOnTheGridOfMonospaceInMudlets("bitstreamVeraSansMono", "Bitstream Vera Sans Mono")
+        // Another pick is the main console's alone, as on the desktop
+        compose.runOnIdle { Settings.consoleFont.set("ubuntuMono") }
+        compose.waitForIdle()
+        assertEquals("drawn in monospace", FontFamily.Monospace, layoutOf(hasText(WIDE_ROW) and inChat).layoutInput.style.fontFamily)
+    }
+
+    @Test
     fun aMiniConsoleInADeviceFamilyWhoseNameMatchesNoneStaysMonospace() {
         // One of the device's own fonts, which the engine's setFont() takes, with none of the words in its name
         assertDrawnAsMonospace("Carrois Gothic SC")
@@ -609,7 +639,7 @@ class ScriptWindowsTest {
 
     @Test
     fun aMiniConsolesCommandLineTakesTheConsolesFamilyAtTheThemesSize() {
-        chatCommandLine(family = "Ubuntu Mono")
+        chatCommandLine(family = "Roboto Mono")
         val mono = chatCommandLineLayout()
         assertEquals("a monospace family", FontFamily.Monospace, mono.layoutInput.style.fontFamily)
 
@@ -651,10 +681,10 @@ class ScriptWindowsTest {
     }
 
     // The chat window of [showChat]: with a size in points, so it takes a pinch beside its links' taps, and so in the
-    // Ubuntu Mono [FakeEngine.window] gives a window with a size
+    // Bitstream Vera Sans Mono, drawn as the device's monospace, that [FakeEngine.window] gives a window with a size
     private fun chatWindow() = FakeEngine.window("chat", x = 0, y = 300, w = 800, h = 300, columns = 40, fontSize = 8.0)
 
-    /** The chat window of [showChat] showing the one [row], in Ubuntu Mono: the row's layout. */
+    /** The chat window of [showChat] showing the one [row], in monospace: the row's layout. */
     private fun showChatRow(row: String = NARROW_ROW): TextLayoutResult {
         showChat()
         session.windowText("chat", listOf(row))
@@ -696,6 +726,21 @@ class ScriptWindowsTest {
         assertEquals("the size the columns fit", mono.layoutInput.style.fontSize, row.layoutInput.style.fontSize)
         assertNear("where the row ends", mono.getLineRight(0), row.getLineRight(0))
     }
+
+    // The chat window of [showChat] in the font [family] is drawn in that one of Mudlet's, [id], its columns as wide and
+    // its rows as high as in monospace, bold too, and none squeezed: the engine's grid of it
+    private fun assertOnTheGridOfMonospaceInMudlets(id: String, family: String) {
+        showChatRow(WIDE_ROW)
+        val mono = chatRowIn("Roboto Mono", WIDE_ROW)
+        assertEquals("monospace first", FontFamily.Monospace, mono.layoutInput.style.fontFamily)
+        val row = chatRowIn(family, WIDE_ROW)
+        assertEquals("$family drawn in itself", mudlets(id), row.layoutInput.style.fontFamily)
+        assertNear("where the row ends", mono.getLineRight(0), row.getLineRight(0))
+        assertNear("how high the row is", mono.size.height.toFloat(), row.size.height.toFloat())
+        assertEquals("not squeezed", 1f, row.scaleX, 0f)
+    }
+
+    private fun mudlets(id: String) = compose.runOnIdle { ConsoleFonts.find(id)!!.family }
 
     // How much a row is squeezed sideways: 1 for a row that is not
     private val TextLayoutResult.scaleX get() = layoutInput.style.textGeometricTransform?.scaleX ?: 1f

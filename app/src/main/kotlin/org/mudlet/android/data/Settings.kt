@@ -30,11 +30,20 @@ object Settings {
 
     private const val MAX_BORDER = 1_000_000
 
+    /** The device's own monospace, as [consoleFont] stores it. */
+    const val DEVICE_FONT = "device"
+
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
 
     /** The console's text size in sp, so the system font scale scales it too. */
     val textSize = IntSetting("textSizeSp", default = 14, range = 6..32)
+
+    /**
+     * The font of the game's text, for every game: [DEVICE_FONT], or another of `ConsoleFonts`' ids. Not the font
+     * Mudlet keeps in a game's profile, which stays what desktop or a script made it.
+     */
+    val consoleFont = TextSetting("consoleFont", default = DEVICE_FONT)
 
     /** "Read new text aloud": new game lines are announced while TalkBack is on, as Mudlet's own setting has it. */
     val readNewText = BoolSetting("announceIncomingText", default = true, mudlet = true)
@@ -302,6 +311,7 @@ object Settings {
 
     private val all = listOf(
         textSize,
+        consoleFont,
         readNewText,
         advertiseScreenReader,
         blankLines,
@@ -526,7 +536,7 @@ object Settings {
             prefs?.edit { write(this, v) }
         }
 
-        @VisibleForTesting
+        /** Back to [default], what the app starts with. */
         fun reset() = set(default)
 
         /** Back to what Mudlet starts a profile with. */

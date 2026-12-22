@@ -77,8 +77,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -112,6 +110,7 @@ import org.mudlet.android.protocol.matchStarts
 import org.mudlet.android.protocol.selectedSpan
 import org.mudlet.android.protocol.selectionItems
 import org.mudlet.android.ui.ConsoleColors
+import org.mudlet.android.ui.ConsoleFont
 import org.mudlet.android.ui.ConsoleLinksClient
 import org.mudlet.android.ui.UiLine
 import org.mudlet.android.ui.ansiText
@@ -147,7 +146,7 @@ private val EDGE_SCROLL_MOST = 12.dp
 private const val EDGE_SCROLL_FRAME_MS = 16L
 
 /**
- * The game's text: [lines], then [tail] (the prompt), in their colours and styles, at [textSizeSp] in [colors]. At the
+ * The game's text: [lines], then [tail] (the prompt), in their colours and styles, at [textSizeSp] in [font] and [colors]. At the
  * bottom it follows new lines; scrolled up, it stays where it is and offers a button back to the bottom that counts the
  * lines that came meanwhile. [linesAdded] is the profile session's count, which numbers the lines.
  *
@@ -195,6 +194,7 @@ fun Console(
     tail: UiLine?,
     linesAdded: Long,
     textSizeSp: Int,
+    font: ConsoleFont,
     colors: ConsoleColors,
     onTextSize: (Int) -> Unit,
     onScreenSize: (columns: Int, rows: Int) -> Unit,
@@ -216,10 +216,11 @@ fun Console(
     val listState = rememberLazyListState()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = remember(textSizeSp) { TextStyle(fontFamily = FontFamily.Monospace, fontSize = textSizeSp.sp) }
+    val style = remember(textSizeSp, font) { font.style(textSizeSp.sp) }
     val cell = remember(measurer, density, style) {
-        val row = measurer.measure("M".repeat(CELLS_MEASURED), style, softWrap = false)
-        CellSize(row.getLineRight(0) / CELLS_MEASURED, row.size.height)
+        val sample = font.widthSample("M".repeat(CELLS_MEASURED))
+        val row = measurer.measure(sample, style, softWrap = false)
+        CellSize(row.getLineRight(0) / sample.length, row.size.height)
     }
     // Each side rounded on its own, as contentPadding does
     val sidePaddingPx = with(density) { CONSOLE_SIDE_PADDING.roundToPx() * 2 }
@@ -229,7 +230,8 @@ fun Console(
     val latestOnTextSize by rememberUpdatedState(onTextSize)
     val latestOnScreenSize by rememberUpdatedState(onScreenSize)
 
-    LaunchedEffect(cell, sidePaddingPx) {
+    // Again for a font of the same cell: the sizes the next profile starts with are kept by font
+    LaunchedEffect(cell, sidePaddingPx, font) {
         snapshotFlow { cell.fit(consoleSize, sidePaddingPx) }.filterNotNull().distinctUntilChanged().collectLatest { (columns, rows) ->
             delay(SCREEN_SIZE_SETTLE_MS)
             latestOnScreenSize(columns, rows)
@@ -720,7 +722,7 @@ private fun SelectionHandles(places: () -> List<HandlePlace>, color: Color) {
 @Composable
 private fun blinkClock(): State<Long> = produceState(0L) { while (true) withFrameMillis { value = it } }
 
-/** One character of the console's monospaced font: its advance, which may be a fraction of a pixel, and line height. */
+/** One character of the console's font, an average one where it is not monospaced: its advance, which may be a fraction of a pixel, and line height. */
 private data class CellSize(val width: Float, val height: Int) {
     /** The columns and rows that fit in [console], [sidePaddingPx] narrower; null before the console is laid out. */
     fun fit(console: IntSize, sidePaddingPx: Int): Pair<Int, Int>? {

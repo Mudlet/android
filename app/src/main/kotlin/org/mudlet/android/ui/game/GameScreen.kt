@@ -49,7 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -80,6 +80,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.mudlet.android.R
 import org.mudlet.android.data.PasswordStore
@@ -364,8 +366,12 @@ private fun ProfileGameScreen(
         do {
             fontLostReplaced = false
             snackbars.showSnackbar(fontLostText, withDismissAction = true, duration = SnackbarDuration.Long)
-            // The message that replaced it goes first, then this one again
-            withFrameNanos {}
+            // Again once no message shows nor has just gone, as one queued before a newer one would show ahead of it
+            while (fontLostReplaced) {
+                snapshotFlow { snackbars.currentSnackbarData }.first { it == null }
+                delay(BETWEEN_MESSAGES_MS)
+                if (snackbars.currentSnackbarData == null) break
+            }
         } while (fontLostReplaced)
         // Not where the player left this screen first, who may not have seen it: it is said again
         ConsoleFonts.lostTold()
@@ -845,6 +851,9 @@ private fun sentToKeyBindings(event: KeyEvent, windows: ScriptWindowsClient, dow
     down += native.keyCode
     return true
 }
+
+// Longer than one message takes to follow another
+private const val BETWEEN_MESSAGES_MS = 500L
 
 // Round the pad over the text, from the text area's edges
 private val PAD_OVER_TEXT_MARGIN = 8.dp

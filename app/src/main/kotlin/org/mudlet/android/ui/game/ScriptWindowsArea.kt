@@ -680,8 +680,8 @@ private fun WindowConsole(
                     val row = remember(lines[i]) { ansiText(lines[i]) }
                     // Monospace's rows fit their columns as they are, so only a proportional family's are measured,
                     // and those in a font of Mudlet's with a character it may lack, which comes from a wider one
-                    val measured = proportional
-                    val rowStyle = if (measured) remember(metrics, row, style, available, columns) { squeezed(metrics.measurer, row, style, available, columns) } else style
+                    val measured = proportional || (mudlets != null && lines[i].text.any { it.code > LAST_LATIN })
+                    val rowStyle = if (measured) remember(metrics, row, style, available, columns) { squeezed(metrics.measurer, row, style, available, columns, monospaced = false) } else style
                     val rowSpans = spans[i]
                     val rowLinks = if (rowSpans.isEmpty()) {
                         null
@@ -713,12 +713,17 @@ private fun WindowConsole(
  * letter, count for nothing, a background they have then cut off with the rest. A console with no grid yet is not
  * squeezed: its rows are cut off. A squeezed row is laid out in [TextMotion.Animated], whose letters' widths are not
  * rounded to whole pixels, so the squeezed row is as wide as the scale makes it.
+ *
+ * In a [monospaced] family only a row wider than its columns is squeezed, by characters from another font: one in the
+ * family's own, past the edge by its widths' rounding, stays on the grid of the rows around it.
  */
-private fun squeezed(measurer: TextMeasurer, text: AnnotatedString, style: TextStyle, available: Int, columns: Int): TextStyle {
+private fun squeezed(measurer: TextMeasurer, text: AnnotatedString, style: TextStyle, available: Int, columns: Int, monospaced: Boolean): TextStyle {
     if (columns <= 0 || available <= SQUEEZE_SPARE_PX || available == Constraints.Infinity) return style
     val shown = text.subSequence(0, text.text.take(ConsoleCells.end(text.text, columns)).trimEnd().length)
     fun widthIn(rowStyle: TextStyle) = measurer.measure(shown, rowStyle, softWrap = false, maxLines = 1).multiParagraph.intrinsics.maxIntrinsicWidth
-    if (widthIn(style) <= available) return style
+    val width = widthIn(style)
+    if (width <= available) return style
+    if (monospaced && width <= measurer.measure("M".repeat(columns), style, softWrap = false, maxLines = 1).multiParagraph.intrinsics.maxIntrinsicWidth + 1) return style
     val linear = style.merge(TextStyle(textMotion = TextMotion.Animated))
     val unrounded = widthIn(linear)
     val scaleX = ((available - SQUEEZE_SPARE_PX) / unrounded).coerceAtMost(1f)

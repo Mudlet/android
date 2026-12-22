@@ -607,6 +607,11 @@ class ScriptWindowsTest {
         session.windowText("chat", listOf(gauge))
         waitUntilDisplayed(gauge)
         assertFalse("the gauge cut off", layoutOf(hasText(gauge) and inChat).didOverflowWidth)
+        // A line it has itself keeps to the letters' columns
+        val line = "\u2500".repeat(40)
+        session.windowText("chat", listOf(line))
+        waitUntilDisplayed(line)
+        assertEquals("a line squeezed", 1f, layoutOf(hasText(line) and inChat).scaleX, 0f)
         // Its command line too
         compose.runOnIdle { Settings.consoleFont.set("bitstreamVeraSansMono") }
         chatCommandLine(family = "Ubuntu Mono")

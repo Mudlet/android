@@ -288,6 +288,9 @@ class ConsoleFontTest {
         waitFor(hasText(string(R.string.settings_font_lost)))
         // A newer message takes its place, and it comes back after that one
         val newer = hasText(string(R.string.send_error, "not connected"))
+        // Shown only as the answer to something just sent
+        compose.runOnIdle { assertTrue(EngineClient.front.sendCommand("north")) }
+        session.receive("send")
         session.status("sendError", "not connected")
         waitFor(newer)
         assertEquals("the choice, until its loss was read", id, compose.runOnIdle { Settings.consoleFont.value })

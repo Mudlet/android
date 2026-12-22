@@ -115,7 +115,7 @@ class ConsoleFontTest {
         openTheFontList()
         checkAccessibility(isDialog())
         pick(UBUNTU)
-        assertEquals("ubuntuMono", compose.runOnIdle { Settings.consoleFont.value })
+        assertEquals(ConsoleFonts.UBUNTU, compose.runOnIdle { Settings.consoleFont.value })
         compose.onNode(fontRow(UBUNTU)).assertIsDisplayed()
         backToTheGame()
 
@@ -136,27 +136,33 @@ class ConsoleFontTest {
         add(font("UbuntuMono-R.ttf"))
         val added = compose.runOnIdle { Settings.consoleFont.value }
         openTheGameScreen()
-        for (id in listOf(Settings.DEVICE_FONT, "bitstreamVeraSansMono", "ubuntuMono", added)) {
+        // How far from the plain text's width each style is, as a share of it
+        fun strays(id: String): Map<String, Float> {
             compose.runOnIdle { Settings.consoleFont.set(id) }
             val plain = width("plain $id")
-            for ((style, name) in listOf(RUN_BOLD to "bold", RUN_ITALIC to "italic", (RUN_BOLD or RUN_ITALIC) to "both")) {
+            return listOf(RUN_BOLD to "bold", RUN_ITALIC to "italic", (RUN_BOLD or RUN_ITALIC) to "both").associate { (style, name) ->
                 val text = "$name $id"
                 session.line(nextSeq++, text, listOf(listOf(0, text.length, -1, -1, style, 0)))
                 waitFor(hasText(text))
-                assertNear("$name in $id", plain, width(text, shown = true), plain * 0.005f)
+                name to abs(width(text, shown = true) / plain - 1)
             }
         }
+        // Mudlet's have faces of their own for each. An added font's are made from its plain one, as the device's are,
+        // whose slanted letters Android does not round to whole pixels on a screen of few, as it does upright ones
+        for (id in listOf(ConsoleFonts.VERA, ConsoleFonts.UBUNTU)) for ((style, by) in strays(id)) assertTrue("$style in $id is off by $by", by < 0.005f)
+        val devices = strays(Settings.DEVICE_FONT)
+        for ((style, by) in strays(added)) assertTrue("$style in a font added is off by $by, in the device's by ${devices[style]}", by <= devices.getValue(style) + 0.01f)
 
         // A game's box in Vera, which has no box drawing: the device's monospace has it, in columns as wide as Vera's
         val box = "\u250C" + "\u2500".repeat(20) + "\u2510"
         compose.runOnIdle { Settings.consoleFont.reset() }
         val device = width("plain again")
         val inDevice = width(box) / device
-        compose.runOnIdle { Settings.consoleFont.set("bitstreamVeraSansMono") }
+        compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.VERA) }
         val vera = width("plain in Vera")
         assertNear("a box in columns of Vera, as in the device's font", inDevice, width(box, shown = true) / vera, 0.02f)
         // Ubuntu Mono has its own
-        compose.runOnIdle { Settings.consoleFont.set("ubuntuMono") }
+        compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.UBUNTU) }
         assertNear("a box in Ubuntu Mono", width("plain Ubuntu"), width(box, shown = true), 0.1f)
     }
 
@@ -183,10 +189,10 @@ class ConsoleFontTest {
     fun aFontPickedWhileAnotherIsCopiedStays() {
         compose.runOnIdle {
             ConsoleFonts.add(instrumentation.targetContext, Uri.fromFile(font("VeraMono.ttf")))
-            Settings.consoleFont.set("ubuntuMono")
+            Settings.consoleFont.set(ConsoleFonts.UBUNTU)
         }
         compose.waitUntil(WAIT_MS) { compose.runOnIdle { ConsoleFonts.outcome } == ConsoleFonts.Outcome.Added(VERA) }
-        assertEquals("ubuntuMono", compose.runOnIdle { Settings.consoleFont.value })
+        assertEquals(ConsoleFonts.UBUNTU, compose.runOnIdle { Settings.consoleFont.value })
     }
 
     @Test
@@ -194,8 +200,11 @@ class ConsoleFontTest {
         // Added, the very font the app has too
         add(font("UbuntuMono-R.ttf"))
         openTheGameScreen()
+        // What the main window's size in Mudlet's pixels is worked out from
+        session.mainArea(800, 600, 100, 40, 0, 0, 800, 600)
+        compose.waitUntil(WAIT_MS) { compose.runOnIdle { EngineClient.front.windows.state.charWidth } != null }
         val size = settledScreenSize()
-        compose.runOnIdle { Settings.consoleFont.set("ubuntuMono") }
+        compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.UBUNTU) }
         assertEquals(size, settledScreenSize())
 
         val read = session.controlReceived.size

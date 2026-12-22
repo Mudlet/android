@@ -58,10 +58,10 @@ import java.util.Base64
 import java.util.concurrent.CompletableFuture
 
 /**
- * Screenshots of the profile list, the game screen with the map behind its text, connected, with a line selected and
+ * Screenshots of the profile list, the game screen with the map behind its text, connected, in Ubuntu Mono, with a line selected and
  * Android's text toolbar beside it, with its movement pad in
  * each of its four designs and after a drop, the
- * settings (the hub, a search and seven pages, one as a change says it waits for the next connection, and in light
+ * settings (the hub, a search, seven pages and the list of fonts, one page as a change says it waits for the next connection, and in light
  * mode the hub and a page side by side on a tablet), the input line keeping the command sent, the
  * map in front with a downloaded map and dragged off the player, a room's exits on it edited with the rooms found by
  * part of a name, the game sheet with two games open, and a trigger's page, at its top, at its Lua, with the keyboard
@@ -83,7 +83,10 @@ class ScreenshotTest {
 
     @After
     fun defaults() {
-        compose.runOnIdle { Settings.mapBehindText.reset() }
+        compose.runOnIdle {
+            Settings.mapBehindText.reset()
+            Settings.consoleFont.reset()
+        }
     }
 
     @Test
@@ -120,6 +123,10 @@ class ScreenshotTest {
         session.status("connection", "connected")
         compose.waitUntil(WAIT_MS) { EngineClient.front.status["connection"] == "connected" }
         save("game-$mode")
+        // The same in Ubuntu Mono
+        compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.UBUNTU) }
+        save("game-font-$mode")
+        compose.runOnIdle { Settings.consoleFont.reset() }
         // A line selected, with Android's floating text toolbar beside it
         fun gameLine(i: Int) = hasText(GAME_LINES[i].first, substring = true) and SemanticsMatcher("a line") { it.config.getOrNull(SemanticsActions.CustomActions) != null }
         val selectedLine = gameLine(1)
@@ -211,6 +218,12 @@ class ScreenshotTest {
         activate(hasText(string(R.string.settings_appearance)))
         waitFor(hasText(string(R.string.settings_text_size)))
         save("settings-appearance-$mode")
+        // The fonts of the game's text, each in itself
+        activate(hasText(string(R.string.settings_font)))
+        waitFor(hasText(string(R.string.settings_font_add)))
+        save("settings-font-$mode")
+        compose.onNode(hasText(string(R.string.settings_font_close)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasText(string(R.string.settings_text_size)))
         activate(hasContentDescription(string(R.string.navigate_back)))
         compose.scrollSettingsHubTo(hasText(string(R.string.settings_connection)))
         activate(hasText(string(R.string.settings_connection)))

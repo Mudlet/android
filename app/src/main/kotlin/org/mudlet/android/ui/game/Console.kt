@@ -219,7 +219,7 @@ fun Console(
     val style = remember(textSizeSp, font) { font.style(textSizeSp.sp) }
     val cell = remember(measurer, density, style) {
         val sample = font.widthSample("M".repeat(CELLS_MEASURED))
-        val row = measurer.measure(sample, style, softWrap = false)
+        val row = measurer.measure(sample, org.mudlet.android.ui.ConsoleFonts.DEVICE.style(textSizeSp.sp), softWrap = false)
         CellSize(row.getLineRight(0) / sample.length, row.size.height)
     }
     // Each side rounded on its own, as contentPadding does
@@ -231,7 +231,7 @@ fun Console(
     val latestOnScreenSize by rememberUpdatedState(onScreenSize)
 
     // Again for a font of the same cell: the sizes the next profile starts with are kept by font
-    LaunchedEffect(cell, sidePaddingPx, font) {
+    LaunchedEffect(cell, sidePaddingPx) {
         snapshotFlow { cell.fit(consoleSize, sidePaddingPx) }.filterNotNull().distinctUntilChanged().collectLatest { (columns, rows) ->
             delay(SCREEN_SIZE_SETTLE_MS)
             latestOnScreenSize(columns, rows)

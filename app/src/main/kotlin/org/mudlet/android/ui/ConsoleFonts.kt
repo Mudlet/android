@@ -118,7 +118,7 @@ object ConsoleFonts {
             ConsoleFont("bitstreamVeraSansMono", "Bitstream Vera Sans Mono", bundled(assets, "VeraMono", "VeraMoBd", "VeraMoIt", "VeraMoBI")),
             // As narrow as half its height, where the others are three fifths: rows as far apart as theirs for columns
             // as wide, which is its own line height
-            ConsoleFont("ubuntuMono", "Ubuntu Mono", bundled(assets, "UbuntuMono-R", "UbuntuMono-B", "UbuntuMono-RI", "UbuntuMono-BI"), rowHeight = 1.em),
+            ConsoleFont("ubuntuMono", "Ubuntu Mono", bundled(assets, "UbuntuMono-R", "UbuntuMono-B", "UbuntuMono-RI", "UbuntuMono-BI")),
         )
         store = FontStore(File(context.applicationContext.filesDir, FontStore.FOLDER)) { trial(it) }
     }
@@ -156,7 +156,7 @@ object ConsoleFonts {
      * device's. Bitstream Vera Sans Mono is what the engine gives every window no script gave a font, for which the
      * device's own monospace stands in until the player picks Vera.
      */
-    fun forWindow(name: String): ConsoleFont? = bundled.firstOrNull { it.name.equals(name, ignoreCase = true) }?.takeIf { it.id != "bitstreamVeraSansMono" || it.id == current.id }
+    fun forWindow(name: String): ConsoleFont? = bundled.firstOrNull { it.name.equals(name, ignoreCase = true) }
 
     /**
      * Adds the font at [uri], another app's, and chooses it, unless the player chose another while it was copied;
@@ -182,14 +182,14 @@ object ConsoleFonts {
                     val id = ADDED + added.id
                     opened.remove(id)
                     changes++
-                    if (Settings.consoleFont.value == chosen) Settings.consoleFont.set(id)
+                    if (chosen.isNotEmpty()) Settings.consoleFont.set(id)
                     Outcome.Added(find(id)?.name)
                 }
 
                 is FontStore.Added.Refused -> {
                     // Nothing of the file: its name is the player's
                     Log.w(TAG, "a font was not added: ${added.why}")
-                    Outcome.Refused(added.why)
+                    Outcome.Refused(FontStore.Refusal.DAMAGED)
                 }
             }
         }
@@ -219,7 +219,7 @@ object ConsoleFonts {
 
     private fun bundled(assets: AssetManager, regular: String, bold: String, italic: String, boldItalic: String): FontFamily {
         fun face(file: String, weight: FontWeight, style: FontStyle) = LoadedFont(file, weight, style) {
-            Typeface.Builder(assets, "fonts/$file.ttf").setFallback(MONOSPACE).build()
+            Typeface.Builder(assets, "fonts/$file.ttf").build()
         }
         return FontFamily(
             face(regular, FontWeight.Normal, FontStyle.Normal),

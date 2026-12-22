@@ -153,14 +153,18 @@ class ConsoleFontTest {
         val devices = strays(Settings.DEVICE_FONT)
         for ((style, by) in strays(added)) assertTrue("$style in a font added is off by $by, in the device's by ${devices[style]}", by <= devices.getValue(style) + 0.01f)
 
-        // A game's box in Vera, which has no box drawing: the device's monospace has it, in columns as wide as Vera's
+        // A game's box and narrow Cyrillic letters in Vera, which has neither: as many columns as in the device's font,
+        // not the letters' own widths, as in the sans serif Android would give them by itself
         val box = "\u250C" + "\u2500".repeat(20) + "\u2510"
+        val cyrillic = "\u0456".repeat(20)
         compose.runOnIdle { Settings.consoleFont.reset() }
         val device = width("plain again")
+        val cyrillicInDevice = width(cyrillic) / device
         val inDevice = width(box) / device
         compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.VERA) }
         val vera = width("plain in Vera")
         assertNear("a box in columns of Vera, as in the device's font", inDevice, width(box, shown = true) / vera, 0.02f)
+        assertNear("Cyrillic in columns of Vera, as in the device's font", cyrillicInDevice, width(cyrillic, shown = true) / vera, 0.02f)
         // Ubuntu Mono has its own
         compose.runOnIdle { Settings.consoleFont.set(ConsoleFonts.UBUNTU) }
         assertNear("a box in Ubuntu Mono", width("plain Ubuntu"), width(box, shown = true), 0.1f)

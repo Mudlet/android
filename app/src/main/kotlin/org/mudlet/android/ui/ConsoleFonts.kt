@@ -61,7 +61,7 @@ class ConsoleFont internal constructor(
  * monospaced ones Mudlet's desktop app has, from the app's assets, and those the player added ([FontStore]).
  *
  * A character a font lacks is drawn in the device's monospace, then in what Android draws one that lacks it in, as
- * wide as those have it: Bitstream Vera Sans Mono has no box drawing, and its characters are as wide as the device's.
+ * wide as those have it: Bitstream Vera Sans Mono has no Cyrillic nor box drawing, and is as wide as the device's.
  */
 object ConsoleFonts {
     // The ids Settings.consoleFont stores, beside Settings.DEVICE_FONT; an added font's is ADDED and its FontStore id

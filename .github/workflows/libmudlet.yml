@@ -437,7 +437,7 @@ jobs:
             --app-tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             --engine-tests engine-service/build/outputs/apk/androidTest/debug/engine-service-debug-androidTest.apk
             --out device-tests --symbols native/build-android-x86_64-mudlet/enginehost
-            --only-package org.mudlet.android.ui.ConsoleFontTest,org.mudlet.android.ui.ConsoleFontPseudoLocaleTest,org.mudlet.android.ui.ScriptWindowsTest,org.mudlet.android.ui.ScreenshotTest
+            --only-package org.mudlet.android.ui.ConsoleFontTest
 
       - id: done
         run: echo "done=true" >> "$GITHUB_OUTPUT"

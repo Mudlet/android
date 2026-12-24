@@ -175,6 +175,28 @@ class ScriptItemsClientTest {
     }
 
     @Test
+    fun aRefusedStepKeepsThoseBehindItInTheirOrderAndAMoveToAFolderDropsTheItemsOwn() {
+        listed(three)
+        val combat = ScriptItemKey(ScriptItemKind.ALIAS, 1)
+        assertTrue(scripts.step(combat, up = false))
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 3), up = true))
+        scripts.onRefused("moveScriptItem", "a trigger is running", null)
+        assertTrue(scripts.step(key, up = false))
+        assertEquals("still behind the first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.move(key, 1))
+        take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, list.getLong("id"))))
+        assertEquals("the list after the move to the folder comes first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[0], three[1].copy(parent = 1), three[2]), list.getLong("id") + 1)))
+        take("scriptItems")
+        assertEquals(3, take("moveScriptItem").getInt("item"))
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
     fun aStepOverItemsAloneCountsItemsAlone() {
         listed(three)
         assertFalse(scripts.canStep(key, up = true, alike = true))

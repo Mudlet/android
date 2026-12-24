@@ -72,8 +72,8 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
     fun luaProblem(key: ScriptItemKey): LuaProblem? = problems[key]?.problem
 
     private sealed interface Pending {
-        /** A scriptItems; with the [move] it follows, which it tells of unless the engine refused it. */
-        data class List(val kind: ScriptItemKind, val move: Move? = null) : Pending
+        /** A scriptItems; with the [move] it follows, which it tells of unless the engine [refused] it. */
+        data class List(val kind: ScriptItemKind, val move: Move? = null, val refused: Boolean = false) : Pending
 
         data class Item(val key: ScriptItemKey) : Pending
 
@@ -195,6 +195,8 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
      * [ProfileSession.send].
      */
     fun move(key: ScriptItemKey, parent: Int): Boolean {
+        // A step of it that still waits was among the items where it is, not where it goes
+        steps.removeAll { it.key == key }
         val position = listed[key.kind].orEmpty().count { it.parent == parent && it.id != key.id }
         return move(key, parent, position, step = null)
     }
@@ -300,7 +302,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         val id = message.replyTo.asId()
         val asked = pending.remove(id) as? Pending.List ?: return false
         listed[asked.kind] = message.items.withoutHidden(asked.kind, deletedSince.remove(id).orEmpty())
-        asked.move?.let { moved(asked.kind, it) }
+        asked.move?.takeIf { !asked.refused }?.let { moved(asked.kind, it) }
         takeSteps(asked.kind)
         return true
     }
@@ -396,7 +398,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
     fun onRefused(request: String, reason: String, replyTo: Any?) {
         // A move is answered only when refused, and with no id: what is refused is the first not answered by its list yet
         if (request == "moveScriptItem") {
-            pending.entries.firstOrNull { (_, asked) -> asked is Pending.List && asked.move != null }?.let { it.setValue((it.value as Pending.List).copy(move = null)) }
+            pending.entries.firstOrNull { (_, asked) -> asked is Pending.List && asked.move != null && !asked.refused }?.let { it.setValue((it.value as Pending.List).copy(refused = true)) }
         }
         val asked = pending.remove(replyTo.asId())
         if (asked is Pending.Search) return

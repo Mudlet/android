@@ -3134,6 +3134,8 @@
     <string name="scripts_move_inside_item">It is inside an item that is not a folder, where the order cannot be changed here.</string>
     <!-- Under a folder of a Mudlet module in the list of folders to move an item to, and in the menu of an item in a module. A module's file is only written when its "sync" is on in Mudlet -->
     <string name="scripts_move_in_module">In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced.</string>
+    <!-- Over the list of folders to move an item to, for an item that is in a Mudlet module now -->
+    <string name="scripts_move_out_of_module">It is in a module, which brings it back there when the game is next opened, unless the module is synced.</string>
     <!-- Over the list of folders to move the folder a package came in to; %1$s is the package's name -->
     <string name="scripts_move_package">Uninstalling or updating %1$s removes this folder only while it is at the top level. In another folder it stays, and an update adds a second copy.</string>
     <!-- The title of the sheet that lists the folders a script item can be moved to; %1$s is the item's name -->

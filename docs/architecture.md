@@ -1554,7 +1554,8 @@ kept by `ScriptItemsClient`:
   - Mudlet's uninstall takes a package's folder at the top level only, on the desktop too, so one moved into another
     folder stays, and an update adds a second copy beside it. The sheet says so for such a folder.
   - What goes into a module, or changes place in it, is written to the module's file alone, and only while the module is
-    synced, so else it is gone when the profile is next opened, as on the desktop. The sheet and the menu say so.
+    synced, so else it is gone when the profile is next opened, and what was moved out is back, as on the desktop. The
+    sheet and the menu say so.
   - A step goes over an item deleted with its Undo offered, which the engine still counts (`stepPosition`), and over a
     module's folder, as Mudlet loads the modules after the profile's own items each time. An item
     inside one that is not a folder (a trigger's chain, an offset timer) can only leave it: the engine puts items in

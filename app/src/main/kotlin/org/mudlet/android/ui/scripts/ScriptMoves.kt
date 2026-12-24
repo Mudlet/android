@@ -12,6 +12,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +62,7 @@ internal class ItemMoves(private val scripts: ScriptItemsClient, private val key
         scripts.step(key, up, alike)
     }
 
-    /** Asks for the items again: a page may be open long after the library listed them, and a step counts places. */
+    /** Asks for the items again: a script may have changed them since, and a step counts places. */
     fun refresh() {
         scripts.ask(key.kind)
     }
@@ -78,6 +79,8 @@ internal fun rememberItemMoves(scripts: ScriptItemsClient, key: ScriptItemKey, a
 /** A menu's entries that move an item, each off where [moves] has nowhere for it, with why it stays where something keeps it. */
 @Composable
 internal fun MoveMenuItems(moves: ItemMoves, onPicked: () -> Unit) {
+    // A menu has its entries only while it is open, so this is as it opens
+    LaunchedEffect(moves) { moves.refresh() }
     val stays = moves.stays
     if (stays != Stays.MODULE) {
         MoveMenuItem(stringResource(R.string.scripts_move_to), R.drawable.ic_drive_file_move, moves.targets.isNotEmpty()) {
@@ -119,12 +122,8 @@ private fun MoveMenuItem(text: String, @DrawableRes icon: Int, enabled: Boolean,
 internal fun MoveButton(moves: ItemMoves, name: String) {
     if (moves.item == null) return
     var menu by remember { mutableStateOf(false) }
-    val open = {
-        moves.refresh()
-        menu = true
-    }
     Box {
-        HoverTip(stringResource(R.string.scripts_move, name)) { IconButton(open) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
+        HoverTip(stringResource(R.string.scripts_move, name)) { IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
         DropdownMenu(menu, { menu = false }) { MoveMenuItems(moves) { menu = false } }
     }
 }
@@ -143,7 +142,7 @@ internal fun MoveItemSheet(moves: ItemMoves, name: String) {
     val targets = moves.targets
     if (targets.isEmpty()) return
     val note = when (val packageName = moves.packageMoved) {
-        null -> if (moves.inModule) stringResource(R.string.scripts_move_in_module) else null
+        null -> if (moves.inModule) stringResource(R.string.scripts_move_out_of_module) else null
         else -> stringResource(R.string.scripts_move_package, packageName)
     }
     MoveSheet(name, moves.listed, targets, note, onDismiss = { moves.choosing = false }) { parent ->

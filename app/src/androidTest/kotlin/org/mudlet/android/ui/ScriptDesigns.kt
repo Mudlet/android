@@ -174,11 +174,12 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == name || it.text.endsWith(string(R.string.scripts_path_separator) + name) }
     } and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(library)
 
-    /** A long press on [name]'s row, by the action TalkBack has for it, which opens its menu. */
+    /** A long press on the trigger [name]'s row, by the action TalkBack has for it, which opens its menu and lists the triggers again. */
     fun openMenuOf(name: String) {
         waitFor(rowOf(name))
         compose.onNode(library).performScrollToNode(rowOf(name))
         compose.onNode(rowOf(name)).performSemanticsAction(SemanticsActions.OnLongClick)
+        items("trigger", received("scriptItems"))
         compose.waitForIdle()
     }
 

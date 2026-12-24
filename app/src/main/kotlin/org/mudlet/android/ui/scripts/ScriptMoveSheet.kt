@@ -23,14 +23,17 @@ import org.mudlet.android.protocol.ScriptItemNode
 /**
  * The sheet that moves the item named [name]: a row for each of [targets], the folders of [listed] it can go in (null
  * for the top level), each with the folders it is in, as names repeat; a tap gives [onPick] the folder's id, 0 for the
- * top level.
+ * top level. [note], if any, is over them.
  */
 @Composable
-internal fun MoveSheet(name: String, listed: List<ScriptItemNode>, targets: List<ScriptItemNode?>, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+internal fun MoveSheet(name: String, listed: List<ScriptItemNode>, targets: List<ScriptItemNode?>, note: String?, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val separator = stringResource(R.string.scripts_path_separator)
     val unnamed = stringResource(R.string.scripts_unnamed)
     TitledSheet(stringResource(R.string.scripts_move_title, name), stringResource(R.string.scripts_move_close), onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            if (note != null) {
+                Text(note, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
             for (target in targets) {
                 val text = if (target == null) {
                     stringResource(R.string.scripts_move_top)

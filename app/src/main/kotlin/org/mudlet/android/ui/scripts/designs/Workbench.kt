@@ -2,7 +2,6 @@ package org.mudlet.android.ui.scripts.designs
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,6 +70,11 @@ import org.mudlet.android.ui.scripts.LuaField
 import org.mudlet.android.ui.scripts.LuaFunction
 import org.mudlet.android.ui.scripts.LuaKeys
 import org.mudlet.android.ui.scripts.LuaProblemLine
+import org.mudlet.android.ui.scripts.ModuleFolderNote
+import org.mudlet.android.ui.scripts.MoveButton
+import org.mudlet.android.ui.scripts.MoveItemSheet
+import org.mudlet.android.ui.scripts.MoveMenu
+import org.mudlet.android.ui.scripts.MoveMenuItems
 import org.mudlet.android.ui.scripts.NameField
 import org.mudlet.android.ui.scripts.NotRunningBanner
 import org.mudlet.android.ui.scripts.RowStatus
@@ -87,7 +91,9 @@ import org.mudlet.android.ui.scripts.VariablesChip
 import org.mudlet.android.ui.scripts.adds
 import org.mudlet.android.ui.scripts.fieldWidth
 import org.mudlet.android.ui.scripts.holdsItems
+import org.mudlet.android.ui.scripts.opensAndMoves
 import org.mudlet.android.ui.scripts.pathTo
+import org.mudlet.android.ui.scripts.rememberItemMoves
 import org.mudlet.android.ui.scripts.rememberItemPage
 import org.mudlet.android.ui.scripts.rememberLuaFieldState
 import org.mudlet.android.ui.scripts.rowStatus
@@ -127,7 +133,8 @@ internal fun treeRows(items: List<ScriptItemNode>, open: Set<Int>): List<TreeRow
 /**
  * The Workbench design's library of [game]: a tab at the foot for each kind, over the last of the game's lines, and
  * the kind's items as one tree, in dense rows that open in place, each with a tick box that switches it on or off. What
- * holds items has a menu that makes items in it and edits it; the title bar's buttons search and make items at the
+ * holds items has a menu that makes items in it, edits it and moves it, and a long press on any other item one that
+ * moves it; the title bar's buttons search and make items at the
  * top level. The parameters are [org.mudlet.android.ui.scripts.ScriptLibraryScreen]'s.
  */
 @Composable
@@ -217,6 +224,12 @@ internal fun WorkbenchLibrary(
                 if (onVariables != null) {
                     item(key = "variables") { VariablesChip(onVariables, Modifier.padding(horizontal = 16.dp)) }
                 }
+                // A folder's row has a button for its menu; an item's would crowd it, so its long press is told here
+                if (!items.isNullOrEmpty()) {
+                    item(key = "hint") {
+                        Text(stringResource(R.string.workbench_hint), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 when {
                     items == null -> item(key = "loading") { Hint(stringResource(R.string.scripts_loading)) }
 
@@ -256,7 +269,8 @@ private fun KindTabs(kind: ScriptItemKind, lists: Map<ScriptItemKind, List<Scrip
 
 /**
  * A row of the tree: an arrow for what holds items, the name, marked while it has a draft, what is to say of it, a menu
- * for what holds items and the tick box. [where] is given for a search's result, which is not set in and has no menu.
+ * for what holds items, which a long press opens too, and the tick box; a long press on another item opens a menu of
+ * its moves alone. [where] is given for a search's result, which is not set in and has no menu.
  */
 @Composable
 private fun TreeRowView(
@@ -275,6 +289,7 @@ private fun TreeRowView(
     val colors = MaterialTheme.colorScheme
     val holds = node.holdsItems(row.children)
     var menu by remember { mutableStateOf(false) }
+    val moves = if (where == null) rememberItemMoves(scripts, key) else null
     val does = stringResource(
         when {
             !holds -> R.string.scripts_open_item
@@ -284,7 +299,7 @@ private fun TreeRowView(
     )
     Row(
         Modifier.fillMaxWidth().background(if (selected) colors.secondaryContainer else colors.surface)
-            .heightIn(min = 48.dp).clickable(onClickLabel = does, onClick = onClick)
+            .heightIn(min = 48.dp).opensAndMoves(moves, does, onMenu = { menu = true }, onClick = onClick)
             .padding(start = (4 + INDENT_DP * minOf(row.depth, MAX_INDENT)).dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -304,7 +319,7 @@ private fun TreeRowView(
             val status = node.rowStatus(row.children)
             if (status != null && status != RowStatus.Off) StatusText(status)
         }
-        if (holds && where == null) {
+        if (moves != null && holds) {
             Box {
                 HoverTip(stringResource(R.string.workbench_menu, name)) { IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), it) } }
                 DropdownMenu(menu, { menu = false }) {
@@ -320,15 +335,20 @@ private fun TreeRowView(
                         },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
                     )
+                    MoveMenuItems(moves) { menu = false }
                 }
             }
+            MoveItemSheet(moves, name)
+        } else if (moves != null) {
+            MoveMenu(moves, menu, name) { menu = false }
         }
         Checkbox(node.enabled, { scripts.enable(key, it) }, Modifier.semantics { contentDescription = name })
     }
 }
 
 /**
- * The Workbench design's page of the item [key]: its Lua first, in the editor, and all else it has on a second tab.
+ * The Workbench design's page of the item [key]: its Lua first, in the editor, and all else it has on a second tab, with
+ * Move in the title bar over both.
  * What is changed on either is one draft, which Apply in the title bar saves; [onGame] goes to the game and keeps it,
  * and Back asks whether to discard it. What is wrong with the Lua Apply was given shows over the tabs, with a button
  * that goes to its line.
@@ -339,7 +359,6 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
     val item = page.item
     val dirty = page.dirty
     var leaving by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = dirty) { leaving = true }
     val name = item?.node?.let { nameOf(it) }
@@ -352,6 +371,7 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
         onBack = { if (dirty) leaving = true else onBack() },
         snackbarHost = { if (!LocalInDetailPane.current) ScriptNotices(scripts) {} },
         actions = {
+            if (item != null) MoveButton(page.moves, name.orEmpty())
             TextButton({ scripts.apply(key) }, enabled = dirty) { Text(stringResource(R.string.scripts_apply)) }
         },
     ) { padding ->
@@ -381,14 +401,9 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
                         val listed = page.listed
                         SwitchField(R.string.designs_on, R.string.designs_on_hint, listed.firstOrNull { it.id == key.id }?.enabled ?: item.node.enabled) { scripts.enable(key, it) }
                         NameField(item, onChange = scripts::edit)
+                        ModuleFolderNote(page.moves, fieldWidth.padding(top = 8.dp))
                         KindFields(item, listed, scripts::edit)
-                        Row(fieldWidth.padding(vertical = 16.dp)) {
-                            GameButton(onGame)
-                            Spacer(Modifier.weight(1f))
-                            if (page.targets.isNotEmpty()) {
-                                HoverTip(stringResource(R.string.scripts_move, name.orEmpty())) { IconButton({ moving = true }) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
-                            }
-                        }
+                        Row(fieldWidth.padding(vertical = 16.dp)) { GameButton(onGame) }
                         OutlinedButton(
                             {
                                 scripts.deleteLater(key, name.orEmpty())
@@ -405,8 +420,5 @@ internal fun WorkbenchItem(scripts: ScriptItemsClient, key: ScriptItemKey, funct
         }
     }
 
-    ItemDialogs(scripts, page, name.orEmpty(), moving, leaving, onClose = {
-        moving = false
-        leaving = false
-    }, onBack)
+    ItemDialogs(scripts, page, name.orEmpty(), leaving, onClose = { leaving = false }, onBack)
 }

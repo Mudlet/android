@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 // Wire format shared with native/enginehost/SocketBridge.cpp, specified in docs/protocol.md: a 4-byte
 // big-endian length, then one UTF-8 JSON object whose "t" field is the message type.
-const val PROTOCOL_VERSION = 54
+const val PROTOCOL_VERSION = 55
 private const val MAX_FRAME_BYTES = 16 * 1024 * 1024
 
 private const val QUOTE = '"'.code.toByte()
@@ -470,6 +470,7 @@ data class LuaVariable(
  * runs (switched on, compiled, and in folders that run), the package or module it came with, [packageName] (empty for the
  * player's own), [error], why it cannot run, or empty, and [summary], what a list shows under its name: its patterns
  * or event handlers, one a line, its time as `hh:mm:ss.zzz`, its key as the desktop writes it or the command it sends.
+ * [pinned] is the folder a module's items came in, which Mudlet neither moves nor deletes; only a list says so.
  */
 data class ScriptItemNode(
     val id: Int,
@@ -481,6 +482,7 @@ data class ScriptItemNode(
     val packageName: String,
     val error: String,
     val summary: String,
+    val pinned: Boolean = false,
 )
 
 /** How a trigger's pattern matches, as the desktop editor's pattern types; one this client does not know is [SUBSTRING]. */
@@ -2031,6 +2033,7 @@ class FrameReader(input: InputStream) {
             packageName = i.optString("package"),
             error = i.optString("error"),
             summary = i.optString("summary"),
+            pinned = i.optBoolean("pinned"),
         )
 
         private fun parseErrorConsoleEntry(e: JSONObject): ErrorConsoleEntry {

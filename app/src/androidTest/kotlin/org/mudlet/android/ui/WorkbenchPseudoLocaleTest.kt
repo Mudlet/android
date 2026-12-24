@@ -2,6 +2,7 @@ package org.mudlet.android.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.filters.SdkSuppress
@@ -17,7 +18,7 @@ import org.mudlet.android.data.Settings
 
 /**
  * The Workbench design of the script editor (WorkbenchTest) in the debug build's pseudo-locales, as PseudoLocaleTest
- * checks the screens: its tree with the kinds' tabs, and an item's two tabs, fit their text.
+ * checks the screens: its tree with the kinds' tabs, an item's two tabs, and the menus and the sheet that move an item fit their text.
  */
 @RunWith(Parameterized::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -53,6 +54,26 @@ class WorkbenchPseudoLocaleTest(private val locale: String) {
         t.activate(hasText(t.string(R.string.workbench_settings)))
         t.waitFor(t.name)
         t.assertTextFits(locale, "an item's settings")
+    }
+
+    @Test
+    fun theMovesFitTheirText() {
+        t.lists.getValue("trigger") += t.node(5, 0, "shared", folder = true, packageName = "shared")
+        t.lists.getValue("trigger") += t.node(6, 0, "synced", folder = true, packageName = "synced", pinned = true)
+        t.openGame()
+        t.openLibrary()
+        t.openMenuOf("shared")
+        t.assertTextFits(locale, "a package's folder's menu")
+        t.activate(t.menuItem(t.string(R.string.scripts_move_to)))
+        t.waitFor(hasText(t.string(R.string.scripts_move_package, "shared")))
+        t.assertTextFits(locale, "the folders to move it to")
+        t.activate(hasContentDescription(t.string(R.string.scripts_move_close)))
+        val note = hasText(t.string(R.string.scripts_move_package, "shared"))
+        compose.waitUntil(ScriptDesignHarness.WAIT_MS) { compose.onAllNodes(note).fetchSemanticsNodes().isEmpty() }
+
+        t.openMenuOf("synced")
+        t.waitFor(hasText(t.string(R.string.scripts_move_module)))
+        t.assertTextFits(locale, "a module's folder's menu")
     }
 
     companion object {

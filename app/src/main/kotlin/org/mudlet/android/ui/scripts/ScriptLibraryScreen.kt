@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -329,7 +330,7 @@ private fun LazyListScope.folderRows(
     itemsIndexed(shown, key = { _, item -> "${kind.wire}/${item.id}" }) { i, item ->
         val key = ScriptItemKey(kind, item.id)
         ListSegment(i, shown.size, itemWidth, selected = key == selected) {
-            ItemRow(item, items.count { it.parent == item.id }, overline = null, scripts, key, onEnter = { onEnter(item.id) }, onOpen = { onOpen(key) })
+            ItemRow(item, items.count { it.parent == item.id }, overline = null, scripts, key, rememberItemMoves(scripts, key), onEnter = { onEnter(item.id) }, onOpen = { onOpen(key) })
         }
     }
 }
@@ -363,7 +364,7 @@ private fun Breadcrumb(kind: ScriptItemKind, path: List<ScriptItemNode>, onEnter
 /**
  * An item's row: its name, marked while it has a draft not applied, then its summary (what it matches, its time, key or
  * command), then its [rowStatus], and its switch. A tap opens the item through [onOpen], or goes into one that holds
- * [children] others, or is a folder, through [onEnter].
+ * [children] others, or is a folder, through [onEnter]; a long press opens the menu of its [moves], if given.
  */
 @Composable
 private fun ItemRow(
@@ -372,15 +373,17 @@ private fun ItemRow(
     overline: String?,
     scripts: ScriptItemsClient,
     key: ScriptItemKey,
+    moves: ItemMoves?,
     onEnter: () -> Unit,
     onOpen: () -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     val name = item.name.ifEmpty { stringResource(R.string.scripts_unnamed) }
     val colors = MaterialTheme.colorScheme
     val holds = item.holdsItems(children)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .clickable(onClickLabel = stringResource(if (holds) R.string.scripts_open_folder else R.string.scripts_open_item), onClick = if (holds) onEnter else onOpen)
+            .opensAndMoves(moves, stringResource(if (holds) R.string.scripts_open_folder else R.string.scripts_open_item), onMenu = { menu = true }, onClick = if (holds) onEnter else onOpen)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -403,6 +406,7 @@ private fun ItemRow(
             val status = item.rowStatus(children)
             if (status != null) StatusText(status)
         }
+        if (moves != null) MoveMenu(moves, menu, name) { menu = false }
         Switch(item.enabled, { scripts.enable(key, it) }, Modifier.semantics { contentDescription = name })
     }
 }
@@ -468,7 +472,7 @@ private fun LazyListScope.searchResults(
         val children = lists[result.kind].orEmpty().count { it.parent == result.item.id }
         ListSegment(i, results.size, itemWidth, selected = key == selected) {
             Column {
-                ItemRow(result.item, children, overline = where, scripts, key, onEnter = { onEnter(result.kind, result.item.id) }, onOpen = { onOpen(key) })
+                ItemRow(result.item, children, overline = where, scripts, key, moves = null, onEnter = { onEnter(result.kind, result.item.id) }, onOpen = { onOpen(key) })
                 Places(result.kind, result.places, query.length)
             }
         }

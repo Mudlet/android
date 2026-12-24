@@ -257,7 +257,53 @@ class ScriptTreeTest {
         assertEquals("a button only where buttons are drawn", listOf("Bar", "More", "Spells"), targets(5))
         assertEquals("a menu becomes a toolbar where toolbars go", listOf(null, "ui-pack", "Bar", "More"), targets(6))
         assertEquals(listOf("Bar", "More", "Mine", "Spells"), targets(7))
-        assertEquals("a package's own folder stays", emptyList<String?>(), targets(1))
+        assertEquals("a package's own folder moves, as on the desktop, but not into itself", listOf("Mine", "Spells"), targets(1))
+    }
+
+    @Test
+    fun aPackagesFolderMovesAndAModulesStays() {
+        val items = listOf(node(1, 0, "Mine", folder = true), node(2, 0, "pack", folder = true, packageName = "pack"), node(3, 2, "Hit", packageName = "pack"))
+        val module = items.map { if (it.id == 2) it.copy(pinned = true) else it }
+        assertEquals(listOf("Mine"), items.moveTargets(ScriptItemKind.TRIGGER, items[1]).map { it?.name })
+        assertNull(items.stays(items[1]))
+        assertEquals(0, items.stepPosition(items[1], up = true, items))
+        assertEquals(emptyList<ScriptItemNode?>(), module.moveTargets(ScriptItemKind.TRIGGER, module[1]))
+        assertEquals(Stays.MODULE, module.stays(module[1]))
+        assertNull(module.stepPosition(module[1], up = true, module))
+        assertEquals("what is in a module moves", listOf(null, "Mine"), module.moveTargets(ScriptItemKind.TRIGGER, module[2]).map { it?.name })
+        assertEquals("and others step over its folder", 1, module.stepPosition(module[0], up = false, module))
+    }
+
+    @Test
+    fun aPackagesFolderIsKnownWhereverItIs() {
+        val items = listOf(
+            node(1, 0, "Bar", folder = true),
+            node(2, 1, "pack", folder = true, packageName = "pack"),
+            node(3, 2, "Its menu", folder = true, packageName = "pack"),
+            node(4, 0, "other", folder = true, packageName = "other"),
+            node(5, 4, "its bar", folder = true, packageName = "other"),
+        )
+        assertEquals(listOf("pack", "other"), items.filter(items::isPackageFolder).map { it.name })
+        assertEquals("the engine still changes nothing of it", ButtonPart.PACKAGE, items.buttonPart(items[1]))
+        assertEquals("what is in it is no toolbar there", ButtonPart.MENU, items.buttonPart(items[2]))
+        assertEquals("and it takes buttons", Adds.ITEM_AND_FOLDER, adds(ScriptItemKind.BUTTON, items[1]))
+    }
+
+    @Test
+    fun aStepGoesPastTheNextItemThePlayerSees() {
+        val items = listOf(node(1, 0, "A"), node(2, 0, "Gone"), node(3, 0, "Folder", folder = true), node(4, 3, "In it"), node(5, 0, "B"), node(6, 5, "Chained"))
+        val shown = items.filter { it.id != 2 }
+        fun step(id: Int, up: Boolean, alike: Boolean = false) = items.stepPosition(items.first { it.id == id }, up, shown, alike)
+        assertNull("the first", step(1, up = true))
+        assertEquals("past the hidden one and the folder", 2, step(1, up = false))
+        assertEquals("before both", 0, step(3, up = true))
+        assertEquals(3, step(3, up = false))
+        assertNull("the last", step(5, up = false))
+        assertEquals("over items alone, for a page that lists folders after them", 0, step(5, up = true, alike = true))
+        assertNull(step(3, up = true, alike = true))
+        assertNull("alone in its folder", step(4, up = true))
+        assertNull("the engine puts nothing in an item that is no folder", step(6, up = true))
+        assertEquals(Stays.INSIDE_ITEM, items.stays(items[5]))
     }
 
     @Test

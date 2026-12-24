@@ -380,7 +380,7 @@ import and export of items, a colour pattern picker.
 and code, drag to another folder, Export and Import (XML, `XMLexport`, `XMLimport`), the colour trigger dialog, the
 statistics button.
 
-**Engine.** `moveScriptItem` exists (no UI). Search needs patterns and code in `scriptItems` or a search request
+**Engine.** `moveScriptItem` exists, and the app moves and reorders with it. Search needs patterns and code in `scriptItems` or a search request
 (patch 0015 grows). Variables need a patch (desktop's variable tree reads `VarUnit` from the GUI). Export and import go
 through `XMLexport` and `XMLimport`, which libmudlet has.
 

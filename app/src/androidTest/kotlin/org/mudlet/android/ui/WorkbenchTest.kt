@@ -27,8 +27,8 @@ import org.mudlet.android.ui.game.GAME_TITLE_TAG
 /**
  * The Workbench design of the script editor (docs/architecture.md, "The script editor's designs") against a fake
  * engine, by the labels TalkBack reads: its tree opens a folder where it is and an item's page, whose Lua is the first
- * tab and the rest the second, where an edit is applied and the item deleted; its add menu makes an item, which opens,
- * and its search finds items of every kind.
+ * tab and the rest the second, where an edit is applied and the item deleted, with Move over both; its add menu makes an
+ * item, which opens, and its search finds items of every kind.
  */
 @RunWith(AndroidJUnit4::class)
 class WorkbenchTest {
@@ -113,5 +113,32 @@ class WorkbenchTest {
         t.back()
         t.waitFor(hasTestTag(GAME_TITLE_TAG))
         t.session.assertNoRequest("deleteScriptItem", 1_000)
+    }
+
+    @Test
+    fun aPageMovesItsItemFromEitherTab_andAModulesFolderSaysWhyItStays() {
+        t.activate(t.row("Greet"))
+        t.answerOpen()
+        t.waitFor(t.editor and hasText("echo(\"hi\")"))
+        t.activate(hasContentDescription(t.string(R.string.scripts_move, "Greet")))
+        t.activate(hasText(t.string(R.string.scripts_move_up)))
+        val (combat, hit, greet) = t.lists.getValue("trigger")
+        assertEquals("item, parent, position", listOf(3, 0, 0), t.moved("trigger", listOf(greet, combat, hit)))
+        t.waitFor(hasText(t.string(R.string.scripts_stepped_top, "Greet", 1, 2)))
+        t.activate(hasText(t.string(R.string.workbench_settings)))
+        t.waitFor(t.name)
+        compose.onNode(hasContentDescription(t.string(R.string.scripts_move, "Greet"))).assertExists()
+        compose.onNode(hasText(t.string(R.string.scripts_move_module))).assertDoesNotExist()
+        t.back()
+
+        // The library asks again as it comes back
+        t.lists.getValue("trigger") += t.node(6, 0, "synced", folder = true, packageName = "synced", pinned = true)
+        t.answerLists()
+        t.waitFor(t.row("synced"))
+        t.activate(hasContentDescription(t.string(R.string.workbench_menu, "synced")))
+        t.activate(hasText(t.string(R.string.scripts_edit_folder)))
+        assertEquals(6, t.answerOpen().getInt("item"))
+        t.activate(hasText(t.string(R.string.workbench_settings)))
+        t.waitFor(hasText(t.string(R.string.scripts_move_module)) and hasAnyAncestor(t.page))
     }
 }

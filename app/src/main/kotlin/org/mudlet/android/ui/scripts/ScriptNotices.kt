@@ -48,9 +48,13 @@ internal fun ScriptNotices(scripts: ScriptItemsClient, onAdded: (ScriptNotice.Ad
 
             is ScriptNotice.Moved -> {
                 val name = notice.name.ifEmpty { resources.getString(R.string.scripts_unnamed) }
-                val message = when (val into = notice.into) {
-                    null -> resources.getString(R.string.scripts_moved_top, name)
-                    else -> resources.getString(R.string.scripts_moved, name, into.ifEmpty { resources.getString(R.string.scripts_unnamed) })
+                val into = notice.into?.ifEmpty { resources.getString(R.string.scripts_unnamed) }
+                val place = notice.place
+                val message = when {
+                    place != null && into == null -> resources.getString(R.string.scripts_stepped_top, name, place.number, place.count)
+                    place != null -> resources.getString(R.string.scripts_stepped, name, place.number, place.count, into)
+                    into == null -> resources.getString(R.string.scripts_moved_top, name)
+                    else -> resources.getString(R.string.scripts_moved, name, into)
                 }
                 host.showSnackbar(message, withDismissAction = true)
             }

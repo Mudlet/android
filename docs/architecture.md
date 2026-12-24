@@ -1544,9 +1544,19 @@ kept by `ScriptItemsClient`:
 - On an expanded screen an item's page opens beside the library (`ListDetail`). What the engine refuses shows in a
   snackbar with its reason, in English as Mudlet gives it, and an item it will not open, on the item's page. After a
   reattach the lists and the item shown are asked for again; a new engine instance has new ids, so the drafts go.
-- An item's page moves it, last, into a folder picked from a sheet (`moveScriptItem`), each folder with those it is
-  in: not where it is, nor into itself, and among the buttons a button only into a toolbar or a menu; a package's
-  own folder stays put. The snackbar says where it went once the list after the move has come.
+- An item or a folder moves (`ScriptMoves.kt`, over `moveScriptItem`) by "Move to…", last into a folder picked from a
+  sheet, each folder with those it is in, and by "Move up" and "Move down", past the next item where it is, as Mudlet
+  runs scripts and triggers in their order. Its page's Move button opens a menu of the three, as a long press on its
+  row in the library does, and TalkBack has each that can be done as an action of the row; there is no drag.
+  - Not where it is, nor into itself, and among the buttons a button only into a toolbar or a menu.
+  - A package's own folder moves as any other, as on the desktop. A module's own stays put, as the engine refuses it
+    (`pinned` in `scriptItems`), and its page and menu say why.
+  - Mudlet's uninstall takes a package's folder at the top level only, on the desktop too, so one moved into another
+    folder stays, and an update adds a second copy beside it. The sheet says so for such a folder.
+  - A step goes over an item deleted with its Undo offered, which the engine still counts (`stepPosition`). An item
+    inside one that is not a folder (a trigger's chain, an offset timer) can only leave it: the engine puts items in
+    folders only, though the desktop editor reorders them there too, and the menu says so.
+  - The snackbar says where it went, or its place now among the items there, once the list after the move has come.
 - Not yet: moving an item onto another
   to make an offset timer or a trigger's chain, a button's icon and rotation, a key picked by pressing it, and in the
   Lua field colours for Lua's words and what each function does (Mudlet's list has only how each is called).
@@ -1630,13 +1640,15 @@ Each design's library also has the setting last in its list, as a row marked exp
 `DesignPicker.kt`) that lists the same four choices; a switch keeps the item open beside the library, or the one
 unfolded in One page, open in the design picked.
 - Workbench (`Workbench.kt`): a tab at the foot for each kind, and its items as one tree of dense rows that open in
-  place, each with a tick box that switches it on or off and, for what holds items, a menu that adds to it and edits
-  it. An item's page has its Lua first, in the editor, and all else on a second tab, with Apply in the title bar.
+  place, each with a tick box that switches it on or off and, for what holds items, a menu that adds to it, edits it and
+  moves it. Another item's row has no button for its menu, which a long press opens; a line over the tree says so. An
+  item's page has its Lua first, in the editor, and all else on a second tab, with Move and Apply in the title bar.
 - One page (`OnePage.kt`): every kind's items in one list under headings that name their folder, narrowed by a row
   of chips, one for each kind, that scrolls sideways, and a search at the top. A tap unfolds an item where it is, with
   its fields and its Lua; folding it, unfolding another or leaving the page applies what was changed, with Undo
   offered, so it has no Apply button. An item folded with its top scrolled off goes to the top of the page, where its
-  row shows. A rotation applies nothing, and keeps what is unfolded.
+  row shows. A rotation applies nothing, and keeps what is unfolded. As it lists a folder's items before the folders in
+  it, whatever their order, "Move up" and "Move down" go past the next item there, or for a folder the next folder.
 - Recipes (`Recipes.kt`): a drawer with the kinds and their folders, and the folder picked as cards, each saying in
   words when its item runs and what it then does, for which a card asks for its item's fields once. An item's page is
   an overview of those parts, each changed on a step of its own, from which Next goes on; a new item opens on its
@@ -1644,7 +1656,7 @@ unfolded in One page, open in the design picked.
   closed, as Material's lays it out off the screen's edge, where TalkBack would find what is in it, so the menu button
   opens it and a swipe from the edge does not.
 Each design has a walk-through against the fake engine (`WorkbenchTest`, `OnePageTest`, `RecipesTest`) and its
-pseudo-locale test, and `EditorDesignSwitchTest` switches between them with the library open.
+pseudo-locale test, `ScriptMovesTest` moves items in all four, and `EditorDesignSwitchTest` switches between them with the library open.
 `EditorDesignSwitchTest` also switches through each library's row, and reads the choice back on Settings' page, and
 `EditorDesignPseudoLocaleTest` fits the row and its list in the pseudo-locales.
 

@@ -92,6 +92,7 @@ import org.mudlet.android.ui.scripts.LuaFunction
 import org.mudlet.android.ui.scripts.LuaKeys
 import org.mudlet.android.ui.scripts.LuaProblemLine
 import org.mudlet.android.ui.scripts.LuaSnippet
+import org.mudlet.android.ui.scripts.MoveMenu
 import org.mudlet.android.ui.scripts.NameField
 import org.mudlet.android.ui.scripts.NewItemButton
 import org.mudlet.android.ui.scripts.NotRunningBanner
@@ -117,7 +118,9 @@ import org.mudlet.android.ui.scripts.itemWidth
 import org.mudlet.android.ui.scripts.keyCombination
 import org.mudlet.android.ui.scripts.lineCount
 import org.mudlet.android.ui.scripts.newName
+import org.mudlet.android.ui.scripts.opensAndMoves
 import org.mudlet.android.ui.scripts.pathTo
+import org.mudlet.android.ui.scripts.rememberItemMoves
 import org.mudlet.android.ui.scripts.rememberItemPage
 import org.mudlet.android.ui.scripts.rememberLuaFieldState
 import org.mudlet.android.ui.scripts.rowStatus
@@ -418,7 +421,8 @@ private fun Where(where: String, edit: String?, onEdit: () -> Unit, onAddFolder:
 
 /**
  * An item as a card: its name, marked while it has a draft, what is to say of it ([rowStatus]), then when it runs and
- * what it does then, in words, once the engine has given its fields. Its switch is beside them.
+ * what it does then, in words, once the engine has given its fields. Its switch is beside them. A long press opens the
+ * menu of its moves, but on a search's result, which has [where] it is.
  */
 @Composable
 private fun Card(scripts: ScriptItemsClient, key: ScriptItemKey, node: ScriptItemNode, children: Int, where: String?, selected: Boolean, onClick: () -> Unit) {
@@ -428,10 +432,12 @@ private fun Card(scripts: ScriptItemsClient, key: ScriptItemKey, node: ScriptIte
     val name = nameOf(node)
     val colors = MaterialTheme.colorScheme
     val holds = node.holdsItems(children)
+    var menu by remember { mutableStateOf(false) }
+    val moves = if (where == null) rememberItemMoves(scripts, key) else null
     Surface(itemWidth.padding(vertical = 4.dp), shape = MaterialTheme.shapes.large, color = if (selected) colors.secondaryContainer else colors.surfaceContainer) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .clickable(onClickLabel = stringResource(if (holds) R.string.scripts_open_folder else R.string.scripts_open_item), onClick = onClick)
+                .opensAndMoves(moves, stringResource(if (holds) R.string.scripts_open_folder else R.string.scripts_open_item), onMenu = { menu = true }, onClick = onClick)
                 .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -448,6 +454,7 @@ private fun Card(scripts: ScriptItemsClient, key: ScriptItemKey, node: ScriptIte
                     Part(stringResource(R.string.recipes_then), thenLines(item))
                 }
             }
+            if (moves != null) MoveMenu(moves, menu, name) { menu = false }
             Switch(node.enabled, { scripts.enable(key, it) }, Modifier.semantics { contentDescription = name })
         }
     }
@@ -484,7 +491,6 @@ internal fun RecipesItem(scripts: ScriptItemsClient, key: ScriptItemKey, functio
     val item = page.item
     val dirty = page.dirty
     var leaving by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
     var step by rememberSaveable {
         mutableStateOf(if (RecipesGuide.take(key)) Step.WHEN else Step.OVERVIEW)
     }
@@ -505,7 +511,7 @@ internal fun RecipesItem(scripts: ScriptItemsClient, key: ScriptItemKey, functio
         },
         snackbarHost = { if (!LocalInDetailPane.current) ScriptNotices(scripts) {} },
         actions = {
-            if (item != null && step == Step.OVERVIEW) ItemActions(scripts, page, name.orEmpty(), onMove = { moving = true }, onBack)
+            if (item != null && step == Step.OVERVIEW) ItemActions(scripts, page, name.orEmpty(), onBack)
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
@@ -549,10 +555,7 @@ internal fun RecipesItem(scripts: ScriptItemsClient, key: ScriptItemKey, functio
         }
     }
 
-    ItemDialogs(scripts, page, name.orEmpty(), moving, leaving, onClose = {
-        moving = false
-        leaving = false
-    }, onBack)
+    ItemDialogs(scripts, page, name.orEmpty(), leaving, onClose = { leaving = false }, onBack)
 }
 
 /** The item's overview: why it does not run, its switch, from [listed] where the list has it, then a card for each part. */

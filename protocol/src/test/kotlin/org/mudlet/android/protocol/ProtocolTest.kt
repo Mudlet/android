@@ -872,14 +872,14 @@ class ProtocolTest {
         val list = FrameReader.parse(
             JSONObject(
                 """{"t":"scriptItems","kind":"trigger","re":4,"items":[""" +
-                    """{"id":1,"parent":0,"name":"Combat","folder":true,"enabled":true,"active":true,"package":"generic_mapper","error":""},"junk",""" +
+                    """{"id":1,"parent":0,"name":"Combat","folder":true,"enabled":true,"active":true,"package":"shared_combat","error":"","pinned":true},"junk",""" +
                     """{"id":3,"parent":1,"name":"Hit","folder":false,"enabled":false,"active":false,"package":"","error":"bad pattern",""" +
                     """"summary":"^You hit\nYou miss"}]}""",
             ),
         ) as EngineMessage.ScriptItems
         assertEquals(
             listOf(
-                ScriptItemNode(1, 0, "Combat", folder = true, enabled = true, active = true, packageName = "generic_mapper", error = "", summary = ""),
+                ScriptItemNode(1, 0, "Combat", folder = true, enabled = true, active = true, packageName = "shared_combat", error = "", summary = "", pinned = true),
                 ScriptItemNode(3, 1, "Hit", folder = false, enabled = false, active = false, packageName = "", error = "bad pattern", summary = "^You hit\nYou miss"),
             ),
             list.items,

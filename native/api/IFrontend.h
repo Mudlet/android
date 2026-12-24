@@ -496,6 +496,8 @@ struct ScriptItemInfo
     QString error;
     // What a list shows under the name, as plain text: its patterns, event handlers, time, key or command
     QString summary;
+    // The folder a module's items came in, which Mudlet neither moves nor deletes
+    bool pinned = false;
 };
 
 // A package the profile has installed, as the desktop's Package Manager lists it: all but name empty for one that

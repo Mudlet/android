@@ -18,7 +18,9 @@ import org.mudlet.android.protocol.TriggerPattern
 import org.mudlet.android.ui.scripts.ScriptItemKey
 import org.mudlet.android.ui.scripts.SearchOptions
 import org.mudlet.android.ui.scripts.changedFrom
+import org.mudlet.android.ui.scripts.childrenOf
 import org.mudlet.android.ui.scripts.key
+import org.mudlet.android.ui.scripts.stepPosition
 import org.mudlet.android.ui.scripts.withoutHidden
 
 /**
@@ -70,8 +72,8 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
     fun luaProblem(key: ScriptItemKey): LuaProblem? = problems[key]?.problem
 
     private sealed interface Pending {
-        /** A scriptItems; [afterMove] when it follows a moveScriptItem, whose [ScriptNotice.Moved] it then tells. */
-        data class List(val kind: ScriptItemKind, val afterMove: Boolean = false) : Pending
+        /** A scriptItems; with the [move] it follows, which it tells of unless the engine refused it. */
+        data class List(val kind: ScriptItemKind, val move: Move? = null) : Pending
 
         data class Item(val key: ScriptItemKey) : Pending
 
@@ -91,14 +93,14 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         data object Search : Pending
     }
 
-    private val pending = HashMap<Long, Pending>()
+    /** A moveScriptItem of [id], named [name], into the folder named [into], null for the top level, or for a [step] among the items where it is. */
+    private data class Move(val id: Int, val name: String, val into: String?, val step: Boolean)
+
+    // In the order asked, which is the order the engine answers in
+    private val pending = LinkedHashMap<Long, Pending>()
 
     // The items deleted since each list still to be answered was asked for, which the engine listed before it deleted them
     private val deletedSince = HashMap<Long, MutableList<ScriptItemKey>>()
-
-    // What the last move sent is to say once the list after it comes, unless the engine refuses it first, as it
-    // answers in order: a moveScriptItem is answered only when refused, and with no id
-    private var moving: ScriptNotice.Moved? = null
 
     // Only the last search's answer is kept: one typed after it is a new search
     private var lastSearch = 0L
@@ -188,15 +190,41 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
      * [ProfileSession.send].
      */
     fun move(key: ScriptItemKey, parent: Int): Boolean {
+        val position = listed[key.kind].orEmpty().count { it.parent == parent && it.id != key.id }
+        return move(key, parent, position, step = false)
+    }
+
+    /** Whether [step] has an item to move [key] past. */
+    fun canStep(key: ScriptItemKey, up: Boolean, alike: Boolean = false): Boolean = stepOf(key, up, alike) != null
+
+    /**
+     * Moves [key] before the item over it, or for not [up] after the one under it, as [stepPosition] has it, and asks for
+     * its kind's items again; [notices] then has [ScriptNotice.Moved] with its place, or the engine's refusal. False with
+     * nothing to move it past, while the list after a move is still to come, as its place now is not known, or as for
+     * [ProfileSession.send].
+     */
+    fun step(key: ScriptItemKey, up: Boolean, alike: Boolean = false): Boolean {
+        if (pending.values.any { it is Pending.List && it.kind == key.kind && it.move != null }) return false
+        val (item, position) = stepOf(key, up, alike) ?: return false
+        return move(key, item.parent, position, step = true)
+    }
+
+    // The item [key] as listed, with the position a step puts it at
+    private fun stepOf(key: ScriptItemKey, up: Boolean, alike: Boolean): Pair<ScriptItemNode, Int>? {
         val items = listed[key.kind].orEmpty()
-        val position = items.count { it.parent == parent && it.id != key.id }
+        val item = items.firstOrNull { it.id == key.id } ?: return null
+        return items.stepPosition(item, up, items.withoutHidden(key.kind, hidden), alike)?.let { item to it }
+    }
+
+    private fun move(key: ScriptItemKey, parent: Int, position: Int, step: Boolean): Boolean {
         if (!send(Requests.moveScriptItem(key.kind, key.id, parent, position))) {
             tell(ScriptNotice.NotSent)
             return false
         }
-        val name = items.firstOrNull { it.id == key.id }?.name.orEmpty()
-        moving = ScriptNotice.Moved(name, if (parent == 0) null else items.firstOrNull { it.id == parent }?.name.orEmpty())
-        return request(Pending.List(key.kind, afterMove = true)) { Requests.scriptItems(key.kind, it) }
+        val items = listed[key.kind].orEmpty()
+        val into = if (parent == 0) null else items.firstOrNull { it.id == parent }?.name.orEmpty()
+        val move = Move(key.id, items.firstOrNull { it.id == key.id }?.name.orEmpty(), into, step)
+        return request(Pending.List(key.kind, move)) { Requests.scriptItems(key.kind, it) }
     }
 
     /** Hides [key] from the lists, with [ScriptNotice.Deleted] offering Undo; it is deleted at [commitDelete]. */
@@ -254,11 +282,23 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         val id = message.replyTo.asId()
         val asked = pending.remove(id) as? Pending.List ?: return false
         listed[asked.kind] = message.items.withoutHidden(asked.kind, deletedSince.remove(id).orEmpty())
-        if (asked.afterMove) {
-            moving?.let(::tell)
-            moving = null
-        }
+        asked.move?.let { moved(asked.kind, it) }
         return true
+    }
+
+    // What the list just come says of [move]: nothing of a step whose item has gone since
+    private fun moved(kind: ScriptItemKind, move: Move) {
+        val place = if (!move.step) {
+            null
+        } else {
+            val items = listed[kind].orEmpty().withoutHidden(kind, hidden)
+            val item = items.firstOrNull { it.id == move.id } ?: return
+            val siblings = items.childrenOf(item.parent)
+            Place(siblings.indexOfFirst { it.id == item.id } + 1, siblings.size)
+        }
+        // Where an item was a step ago is not worth its turn: moved step by step, each would wait out the last's snackbar
+        queued.removeAll { it is ScriptNotice.Moved }
+        tell(ScriptNotice.Moved(move.name, move.into, place))
     }
 
     /** The engine's answer to [search]: false when this did not ask it. */
@@ -335,7 +375,10 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
      * for an item it would not open, whose kind's items are asked for again, as it is likely gone from them.
      */
     fun onRefused(request: String, reason: String, replyTo: Any?) {
-        if (request == "moveScriptItem") moving = null
+        // A move is answered only when refused, and with no id: what is refused is the first not answered by its list yet
+        if (request == "moveScriptItem") {
+            pending.entries.firstOrNull { (_, asked) -> asked is Pending.List && asked.move != null }?.let { it.setValue((it.value as Pending.List).copy(move = null)) }
+        }
         val asked = pending.remove(replyTo.asId())
         if (asked is Pending.Search) return
         if (asked is Pending.Item) {
@@ -358,7 +401,6 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
     fun onAttached(sameInstance: Boolean) {
         pending.clear()
         deletedSince.clear()
-        moving = null
         if (!sameInstance) {
             listed.clear()
             found = null
@@ -382,6 +424,9 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
 /** What the engine found wrong, [problem], with the Lua [code]. */
 private data class FoundInLua(val code: String, val problem: LuaProblem)
 
+/** An item's place, [number] from 1, among the [count] shown where it is. */
+internal data class Place(val number: Int, val count: Int)
+
 /** What the script library has to tell the player, through a snackbar. */
 internal sealed interface ScriptNotice {
     /** [item] as an apply saved it; Undo saves [previous] again. */
@@ -390,8 +435,8 @@ internal sealed interface ScriptNotice {
     /** A new item or folder, [key], to open. */
     data class Added(val key: ScriptItemKey, val folder: Boolean) : ScriptNotice
 
-    /** The item named [name] moved into the folder named [into], null for the top level. */
-    data class Moved(val name: String, val into: String?) : ScriptNotice
+    /** The item named [name] moved into the folder named [into], null for the top level; to [place] there, for a step among its items. */
+    data class Moved(val name: String, val into: String?, val place: Place? = null) : ScriptNotice
 
     /** [key], named [name], hidden until its Undo times out. */
     data class Deleted(val key: ScriptItemKey, val name: String) : ScriptNotice

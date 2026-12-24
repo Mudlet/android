@@ -121,6 +121,8 @@ class WorkbenchTest {
         t.answerOpen()
         t.waitFor(t.editor and hasText("echo(\"hi\")"))
         t.activate(hasContentDescription(t.string(R.string.scripts_move, "Greet")))
+        // Listed again as the menu opens, for the place the engine has it at now
+        t.items("trigger", t.received("scriptItems"))
         t.activate(hasText(t.string(R.string.scripts_move_up)))
         val (combat, hit, greet) = t.lists.getValue("trigger")
         assertEquals("item, parent, position", listOf(3, 0, 0), t.moved("trigger", listOf(greet, combat, hit)))

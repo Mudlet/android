@@ -61,6 +61,11 @@ internal class ItemMoves(private val scripts: ScriptItemsClient, private val key
         scripts.step(key, up, alike)
     }
 
+    /** Asks for the items again: a page may be open long after the library listed them, and a step counts places. */
+    fun refresh() {
+        scripts.ask(key.kind)
+    }
+
     fun moveTo(parent: Int) {
         scripts.move(key, parent)
     }
@@ -114,8 +119,12 @@ private fun MoveMenuItem(text: String, @DrawableRes icon: Int, enabled: Boolean,
 internal fun MoveButton(moves: ItemMoves, name: String) {
     if (moves.item == null) return
     var menu by remember { mutableStateOf(false) }
+    val open = {
+        moves.refresh()
+        menu = true
+    }
     Box {
-        HoverTip(stringResource(R.string.scripts_move, name)) { IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
+        HoverTip(stringResource(R.string.scripts_move, name)) { IconButton(open) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
         DropdownMenu(menu, { menu = false }) { MoveMenuItems(moves) { menu = false } }
     }
 }
@@ -133,7 +142,10 @@ internal fun MoveItemSheet(moves: ItemMoves, name: String) {
     if (!moves.choosing) return
     val targets = moves.targets
     if (targets.isEmpty()) return
-    val note = moves.packageMoved?.let { stringResource(R.string.scripts_move_package, it) }
+    val note = when (val packageName = moves.packageMoved) {
+        null -> if (moves.inModule) stringResource(R.string.scripts_move_in_module) else null
+        else -> stringResource(R.string.scripts_move_package, packageName)
+    }
     MoveSheet(name, moves.listed, targets, note, onDismiss = { moves.choosing = false }) { parent ->
         moves.choosing = false
         moves.moveTo(parent)

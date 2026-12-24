@@ -170,7 +170,9 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
     fun menuItem(text: String) = hasText(text) and hasClickAction() and !hasAnyAncestor(library)
 
     /** The row or heading of [name] in the library, which a heading has after the folders it is in. */
-    fun rowOf(name: String) = hasText(name, substring = true) and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(library)
+    fun rowOf(name: String) = SemanticsMatcher("is the row or heading of $name") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == name || it.text.endsWith(string(R.string.scripts_path_separator) + name) }
+    } and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(library)
 
     /** A long press on [name]'s row, by the action TalkBack has for it, which opens its menu. */
     fun openMenuOf(name: String) {

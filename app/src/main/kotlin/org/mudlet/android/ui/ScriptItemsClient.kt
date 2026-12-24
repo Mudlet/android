@@ -210,9 +210,21 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
      */
     fun step(key: ScriptItemKey, up: Boolean, alike: Boolean = false): Boolean {
         val step = Step(key, up, alike)
-        if (pending.values.any { it is Pending.List && it.kind == key.kind && it.move != null }) return steps.add(step)
+        if (moving(key.kind)) return steps.add(step)
         val (item, position) = stepOf(key, up, alike) ?: return false
         return move(key, item.parent, position, step)
+    }
+
+    // Whether the list after a move of [kind] is still to come
+    private fun moving(kind: ScriptItemKind) = pending.values.any { it is Pending.List && it.kind == kind && it.move != null }
+
+    // Takes the steps of [kind] that waited, up to the first that has something to go past
+    private fun takeSteps(kind: ScriptItemKind) {
+        while (!moving(kind)) {
+            val next = steps.firstOrNull { it.key.kind == kind } ?: return
+            steps.remove(next)
+            step(next.key, next.up, next.alike)
+        }
     }
 
     // The item [key] as listed, with the position a step puts it at
@@ -289,10 +301,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         val asked = pending.remove(id) as? Pending.List ?: return false
         listed[asked.kind] = message.items.withoutHidden(asked.kind, deletedSince.remove(id).orEmpty())
         asked.move?.let { moved(asked.kind, it) }
-        steps.firstOrNull { it.key.kind == asked.kind }?.let {
-            steps.remove(it)
-            step(it.key, it.up, it.alike)
-        }
+        takeSteps(asked.kind)
         return true
     }
 
@@ -391,6 +400,8 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         }
         val asked = pending.remove(replyTo.asId())
         if (asked is Pending.Search) return
+        // Without the list after a move, what the steps behind it go past stays unknown
+        if (asked is Pending.List) steps.removeAll { it.key.kind == asked.kind }
         if (asked is Pending.Item) {
             opened.remove(asked.key)
             refused[asked.key] = reason

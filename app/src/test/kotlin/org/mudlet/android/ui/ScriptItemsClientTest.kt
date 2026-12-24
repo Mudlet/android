@@ -139,6 +139,42 @@ class ScriptItemsClientTest {
     }
 
     @Test
+    fun aStepLeftWithNothingToGoPastIsNotTakenLater() {
+        listed(three)
+        repeat(3) { assertTrue(scripts.step(key, up = true)) }
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        val first = listOf(three[1], three[0], three[2])
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(first, list.getLong("id"))))
+        assertEquals("already first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.step(key, up = false))
+        val down = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, down.getLong("id"))))
+        assertEquals("the steps up went with the list that had no room for them", emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun stepsWaitInTheirOrderThroughAnotherListAndGoWithARefusedOne() {
+        listed(three)
+        scripts.ask(ScriptItemKind.ALIAS)
+        val before = take("scriptItems")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 1), up = false))
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 3), up = true))
+        assertTrue(scripts.step(key, up = false))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, before.getLong("id"))))
+        assertEquals("a list asked for before the move says nothing of it", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
+        val again = take("scriptItems")
+        assertEquals("the first asked for goes first", 3, take("moveScriptItem").getInt("item"))
+        scripts.onRefused("scriptItems", "no profile running", again.getLong("id"))
+        listed(three)
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
     fun aStepOverItemsAloneCountsItemsAlone() {
         listed(three)
         assertFalse(scripts.canStep(key, up = true, alike = true))

@@ -611,6 +611,7 @@ class ScriptLibraryTest {
     fun anItemIsMovedToAFolderPickedFromASheet() {
         openGreet()
         activate(hasContentDescription(string(R.string.scripts_move, "Greet")))
+        items("trigger", triggers, received("scriptItems"))
         activate(hasText(string(R.string.scripts_move_to)))
         waitFor(hasText(string(R.string.scripts_move_title, "Greet")))
         // Greet is at the top level, which is therefore not offered

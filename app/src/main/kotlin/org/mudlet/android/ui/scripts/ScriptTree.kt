@@ -155,9 +155,16 @@ fun List<ScriptItemNode>.stays(item: ScriptItemNode): Stays? = when {
 }
 
 /**
+ * Whether [item], one of these, is a module's folder or in one: Mudlet writes what changes there to the module's file
+ * alone, and only for a module that is synced, so for any other it is gone when the profile is next opened.
+ */
+fun List<ScriptItemNode>.inModule(item: ScriptItemNode): Boolean = pathTo(item.id).firstOrNull()?.pinned == true
+
+/**
  * The position moveScriptItem takes to put [item] before the item over it, or for not [up] after the one under it; null
  * where there is none, or it [stays]. These are all the engine lists, as it counts them, and [shown] those the player
- * sees, without the ones deleted with their Undo still offered, which are stepped over. With [alike] a folder steps
+ * sees, without the ones deleted with their Undo still offered, which are stepped over; so is a module's folder, as Mudlet
+ * loads the modules after the profile's own items each time, whatever their order was. With [alike] a folder steps
  * over folders and an item over items, for a screen that lists the two apart.
  */
 fun List<ScriptItemNode>.stepPosition(item: ScriptItemNode, up: Boolean, shown: List<ScriptItemNode>, alike: Boolean = false): Int? {
@@ -165,7 +172,7 @@ fun List<ScriptItemNode>.stepPosition(item: ScriptItemNode, up: Boolean, shown: 
     val siblings = childrenOf(item.parent)
     val at = siblings.indexOfFirst { it.id == item.id }
     if (at < 0) return null
-    val seen = shown.childrenOf(item.parent).filter { !alike || it.folder == item.folder }.mapTo(HashSet()) { it.id }
+    val seen = shown.childrenOf(item.parent).filter { !it.pinned && (!alike || it.folder == item.folder) }.mapTo(HashSet()) { it.id }
     val over = if (up) (at - 1 downTo 0).firstOrNull { siblings[it].id in seen } else (at + 1..siblings.lastIndex).firstOrNull { siblings[it].id in seen }
     // The engine counts the position with the item taken out, so past the one now at [over] is at that index either way
     return over

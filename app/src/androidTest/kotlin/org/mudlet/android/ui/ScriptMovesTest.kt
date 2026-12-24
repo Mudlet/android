@@ -50,6 +50,9 @@ class ScriptMovesTest(private val design: Settings.ScriptEditorDesign) {
         t.openLibrary()
     }
 
+    // Its place as the library counts it: One page has the two items apart from the three folders
+    private fun place(name: String, among: Int, items: Int) = if (design == Settings.ScriptEditorDesign.ONE_PAGE) t.string(R.string.scripts_stepped_top, name, items, 2) else t.string(R.string.scripts_stepped_top, name, among, 5)
+
     private fun labels(vararg ids: Int) = ids.map { t.string(it) }
 
     @Test
@@ -61,14 +64,14 @@ class ScriptMovesTest(private val design: Settings.ScriptEditorDesign) {
         t.openMenuOf("Wave")
         t.activate(t.menuItem(t.string(R.string.scripts_move_up)))
         assertEquals("item, parent, position", listOf(4, 0, 1), t.moved("trigger", listOf(combat, wave, greet, shared, synced)))
-        t.waitFor(hasText(t.string(R.string.scripts_stepped_top, "Wave", 2, 5)))
+        t.waitFor(hasText(place("Wave", 2, 1)))
 
         // Straight after, as TalkBack does it: the new place is said in the old one's turn
         val down = t.actionsOf("Wave").single { it.label == t.string(R.string.scripts_move_down) }
         compose.runOnUiThread { assertTrue(down.action()) }
         assertEquals("item, parent, position", listOf(4, 0, 2), t.moved("trigger", listOf(combat, greet, wave, shared, synced)))
-        t.waitFor(hasText(t.string(R.string.scripts_stepped_top, "Wave", 3, 5)))
-        compose.onNode(hasText(t.string(R.string.scripts_stepped_top, "Wave", 2, 5))).assertDoesNotExist()
+        t.waitFor(hasText(place("Wave", 3, 2)))
+        compose.onNode(hasText(place("Wave", 2, 1))).assertDoesNotExist()
     }
 
     @Test
@@ -79,6 +82,8 @@ class ScriptMovesTest(private val design: Settings.ScriptEditorDesign) {
         t.waitFor(hasText(t.string(R.string.scripts_move_title, "shared")))
         // What an uninstall of the package then leaves
         t.waitFor(hasText(t.string(R.string.scripts_move_package, "shared")))
+        // And what Mudlet does with what goes into a module
+        t.waitFor(t.menuItem("synced") and hasText(t.string(R.string.scripts_move_in_module)))
         t.activate(t.menuItem("Combat"))
         val inside = t.node(5, 1, "shared", folder = true, packageName = "shared")
         assertEquals("item, parent, position", listOf(5, 1, 0), t.moved("trigger", listOf(combat, inside, greet, wave, synced)))

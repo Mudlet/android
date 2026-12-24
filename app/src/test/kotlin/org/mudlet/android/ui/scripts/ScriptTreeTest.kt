@@ -271,7 +271,11 @@ class ScriptTreeTest {
         assertEquals(Stays.MODULE, module.stays(module[1]))
         assertNull(module.stepPosition(module[1], up = true, module))
         assertEquals("what is in a module moves", listOf(null, "Mine"), module.moveTargets(ScriptItemKind.TRIGGER, module[2]).map { it?.name })
-        assertEquals("and others step over its folder", 1, module.stepPosition(module[0], up = false, module))
+        assertNull("Mudlet does not keep a place past its folder", module.stepPosition(module[0], up = false, module))
+        val more = module + node(4, 0, "Last")
+        assertEquals("so a step goes on past the next", 2, more.stepPosition(more[0], up = false, more))
+        assertEquals(listOf("pack", "Hit"), module.filter(module::inModule).map { it.name })
+        assertEquals(emptyList<ScriptItemNode>(), items.filter(items::inModule))
     }
 
     @Test

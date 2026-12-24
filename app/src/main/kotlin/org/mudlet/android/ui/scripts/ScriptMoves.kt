@@ -49,6 +49,9 @@ internal class ItemMoves(private val scripts: ScriptItemsClient, private val key
     /** The package whose own folder this is, which an uninstall finds at the top level only; null for any other item. */
     val packageMoved: String? get() = listed.let { all -> all.firstOrNull { it.id == key.id }?.takeIf(all::isPackageFolder)?.packageName }
 
+    /** Whether it is in a module, where the order is kept only while the module is synced. */
+    val inModule: Boolean get() = listed.let { all -> all.firstOrNull { it.id == key.id }?.let(all::inModule) == true }
+
     /** Whether the sheet of the folders it can go in is open ([MoveItemSheet]). */
     var choosing by mutableStateOf(false)
 
@@ -85,9 +88,15 @@ internal fun MoveMenuItems(moves: ItemMoves, onPicked: () -> Unit) {
             moves.step(up = false)
         }
     }
-    if (stays != null) {
+    val note = when {
+        stays == Stays.MODULE -> R.string.scripts_move_module
+        stays == Stays.INSIDE_ITEM -> R.string.scripts_move_inside_item
+        moves.inModule -> R.string.scripts_move_in_module
+        else -> null
+    }
+    if (note != null) {
         Text(
-            stringResource(if (stays == Stays.MODULE) R.string.scripts_move_module else R.string.scripts_move_inside_item),
+            stringResource(note),
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,

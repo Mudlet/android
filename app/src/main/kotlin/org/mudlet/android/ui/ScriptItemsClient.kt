@@ -93,8 +93,13 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         data object Search : Pending
     }
 
-    /** A moveScriptItem of [id], named [name], into the folder named [into], null for the top level, or for a [step] among the items where it is. */
-    private data class Move(val id: Int, val name: String, val into: String?, val step: Boolean)
+    /** A moveScriptItem of [id], named [name], into the folder named [into], null for the top level, or for a [step] past an item where it is. */
+    private data class Move(val id: Int, val name: String, val into: String?, val step: Step?)
+
+    private data class Step(val key: ScriptItemKey, val up: Boolean, val alike: Boolean)
+
+    // Those asked for while the list after a move was still to come, which says what each goes past
+    private val steps = ArrayList<Step>()
 
     // In the order asked, which is the order the engine answers in
     private val pending = LinkedHashMap<Long, Pending>()
@@ -191,7 +196,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
      */
     fun move(key: ScriptItemKey, parent: Int): Boolean {
         val position = listed[key.kind].orEmpty().count { it.parent == parent && it.id != key.id }
-        return move(key, parent, position, step = false)
+        return move(key, parent, position, step = null)
     }
 
     /** Whether [step] has an item to move [key] past. */
@@ -199,14 +204,15 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
 
     /**
      * Moves [key] before the item over it, or for not [up] after the one under it, as [stepPosition] has it, and asks for
-     * its kind's items again; [notices] then has [ScriptNotice.Moved] with its place, or the engine's refusal. False with
-     * nothing to move it past, while the list after a move is still to come, as its place now is not known, or as for
-     * [ProfileSession.send].
+     * its kind's items again; [notices] then has [ScriptNotice.Moved] with its place, or the engine's refusal. While the
+     * list after a move is still to come the step waits for it, as what it goes past is not known. False with nothing to
+     * move it past, or as for [ProfileSession.send].
      */
     fun step(key: ScriptItemKey, up: Boolean, alike: Boolean = false): Boolean {
-        if (pending.values.any { it is Pending.List && it.kind == key.kind && it.move != null }) return false
+        val step = Step(key, up, alike)
+        if (pending.values.any { it is Pending.List && it.kind == key.kind && it.move != null }) return steps.add(step)
         val (item, position) = stepOf(key, up, alike) ?: return false
-        return move(key, item.parent, position, step = true)
+        return move(key, item.parent, position, step)
     }
 
     // The item [key] as listed, with the position a step puts it at
@@ -216,7 +222,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         return items.stepPosition(item, up, items.withoutHidden(key.kind, hidden), alike)?.let { item to it }
     }
 
-    private fun move(key: ScriptItemKey, parent: Int, position: Int, step: Boolean): Boolean {
+    private fun move(key: ScriptItemKey, parent: Int, position: Int, step: Step?): Boolean {
         if (!send(Requests.moveScriptItem(key.kind, key.id, parent, position))) {
             tell(ScriptNotice.NotSent)
             return false
@@ -283,17 +289,21 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
         val asked = pending.remove(id) as? Pending.List ?: return false
         listed[asked.kind] = message.items.withoutHidden(asked.kind, deletedSince.remove(id).orEmpty())
         asked.move?.let { moved(asked.kind, it) }
+        steps.firstOrNull { it.key.kind == asked.kind }?.let {
+            steps.remove(it)
+            step(it.key, it.up, it.alike)
+        }
         return true
     }
 
     // What the list just come says of [move]: nothing of a step whose item has gone since
     private fun moved(kind: ScriptItemKind, move: Move) {
-        val place = if (!move.step) {
+        val place = if (move.step == null) {
             null
         } else {
             val items = listed[kind].orEmpty().withoutHidden(kind, hidden)
             val item = items.firstOrNull { it.id == move.id } ?: return
-            val siblings = items.childrenOf(item.parent)
+            val siblings = items.childrenOf(item.parent).filter { !move.step.alike || it.folder == item.folder }
             Place(siblings.indexOfFirst { it.id == item.id } + 1, siblings.size)
         }
         // Where an item was a step ago is not worth its turn: moved step by step, each would wait out the last's snackbar
@@ -401,6 +411,7 @@ internal class ScriptItemsClient(private val newId: () -> Long, private val send
     fun onAttached(sameInstance: Boolean) {
         pending.clear()
         deletedSince.clear()
+        steps.clear()
         if (!sameInstance) {
             listed.clear()
             found = null

@@ -5317,6 +5317,21 @@ def script_item_moves():
     uninstall()
     ok, found = tree(["mine", "synced"], ["shared"])
     check(ok, f"from where an uninstall still takes it: {found}")
+
+    for kind in kinds:
+        move(kind, "shared", named(kind, "synced")["id"], 0)
+        move(kind, "mine", 0, 9999)
+    ok, found = tree(["synced", "mine"], [])
+    check(ok and all(children(kind, named(kind, "synced")["id"]) == ["shared"] for kind in kinds), f"a folder moves into a module's, and past it: {found}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    ok, found = tree(["mine", "synced"], [])
+    check(ok and not any(named(kind, "shared") for kind in kinds), f"but of a module not synced neither is kept, as on the desktop: {found}")
     code = stop_engine(proc)
     check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 

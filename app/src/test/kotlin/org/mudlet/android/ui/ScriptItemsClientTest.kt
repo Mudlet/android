@@ -108,8 +108,6 @@ class ScriptItemsClientTest {
         val list = take("scriptItems")
         val move = take("moveScriptItem")
         assertEquals(listOf("alias", 7, 0, 0), listOf(move.getString("kind"), move.getInt("item"), move.getInt("parent"), move.getInt("position")))
-        assertFalse("its place is not known until listed", scripts.step(key, up = true))
-        assertEquals(emptyList<JSONObject>(), sent)
         assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
         assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(1, 3))), scripts.notices)
         assertFalse("already first", scripts.canStep(key, up = true))
@@ -121,6 +119,33 @@ class ScriptItemsClientTest {
         assertEquals(1, take("moveScriptItem").getInt("position"))
         assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, again.getLong("id"))))
         assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(2, 3))), scripts.notices)
+    }
+
+    @Test
+    fun aStepAskedForBeforeTheListAfterTheLastWaitsForIt() {
+        listed(three)
+        val combat = ScriptItemKey(ScriptItemKind.ALIAS, 1)
+        assertTrue(scripts.step(combat, up = false))
+        val list = take("scriptItems")
+        assertEquals(1, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.step(combat, up = false))
+        assertEquals("what it goes past is not known yet", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
+        val again = take("scriptItems")
+        assertEquals(2, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[2], three[0]), again.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("Combat", null, Place(3, 3))), scripts.notices)
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun aStepOverItemsAloneCountsItemsAlone() {
+        listed(three)
+        assertFalse(scripts.canStep(key, up = true, alike = true))
+        assertTrue(scripts.step(key, up = false, alike = true))
+        val list = take("scriptItems")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[0], three[2], three[1]), list.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(2, 2))), scripts.notices)
     }
 
     @Test

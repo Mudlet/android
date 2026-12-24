@@ -1595,7 +1595,8 @@ void SocketBridge::scriptItems(const QJsonObject& message)
                                  {QStringLiteral("active"), item.active},
                                  {QStringLiteral("package"), item.package},
                                  {QStringLiteral("error"), item.error},
-                                 {QStringLiteral("summary"), item.summary}});
+                                 {QStringLiteral("summary"), item.summary},
+                                 {QStringLiteral("pinned"), item.pinned}});
     }
     sendReply({{QStringLiteral("t"), QStringLiteral("scriptItems")}, {QStringLiteral("kind"), message.value(QLatin1String("kind"))}, {QStringLiteral("items"), items}});
 }

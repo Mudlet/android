@@ -1,6 +1,7 @@
 package org.mudlet.android.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,7 +17,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -166,19 +166,59 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
         compose.onNode(node).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
     }
 
+    /** An item of a menu or a sheet, a window over the library, that says [text]. */
+    fun menuItem(text: String) = hasText(text) and hasClickAction() and !hasAnyAncestor(library)
+
+    /** The row or heading of [name] in the library, which a heading has after the folders it is in. */
+    fun rowOf(name: String) = SemanticsMatcher("is the row or heading of $name") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == name || it.text.endsWith(string(R.string.scripts_path_separator) + name) }
+    } and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(library)
+
+    // The list makes a row only as it comes near, so one far down is scrolled to and not waited for. One already there is
+    // left: a scroll checks the whole screen, and a snackbar down to the list's foot cuts list and row at one line,
+    // which UnderWhatFloats does not take for a cover
+    private fun reach(name: String) {
+        compose.waitForIdle()
+        if (compose.onAllNodes(rowOf(name)).fetchSemanticsNodes().isEmpty()) compose.onNode(library).performScrollToNode(rowOf(name))
+    }
+
+    /** A long press on the trigger [name]'s row, by the action TalkBack has for it, which opens its menu and lists the triggers again. */
+    fun openMenuOf(name: String) {
+        reach(name)
+        compose.onNode(rowOf(name)).performSemanticsAction(SemanticsActions.OnLongClick)
+        items("trigger", received("scriptItems"))
+        compose.waitForIdle()
+    }
+
+    /** The actions of its own TalkBack has on [name]'s row. */
+    fun actionsOf(name: String): List<CustomAccessibilityAction> {
+        reach(name)
+        return compose.onNode(rowOf(name)).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+    }
+
     /**
-     * PseudoLocaleTest's checks of what shows in [locale], [where]: no text is cut short, has more lines than it may
+     * The moveScriptItem of [kind] the app sends next, as its item, parent and position, after which the engine lists
+     * [then] as asked.
+     */
+    fun moved(kind: String, then: List<JSONObject>): List<Int> {
+        val move = received("moveScriptItem")
+        assertEquals(kind, move.getString("kind"))
+        lists[kind] = then.toMutableList()
+        items(kind, received("scriptItems"))
+        return listOf("item", "parent", "position").map(move::getInt)
+    }
+
+    /**
+     * PseudoLocaleTest's checks of what shows in [locale], [where], in each window: no text is cut short, has more lines than it may
      * show, overflows its box or leaves the screen. Copied rather than shared with PseudoLocaleTest, so that the two do
      * not change together.
      */
     fun assertTextFits(locale: String, where: String) {
         compose.waitForIdle()
         checkAccessibility()
-        val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
-        val width = root.size.width
         val problems = ArrayList<String>()
         var checked = 0
-        fun visit(node: SemanticsNode) {
+        fun visit(node: SemanticsNode, width: Int) {
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
                 ?: node.config.getOrNull(SemanticsProperties.EditableText)?.text
             val layouts = ArrayList<TextLayoutResult>()
@@ -195,9 +235,9 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
             if (layouts.isNotEmpty() && (bounds.left < -SLACK_PX || bounds.right > width + SLACK_PX)) {
                 problems += "\"$text\" at $bounds is outside the screen's width $width"
             }
-            node.children.forEach(::visit)
+            node.children.forEach { visit(it, width) }
         }
-        visit(root)
+        for (root in compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes()) visit(root, root.size.width)
         // A screen with no text laid out would pass without being checked
         assertTrue("$locale, $where: no text on the screen gave its layout", checked > 0)
         assertTrue("$locale, $where: ${problems.joinToString("; ")}", problems.isEmpty())
@@ -227,9 +267,9 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
         }
     }
 
-    private fun node(id: Int, parent: Int, name: String, folder: Boolean = false, summary: String = ""): JSONObject = JSONObject()
+    fun node(id: Int, parent: Int, name: String, folder: Boolean = false, summary: String = "", packageName: String = "", pinned: Boolean = false): JSONObject = JSONObject()
         .put("id", id).put("parent", parent).put("name", name).put("folder", folder).put("enabled", true).put("active", true)
-        .put("package", "").put("error", "").put("summary", summary)
+        .put("package", packageName).put("error", "").put("summary", summary).put("pinned", pinned)
 
     companion object {
         // Qt's number for F1, as docs/protocol.md gives a key binding's

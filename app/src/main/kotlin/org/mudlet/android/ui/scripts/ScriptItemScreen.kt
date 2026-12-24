@@ -99,8 +99,8 @@ internal val fieldWidth = Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth()
  * the keyboard while the code has it. What the player changes is a draft, kept by [scripts] until Apply saves it as the
  * desktop editor's save does, Lua that does not compile too: what is wrong with it then shows over the buttons until
  * the code is changed, with a button that goes to its line. [onGame] goes to the game and keeps the draft, to come back
- * to, and Back asks whether to discard it. Why the item does not run shows at the top. Move puts it last in a folder
- * picked from [moveTargets]. Delete hides it with Undo offered by the library, and goes [onBack].
+ * to, and Back asks whether to discard it. Why the item does not run shows at the top. Move opens a menu that puts it
+ * last in a folder picked from [moveTargets], or a step up or down where it is. Delete hides it with Undo offered by the library, and goes [onBack].
  */
 @Composable
 internal fun ScriptItemScreen(scripts: ScriptItemsClient, key: ScriptItemKey, functions: List<LuaFunction>, onBack: () -> Unit, onGame: () -> Unit) {
@@ -108,8 +108,6 @@ internal fun ScriptItemScreen(scripts: ScriptItemsClient, key: ScriptItemKey, fu
     val item = page.item
     val dirty = page.dirty
     var leaving by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
-    val listed = page.listed
     BackHandler(enabled = dirty) { leaving = true }
     val unnamed = stringResource(R.string.scripts_unnamed)
     val name = item?.node?.name?.ifEmpty { unnamed }
@@ -123,7 +121,7 @@ internal fun ScriptItemScreen(scripts: ScriptItemsClient, key: ScriptItemKey, fu
         // Beside the library, the library's show them
         snackbarHost = { if (!LocalInDetailPane.current) ScriptNotices(scripts) {} },
         actions = {
-            if (item != null) ItemActions(scripts, page, name.orEmpty(), onMove = { moving = true }, onBack)
+            if (item != null) ItemActions(scripts, page, name.orEmpty(), onBack)
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
@@ -132,7 +130,7 @@ internal fun ScriptItemScreen(scripts: ScriptItemsClient, key: ScriptItemKey, fu
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (item != null) {
-                    ItemFields(item, listed, page.error, scripts::edit)
+                    ItemFields(item, page, scripts::edit)
                     LuaField(lua, scroll.viewportSize, luaFocus, fieldWidth.padding(vertical = 16.dp))
                 } else {
                     ItemNotOpen(page, fieldWidth.padding(16.dp))
@@ -158,18 +156,15 @@ internal fun ScriptItemScreen(scripts: ScriptItemsClient, key: ScriptItemKey, fu
         }
     }
 
-    ItemDialogs(scripts, page, name.orEmpty(), moving, leaving, onClose = {
-        moving = false
-        leaving = false
-    }, onBack)
+    ItemDialogs(scripts, page, name.orEmpty(), leaving, onClose = { leaving = false }, onBack)
 }
 
 /**
- * The item [key] as its page shows it, from [scripts]: as the engine gave it, as the player has changed it, and the
- * folders it can move to.
+ * The item [key] as its page shows it, from [scripts]: as the engine gave it, as the player has changed it, and where it
+ * can move ([moves]).
  */
 @Stable
-internal class ItemPage(private val scripts: ScriptItemsClient, val key: ScriptItemKey) {
+internal class ItemPage(private val scripts: ScriptItemsClient, val key: ScriptItemKey, val moves: ItemMoves) {
     val saved: ScriptItem? get() = scripts.saved[key]
 
     /** The draft, as the player has changed it; [saved] where there is none. */
@@ -183,23 +178,21 @@ internal class ItemPage(private val scripts: ScriptItemsClient, val key: ScriptI
     /** Why the engine would not give the item, until it is asked again. */
     val refusal: String? get() = scripts.unopened[key]
 
-    // Without a folder deleted with its Undo offered, still listed while the library beside it is open: what moved in would go with it
-    val listed: List<ScriptItemNode> get() = scripts.lists[key.kind].orEmpty().withoutHidden(key.kind, scripts.deleting)
-
-    /** Where the item can be moved to ([moveTargets]). */
-    val targets: List<ScriptItemNode?> get() = listed.let { all -> all.firstOrNull { it.id == key.id }?.let { all.moveTargets(key.kind, it) }.orEmpty() }
+    /** Its kind's items, without those deleted with their Undo offered. */
+    val listed: List<ScriptItemNode> get() = moves.listed
 }
 
-/** The [ItemPage] of [key], whose item is asked for as the page comes. */
+/** The [ItemPage] of [key], whose item is asked for as the page comes, and moves as [ItemMoves] has it for [alike]. */
 @Composable
-internal fun rememberItemPage(scripts: ScriptItemsClient, key: ScriptItemKey): ItemPage {
+internal fun rememberItemPage(scripts: ScriptItemsClient, key: ScriptItemKey, alike: Boolean = false): ItemPage {
     // Asked again each time, as a script may have changed it since, and once the engine is back; a draft stays over what comes
     LaunchedEffect(key, scripts.attaches) {
         scripts.open(key)
         // Where the item is, which a button's fields and the folders it can move to depend on, only the list says
         if (scripts.lists[key.kind] == null) scripts.ask(key.kind)
     }
-    return remember(scripts, key) { ItemPage(scripts, key) }
+    val moves = rememberItemMoves(scripts, key, alike)
+    return remember(moves) { ItemPage(scripts, key, moves) }
 }
 
 /** What an item's page says until the engine has given the item: that it is coming, or why the engine would not. */
@@ -213,10 +206,10 @@ internal fun ItemNotOpen(page: ItemPage, modifier: Modifier) {
     }
 }
 
-/** An item's page's title-bar buttons: Move, where it can go elsewhere, and Delete, which goes [onBack], with Undo offered by the library. */
+/** An item's page's title-bar buttons: Move ([MoveButton]), and Delete, which goes [onBack], with Undo offered by the library. */
 @Composable
-internal fun ItemActions(scripts: ScriptItemsClient, page: ItemPage, name: String, onMove: () -> Unit, onBack: () -> Unit) {
-    if (page.targets.isNotEmpty()) HoverTip(stringResource(R.string.scripts_move, name)) { IconButton(onMove) { Icon(painterResource(R.drawable.ic_drive_file_move), it) } }
+internal fun ItemActions(scripts: ScriptItemsClient, page: ItemPage, name: String, onBack: () -> Unit) {
+    MoveButton(page.moves, name)
     HoverTip(stringResource(R.string.scripts_delete, name)) {
         IconButton({
             scripts.deleteLater(page.key, name)
@@ -236,17 +229,12 @@ internal fun GameButton(onGame: () -> Unit) {
 }
 
 /**
- * What an item's page opens over it: while [moving], the sheet of where it can go; while [leaving], whether to drop what
- * was changed, which goes [onBack] when it is. Either closes with [onClose].
+ * What an item's page opens over it: the sheet of where it can go, and while [leaving], whether to drop what was changed,
+ * which goes [onBack] when it is and closes with [onClose].
  */
 @Composable
-internal fun ItemDialogs(scripts: ScriptItemsClient, page: ItemPage, name: String, moving: Boolean, leaving: Boolean, onClose: () -> Unit, onBack: () -> Unit) {
-    if (moving && page.targets.isNotEmpty()) {
-        MoveSheet(name, page.listed, page.targets, onDismiss = onClose) { parent ->
-            onClose()
-            scripts.move(page.key, parent)
-        }
-    }
+internal fun ItemDialogs(scripts: ScriptItemsClient, page: ItemPage, name: String, leaving: Boolean, onClose: () -> Unit, onBack: () -> Unit) {
+    MoveItemSheet(page.moves, name)
     if (leaving) {
         DiscardDialog(
             name,
@@ -294,12 +282,13 @@ internal fun NameField(item: ScriptItem, onChange: (ScriptItem) -> Unit) {
     )
 }
 
-/** All of an item's page but its Lua: why it does not run, from [error], its name and what its kind has ([KindFields]). */
+/** All of [page] but its Lua, for [item]: why it does not run, its name, why it stays where it is, and what its kind has ([KindFields]). */
 @Composable
-internal fun ColumnScope.ItemFields(item: ScriptItem, listed: List<ScriptItemNode>, error: String, onChange: (ScriptItem) -> Unit) {
-    NotRunningBanner(error, fieldWidth.padding(top = 8.dp))
+internal fun ColumnScope.ItemFields(item: ScriptItem, page: ItemPage, onChange: (ScriptItem) -> Unit) {
+    NotRunningBanner(page.error, fieldWidth.padding(top = 8.dp))
     NameField(item, onChange = onChange)
-    KindFields(item, listed, onChange)
+    ModuleFolderNote(page.moves, fieldWidth.padding(top = 8.dp))
+    KindFields(item, page.listed, onChange)
 }
 
 /**

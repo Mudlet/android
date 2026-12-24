@@ -3118,8 +3118,26 @@
     <string name="scripts_to_game">go back to the game</string>
     <!-- A script item page's title bar button, read by a screen reader; %1$s is the item's name. Undo is offered after -->
     <string name="scripts_delete">Delete %1$s</string>
-    <!-- A script item page's title bar button, read by a screen reader, that opens the list of folders to move the item to; %1$s is the item's name -->
+    <!-- A script item page's button, on the page's title bar read by a screen reader, that opens a menu of ways to move the item: "Move to…", "Move up" and "Move down"; %1$s is the item's name -->
     <string name="scripts_move">Move %1$s</string>
+    <!-- In a script item's or folder's menu, and an action of its row for a screen reader: opens the list of folders to move it to -->
+    <string name="scripts_move_to">Move to…</string>
+    <!-- In a script item's or folder's menu, and an action of its row for a screen reader: puts it before the item over it in the list. Scripts and triggers run in the list's order -->
+    <string name="scripts_move_up">Move up</string>
+    <!-- In a script item's or folder's menu, and an action of its row for a screen reader: puts it after the item under it in the list -->
+    <string name="scripts_move_down">Move down</string>
+    <!-- What a screen reader says a long press on a row of the script library does: it opens a menu of what can be done with the item -->
+    <string name="scripts_open_menu">open its menu</string>
+    <!-- On the page, and in the menu, of the folder the items of a Mudlet module came in, in place of ways to move it -->
+    <string name="scripts_move_module">This folder belongs to a module, and Mudlet keeps it where the module put it.</string>
+    <!-- In the menu of a script item that is inside another item, not a folder, as a trigger that another trigger sets off: under "Move up" and "Move down", which are off -->
+    <string name="scripts_move_inside_item">It is inside an item that is not a folder, where the order cannot be changed here.</string>
+    <!-- Under a folder of a Mudlet module in the list of folders to move an item to, and in the menu of an item in a module. A module's file is only written when its "sync" is on in Mudlet -->
+    <string name="scripts_move_in_module">In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced.</string>
+    <!-- Over the list of folders to move an item to, for an item that is in a Mudlet module now -->
+    <string name="scripts_move_out_of_module">It is in a module, which brings it back there when the game is next opened, unless the module is synced.</string>
+    <!-- Over the list of folders to move the folder a package came in to; %1$s is the package's name -->
+    <string name="scripts_move_package">Uninstalling or updating %1$s removes this folder only while it is at the top level. In another folder it stays, and an update adds a second copy.</string>
     <!-- The title of the sheet that lists the folders a script item can be moved to; %1$s is the item's name -->
     <string name="scripts_move_title">Move %1$s to</string>
     <!-- The button, read by a screen reader, that closes the sheet of folders to move a script item to, without moving it -->
@@ -3419,6 +3437,10 @@
     <string name="scripts_moved">%1$s moved to %2$s</string>
     <!-- A snackbar once a script item is moved to the top level of its kind, outside every folder; %1$s is the item's name -->
     <string name="scripts_moved_top">%1$s moved to the top level</string>
+    <!-- A snackbar once a script item is moved up or down in its folder's list; %1$s is the item's name, %2$d its place now, from 1, %3$d how many items the folder has, and %4$s the folder's name -->
+    <string name="scripts_stepped">%1$s is now %2$d of %3$d in %4$s</string>
+    <!-- A snackbar once a script item is moved up or down in the list at the top level, outside every folder; %1$s is the item's name, %2$d its place now, from 1, and %3$d how many items there are -->
+    <string name="scripts_stepped_top">%1$s is now %2$d of %3$d at the top level</string>
     <!-- The snackbar button that undoes a script item's apply or delete -->
     <string name="scripts_undo">Undo</string>
     <!-- A snackbar when the engine refuses to list script items; %1$s is its reason, in English -->
@@ -3506,8 +3528,10 @@
     <string name="designs_on_hint">Off, it stays in the profile but does nothing</string>
     <!-- Workbench. What a screen reader says a tap on an opened folder's row does: it hides what is in it -->
     <string name="workbench_close_folder">close the folder</string>
+    <!-- Workbench. Over the items: how to open an item's menu, which moves it; a folder's row has a button for its own -->
+    <string name="workbench_hint">Press and hold an item to move it.</string>
     <!-- Workbench. The menu button on a folder's row, read by a screen reader: it opens a menu that makes an item in
-         the folder or opens the folder's page. %1$s is the folder's name -->
+         the folder, opens the folder's page or moves the folder. %1$s is the folder's name -->
     <string name="workbench_menu">More for %1$s</string>
     <!-- Workbench. The first tab of an item's page: its Lua code -->
     <string name="workbench_code">Code</string>

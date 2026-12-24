@@ -2,7 +2,6 @@ package org.mudlet.android.ui.scripts.designs
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +79,10 @@ import org.mudlet.android.ui.scripts.LuaFieldState
 import org.mudlet.android.ui.scripts.LuaFunction
 import org.mudlet.android.ui.scripts.LuaKeys
 import org.mudlet.android.ui.scripts.LuaProblemLine
+import org.mudlet.android.ui.scripts.ModuleFolderNote
+import org.mudlet.android.ui.scripts.MoveItemSheet
+import org.mudlet.android.ui.scripts.MoveMenu
+import org.mudlet.android.ui.scripts.MoveMenuItems
 import org.mudlet.android.ui.scripts.NameField
 import org.mudlet.android.ui.scripts.NotRunningBanner
 import org.mudlet.android.ui.scripts.Places
@@ -97,6 +100,8 @@ import org.mudlet.android.ui.scripts.adds
 import org.mudlet.android.ui.scripts.fieldWidth
 import org.mudlet.android.ui.scripts.itemWidth
 import org.mudlet.android.ui.scripts.newName
+import org.mudlet.android.ui.scripts.opensAndMoves
+import org.mudlet.android.ui.scripts.rememberItemMoves
 import org.mudlet.android.ui.scripts.rememberItemPage
 import org.mudlet.android.ui.scripts.rememberLuaFieldState
 import org.mudlet.android.ui.scripts.rowStatus
@@ -399,7 +404,8 @@ private fun KindFilter(only: ScriptItemKind?, lists: Map<ScriptItemKind, List<Sc
 
 /**
  * A kind's or a folder's heading: where it is, and a tap hides or shows what is under it, or for a search's result goes
- * there. Its button adds to it, and edits a folder; a folder has its switch.
+ * there. Its button adds to it, and edits and moves a folder, over the folders beside it, as the page lists folders
+ * after items; a folder has its switch.
  */
 @Composable
 private fun Heading(entry: PageEntry.Heading, scripts: ScriptItemsClient, searched: Boolean, onEdit: () -> Unit, onAdded: () -> Unit, onClick: () -> Unit) {
@@ -413,7 +419,8 @@ private fun Heading(entry: PageEntry.Heading, scripts: ScriptItemsClient, search
         },
     )
     val canAdd = adds(entry.kind, entry.folder) != Adds.NOTHING
-    Row(itemWidth.padding(top = 8.dp).heightIn(min = 48.dp).clickable(onClickLabel = does, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    val moves = if (searched || entry.folder == null) null else rememberItemMoves(scripts, entry.key, alike = true)
+    Row(itemWidth.padding(top = 8.dp).heightIn(min = 48.dp).opensAndMoves(moves, does, onMenu = { menu = true }, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(if (entry.collapsed) R.drawable.ic_chevron_right else R.drawable.ic_expand_more), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(where, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
         if (!searched && (canAdd || entry.folder != null)) {
@@ -434,8 +441,10 @@ private fun Heading(entry: PageEntry.Heading, scripts: ScriptItemsClient, search
                             leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
                         )
                     }
+                    if (moves != null) MoveMenuItems(moves) { menu = false }
                 }
             }
+            if (moves != null && entry.folder != null) MoveItemSheet(moves, nameOf(entry.folder))
         }
         if (entry.folder != null) {
             val name = nameOf(entry.folder)
@@ -446,15 +455,18 @@ private fun Heading(entry: PageEntry.Heading, scripts: ScriptItemsClient, search
 
 /**
  * An item folded: its kind's icon, its name, marked while it has a draft, its summary, then what is wrong with the Lua
- * it was last applied with, or else its [rowStatus], and its switch. A tap unfolds it.
+ * it was last applied with, or else its [rowStatus], and its switch. A tap unfolds it, and a long press opens the menu of
+ * its moves, but on a search's result.
  */
 @Composable
 private fun Folded(entry: PageEntry.Item, scripts: ScriptItemsClient, onClick: () -> Unit) {
     val node = entry.node
     val name = nameOf(node)
     val colors = MaterialTheme.colorScheme
+    var menu by remember { mutableStateOf(false) }
+    val moves = if (entry.where == null) rememberItemMoves(scripts, entry.key, alike = true) else null
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = stringResource(R.string.scripts_open_item), onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).opensAndMoves(moves, stringResource(R.string.scripts_open_item), onMenu = { menu = true }, onClick = onClick)
             .padding(start = (16 + INDENT_DP * minOf(entry.depth, MAX_INDENT)).dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -479,6 +491,7 @@ private fun Folded(entry: PageEntry.Item, scripts: ScriptItemsClient, onClick: (
                 node.rowStatus(0)?.let { StatusText(it) }
             }
         }
+        if (moves != null) MoveMenu(moves, menu, name) { menu = false }
         Switch(node.enabled, { scripts.enable(entry.key, it) }, Modifier.semantics { contentDescription = name })
     }
 }
@@ -486,12 +499,12 @@ private fun Folded(entry: PageEntry.Item, scripts: ScriptItemsClient, onClick: (
 /**
  * The item [key] unfolded: why it does not run, its name, what its kind has, what is wrong with its Lua, then its Lua in
  * [lua], with what shows of the page [viewport] high, and for a trigger the rest of its options behind a button. Done
- * folds it, which applies it, as [onFold] does; Discard drops what was changed; Move puts it in another folder; Delete
+ * folds it, which applies it, as [onFold] does; Discard drops what was changed; Move puts it in another folder or a step up or down; Delete
  * hides it with Undo offered, and [onGone] folds it without applying.
  */
 @Composable
 private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFieldState, viewport: Int, onFold: () -> Unit, onGone: () -> Unit) {
-    val page = rememberItemPage(scripts, key)
+    val page = rememberItemPage(scripts, key, alike = true)
     val item = page.item
     val colors = MaterialTheme.colorScheme
     var more by rememberSaveable { mutableStateOf(false) }
@@ -512,6 +525,7 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
             } else {
                 NotRunningBanner(page.error, fieldWidth.padding(top = 8.dp))
                 NameField(item, onChange = scripts::edit)
+                ModuleFolderNote(page.moves, fieldWidth.padding(top = 8.dp))
                 KindFields(item, page.listed, scripts::edit, triggerOptions = false)
                 scripts.luaProblem(key)?.let { found ->
                     Box(fieldWidth.padding(top = 16.dp)) {
@@ -541,7 +555,12 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
                         scripts.deleteLater(key, name)
                         onGone()
                     }, toDone) { Text(stringResource(R.string.scripts_delete, name), color = colors.error) }
-                    if (page.targets.isNotEmpty()) TextButton({ moving = true }, toDone) { Text(stringResource(R.string.scripts_move, name)) }
+                    if (page.moves.item != null) {
+                        Box {
+                            TextButton({ moving = true }, toDone) { Text(stringResource(R.string.scripts_move, name)) }
+                            DropdownMenu(moving, { moving = false }) { MoveMenuItems(page.moves) { moving = false } }
+                        }
+                    }
                     TextButton({ scripts.discard(key) }, toDone, enabled = page.dirty) { Text(stringResource(R.string.scripts_discard)) }
                 }
                 Button(onFold, Modifier.focusRequester(doneFocus)) { Text(stringResource(R.string.onepage_done)) }
@@ -549,5 +568,5 @@ private fun Unfolded(scripts: ScriptItemsClient, key: ScriptItemKey, lua: LuaFie
         }
     }
 
-    ItemDialogs(scripts, page, name, moving, leaving = false, onClose = { moving = false }, onBack = {})
+    ItemDialogs(scripts, page, name, leaving = false, onClose = {}, onBack = {})
 }

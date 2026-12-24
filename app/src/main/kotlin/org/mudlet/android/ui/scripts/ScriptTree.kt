@@ -107,17 +107,24 @@ fun adds(kind: ScriptItemKind, parent: ScriptItemNode?): Adds = when {
     else -> Adds.ITEM_AND_FOLDER
 }
 
-/** The folder a package or module's items came in, which is at the top level: the items in it have its package too. */
+/** The folder a package or module's items came in, at the top level: the items in it have its package too. */
 private val ScriptItemNode.packageFolder: Boolean get() = folder && parent == 0 && packageName.isNotEmpty()
+
+/**
+ * Whether [item], one of these, is the folder a package or module's items came in, wherever it was moved since: the
+ * items in it have its package too, but the folder it was moved into does not.
+ */
+fun List<ScriptItemNode>.isPackageFolder(item: ScriptItemNode): Boolean = item.packageFolder ||
+    (item.folder && item.packageName.isNotEmpty() && firstOrNull { it.id == item.parent }.let { it != null && it.packageName != item.packageName })
 
 /**
  * The folders [item] can be moved into among these, [kind]'s items as listed, in their order: null first for the top
  * level. Not the folder it is in, nor itself or a folder inside it, as Mudlet refuses those; where [adds] takes only
- * toolbars, only a folder; and none for a package's own folder, which its package keeps where it put it. Only folders
- * take it, though the desktop editor also drops a trigger on another to chain it.
+ * toolbars, only a folder; and none for a module's own folder, which Mudlet keeps where it is. Only folders take it,
+ * though the desktop editor also drops a trigger on another to chain it.
  */
 fun List<ScriptItemNode>.moveTargets(kind: ScriptItemKind, item: ScriptItemNode): List<ScriptItemNode?> {
-    if (item.packageFolder) return emptyList()
+    if (item.pinned) return emptyList()
     val inside = hashSetOf(item.id)
     // Depth first, so each folder comes before what is in it
     for (node in this) if (node.parent in inside) inside.add(node.id)
@@ -129,6 +136,46 @@ fun List<ScriptItemNode>.moveTargets(kind: ScriptItemKind, item: ScriptItemNode)
             Adds.NOTHING -> false
         }
     }
+}
+
+/** Why an item cannot be moved everywhere. */
+enum class Stays {
+    /** The folder a module's items came in: Mudlet refuses every move of it. */
+    MODULE,
+
+    /** In an item that is not a folder, as a trigger another chains from: the engine puts nothing in one, so it can only leave. */
+    INSIDE_ITEM,
+}
+
+/** What keeps [item], one of these, from being moved everywhere; null for nothing. */
+fun List<ScriptItemNode>.stays(item: ScriptItemNode): Stays? = when {
+    item.pinned -> Stays.MODULE
+    item.parent != 0 && firstOrNull { it.id == item.parent }?.folder != true -> Stays.INSIDE_ITEM
+    else -> null
+}
+
+/**
+ * Whether [item], one of these, is a module's folder or in one: Mudlet writes what changes there to the module's file
+ * alone, and only for a module that is synced, so for any other it is gone when the profile is next opened.
+ */
+fun List<ScriptItemNode>.inModule(item: ScriptItemNode): Boolean = pathTo(item.id).firstOrNull()?.pinned == true
+
+/**
+ * The position moveScriptItem takes to put [item] before the item over it, or for not [up] after the one under it; null
+ * where there is none, or it [stays]. These are all the engine lists, as it counts them, and [shown] those the player
+ * sees, without the ones deleted with their Undo still offered, which are stepped over; so is a module's folder, as Mudlet
+ * loads the modules after the profile's own items each time, whatever their order was. With [alike] a folder steps
+ * over folders and an item over items, for a screen that lists the two apart.
+ */
+fun List<ScriptItemNode>.stepPosition(item: ScriptItemNode, up: Boolean, shown: List<ScriptItemNode>, alike: Boolean = false): Int? {
+    if (stays(item) != null) return null
+    val siblings = childrenOf(item.parent)
+    val at = siblings.indexOfFirst { it.id == item.id }
+    if (at < 0) return null
+    val seen = shown.childrenOf(item.parent).filter { !it.pinned && (!alike || it.folder == item.folder) }.mapTo(HashSet()) { it.id }
+    val over = if (up) (at - 1 downTo 0).firstOrNull { siblings[it].id in seen } else (at + 1..siblings.lastIndex).firstOrNull { siblings[it].id in seen }
+    // The engine counts the position with the item taken out, so past the one now at [over] is at that index either way
+    return over
 }
 
 /** The engine's search options, the desktop editor's: only text in the case typed, and only whole words. */
@@ -279,7 +326,7 @@ enum class ButtonPart {
 /** What [node] is among these, the buttons as listed. Until its folder is listed, a folder inside another is taken for a menu. */
 fun List<ScriptItemNode>.buttonPart(node: ScriptItemNode): ButtonPart = when {
     !node.folder -> ButtonPart.BUTTON
-    node.packageFolder -> ButtonPart.PACKAGE
+    isPackageFolder(node) -> ButtonPart.PACKAGE
     node.parent == 0 || firstOrNull { it.id == node.parent }?.packageFolder == true -> ButtonPart.TOOLBAR
     else -> ButtonPart.MENU
 }

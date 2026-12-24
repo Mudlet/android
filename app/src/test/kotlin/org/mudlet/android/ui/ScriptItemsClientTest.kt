@@ -98,6 +98,142 @@ class ScriptItemsClientTest {
         assertEquals(listOf(ScriptNotice.Refused("moveScriptItem", "no such folder")), scripts.notices)
     }
 
+    private val three = listOf(node(1, 0, "Combat", folder = true), node(7, 0, "kick"), node(3, 0, "Greet"))
+
+    @Test
+    fun aStepSaysTheItemsPlaceOnceListedAgain() {
+        listed(three)
+        assertTrue(scripts.canStep(key, up = true))
+        assertTrue(scripts.step(key, up = true))
+        val list = take("scriptItems")
+        val move = take("moveScriptItem")
+        assertEquals(listOf("alias", 7, 0, 0), listOf(move.getString("kind"), move.getInt("item"), move.getInt("parent"), move.getInt("position")))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(1, 3))), scripts.notices)
+        assertFalse("already first", scripts.canStep(key, up = true))
+        assertFalse(scripts.step(key, up = true))
+
+        // The next step's place takes the turn of the last one's
+        assertTrue(scripts.step(key, up = false))
+        val again = take("scriptItems")
+        assertEquals(1, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, again.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(2, 3))), scripts.notices)
+    }
+
+    @Test
+    fun aStepAskedForBeforeTheListAfterTheLastWaitsForIt() {
+        listed(three)
+        val combat = ScriptItemKey(ScriptItemKind.ALIAS, 1)
+        assertTrue(scripts.step(combat, up = false))
+        val list = take("scriptItems")
+        assertEquals(1, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.step(combat, up = false))
+        assertEquals("what it goes past is not known yet", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
+        val again = take("scriptItems")
+        assertEquals(2, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[2], three[0]), again.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("Combat", null, Place(3, 3))), scripts.notices)
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun aStepLeftWithNothingToGoPastIsNotTakenLater() {
+        listed(three)
+        repeat(3) { assertTrue(scripts.step(key, up = true)) }
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        val first = listOf(three[1], three[0], three[2])
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(first, list.getLong("id"))))
+        assertEquals("already first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.step(key, up = false))
+        val down = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, down.getLong("id"))))
+        assertEquals("the steps up went with the list that had no room for them", emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun stepsWaitInTheirOrderThroughAnotherListAndGoWithARefusedOne() {
+        listed(three)
+        scripts.ask(ScriptItemKind.ALIAS)
+        val before = take("scriptItems")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 1), up = false))
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 3), up = true))
+        assertTrue(scripts.step(key, up = false))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, before.getLong("id"))))
+        assertEquals("a list asked for before the move says nothing of it", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[0], three[2]), list.getLong("id"))))
+        val again = take("scriptItems")
+        assertEquals("the first asked for goes first", 3, take("moveScriptItem").getInt("item"))
+        scripts.onRefused("scriptItems", "no profile running", again.getLong("id"))
+        listed(three)
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun aRefusedStepKeepsThoseBehindItInTheirOrderAndAMoveToAFolderDropsTheItemsOwn() {
+        listed(three)
+        val combat = ScriptItemKey(ScriptItemKind.ALIAS, 1)
+        assertTrue(scripts.step(combat, up = false))
+        val list = take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.step(ScriptItemKey(ScriptItemKind.ALIAS, 3), up = true))
+        scripts.onRefused("moveScriptItem", "a trigger is running", null)
+        assertTrue(scripts.step(key, up = false))
+        assertEquals("still behind the first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.move(key, 1))
+        take("scriptItems")
+        take("moveScriptItem")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, list.getLong("id"))))
+        assertEquals("the list after the move to the folder comes first", emptyList<JSONObject>(), sent)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[0], three[1].copy(parent = 1), three[2]), list.getLong("id") + 1)))
+        take("scriptItems")
+        assertEquals(3, take("moveScriptItem").getInt("item"))
+        assertEquals(emptyList<JSONObject>(), sent)
+    }
+
+    @Test
+    fun aStepOverItemsAloneCountsItemsAlone() {
+        listed(three)
+        assertFalse(scripts.canStep(key, up = true, alike = true))
+        assertTrue(scripts.step(key, up = false, alike = true))
+        val list = take("scriptItems")
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[0], three[2], three[1]), list.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Moved("kick", null, Place(2, 2))), scripts.notices)
+    }
+
+    @Test
+    fun aStepGoesPastADeletedItemWhoseUndoIsOfferedAndDoesNotCountIt() {
+        listed(three)
+        scripts.deleteLater(ScriptItemKey(ScriptItemKind.ALIAS, 3), "Greet")
+        assertFalse("only a hidden one is under it", scripts.canStep(key, up = false))
+        val combat = ScriptItemKey(ScriptItemKind.ALIAS, 1)
+        scripts.keep(ScriptItemKey(ScriptItemKind.ALIAS, 3))
+        scripts.deleteLater(key, "kick")
+        assertTrue(scripts.step(combat, up = false))
+        val list = take("scriptItems")
+        assertEquals("the engine still counts the hidden one", 2, take("moveScriptItem").getInt("position"))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(listOf(three[1], three[2], three[0]), list.getLong("id"))))
+        assertEquals(ScriptNotice.Moved("Combat", null, Place(2, 2)), scripts.notices.last())
+    }
+
+    @Test
+    fun aRefusedMoveDoesNotSilenceTheOneAfterIt() {
+        listed(listOf(node(1, 0, "Combat", folder = true), node(7, 0, "kick"), node(3, 0, "Greet")))
+        assertTrue(scripts.move(key, 1))
+        val refused = take("scriptItems")
+        assertTrue(scripts.move(ScriptItemKey(ScriptItemKind.ALIAS, 3), 1))
+        val list = take("scriptItems")
+        scripts.onRefused("moveScriptItem", "no such folder", null)
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, refused.getLong("id"))))
+        assertTrue(scripts.onItems(EngineMessage.ScriptItems(three, list.getLong("id"))))
+        assertEquals(listOf(ScriptNotice.Refused("moveScriptItem", "no such folder"), ScriptNotice.Moved("Greet", "Combat")), scripts.notices)
+    }
+
     @Test
     fun aMoveNotSentSaysSo() {
         attached = false

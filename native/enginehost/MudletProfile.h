@@ -180,6 +180,8 @@ public:
     bool showInFront();
 
 private:
+    // Whether the item, a folder at the top level that came with a package or module, is a module's: it cannot be moved
+    bool pinned(ScriptItemKind kind, int item) const;
     // stopping: the profile closes
     enum class State { idle, starting, started, stopping };
     // The bottom line of the main console, which may still grow: the last line lineShown sent, which an echo() after

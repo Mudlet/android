@@ -20,6 +20,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace {
@@ -2765,9 +2766,32 @@ std::variant<QList<ScriptItemInfo>, QString> MudletProfile::scriptItems(ScriptIt
     }
     QList<ScriptItemInfo> items;
     for (const THeadlessSession::ScriptItemNode& node : mSession->scriptItems(sessionKind(kind))) {
-        items.append({node.id, node.parent, node.name, node.folder, node.enabled, node.active, node.package, node.error, node.summary});
+        items.append({node.id,
+                      node.parent,
+                      node.name,
+                      node.folder,
+                      node.enabled,
+                      node.active,
+                      node.package,
+                      node.error,
+                      node.summary,
+                      node.folder && !node.parent && !node.package.isEmpty() && pinned(kind, node.id)});
     }
     return items;
+}
+
+bool MudletProfile::pinned(ScriptItemKind kind, int item) const
+{
+    // THeadlessSession names a package and a module alike, and tells a module's folder only by refusing to move it, which
+    // it does before it looks for the folder to move to. No item has this id, so a move that far is refused with the id
+    // in the reason, whatever the language, and nothing ever moves.
+    constexpr int nowhere = std::numeric_limits<int>::max();
+    const QString number = QString::number(nowhere);
+    const auto refusedForNowhere = [&](int moved) {
+        return !mSession->moveScriptItem(sessionKind(kind), moved, nowhere, 0) && mSession->errorString().contains(number);
+    };
+    // While a script runs every move is refused, one of an item that is not there too: then nothing is known of the folder
+    return refusedForNowhere(nowhere) && !refusedForNowhere(item);
 }
 
 std::variant<QVariantMap, QString> MudletProfile::scriptItem(ScriptItemKind kind, int item)

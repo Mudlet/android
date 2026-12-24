@@ -124,7 +124,7 @@ def main():
         for checks in (bridge_refusals, builtin_lua_ready, input_line, console, client_name, screen_and_main_window, start_sizes, main_window_info, starter_ui_welcome,
                        links, app_state, script_windows, window_links,
                        script_labels, label_links, script_text_boxes, frame_tabs, button_bars, map_view, app_map,
-                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, scrollback_ring, profile_borders, script_items, variables, sounds,
+                       map_layout, map_info, map_moves, map_rooms, map_edits, map_download, map_files, profile_settings, scrollback_ring, profile_borders, script_items, script_item_moves, variables, sounds,
                        clipboard, file_dialog, web_pages, script_speech, packages, package_ui, mobile_layout, deleted_profile_stays_gone, unused_profile_delete, error_console, default_packages, own_ui_starter_ui, moved_modules, key_bindings, scripts_stopped,
                        replay_recording, time_stamps, line_updates, replay_playback, main_console_drop):
             checks()
@@ -5200,6 +5200,144 @@ def profile_borders():
         saved = f.read()
     check("<borderLeftWidth>250</borderLeftWidth>" in saved and "<borderBottomHeight>60</borderBottomHeight>" in saved
           and "<borderTopHeight>0</borderTopHeight>" in saved, f"the profile's save keeps them, as desktop Mudlet's does: {save}")
+
+
+def items_xml(name):
+    """The XML of a package or module with a folder of each kind of script item in it, and one item in each, off."""
+    script = "<script></script>"
+
+    def group(tag, item, attributes="", fields=""):
+        inner = f'<{item} isActive="no" isFolder="no"{attributes}><name>{name} item</name>{script}{fields}</{item}>'
+        return f'<{tag}Package><{tag}Group isActive="no" isFolder="yes"{attributes}><name>{name} folder</name>{script}{inner}</{tag}Group></{tag}Package>'
+
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE MudletPackage>\n<MudletPackage version="1.001">'
+            + "".join(group(tag, tag) for tag in ("Trigger", "Timer", "Alias", "Action", "Script", "Key")) + "</MudletPackage>\n")
+
+
+def script_item_moves():
+    """A package's folder moved and reordered in each of the six kinds, as the desktop editor's drag does it, and a
+    module's own folder, which scriptItems says is pinned, refused; the places kept by the save; and desktop's uninstall,
+    which takes a package's folder at the top level, wherever it is there, and leaves one moved into another folder, so
+    that installing the package again adds a second copy."""
+    kinds = ("trigger", "alias", "script", "timer", "key", "button")
+    profile = "Script Moves Test"
+    folder = tempfile.mkdtemp(prefix="moves-", dir=TMP)
+    package = os.path.join(folder, "shared.xml")
+    module = os.path.join(folder, "synced.xml")
+    for path, name in ((package, "shared"), (module, "synced")):
+        with open(path, "w") as f:
+            f.write(items_xml(name))
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.ask({"t": "saveProfile", "name": profile, "host": "127.0.0.1", "port": 23, "tls": False, "login": "",
+           "autoReconnect": False}, collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+
+    def listed(kind):
+        return c.ask({"t": "scriptItems", "kind": kind}, answers=("scriptItems", "error"), collect=seen).get("items", [])
+
+    def named(kind, name):
+        return next((i for i in listed(kind) if i["name"] == name), {})
+
+    def children(kind, parent):
+        """The names in the folder parent that this test made, in order: a new profile has packages of its own."""
+        return [i["name"] for i in listed(kind) if i["parent"] == parent and i["name"] in ("mine", "shared", "synced")]
+
+    def tree(at_top, in_mine):
+        """Whether each kind has these folders of the test at the top level, and these in its folder mine."""
+        found = {kind: (children(kind, 0), children(kind, named(kind, "mine").get("id"))) for kind in kinds}
+        return all(value == (at_top, in_mine) for value in found.values()), found
+
+    def install():
+        c.send({"t": "installPackage", "path": package})
+        m = c.wait_for(lambda m: m["t"] == "packageInstalled", timeout=20, collect=seen)
+        check(m.get("result") == "installed", f"the package is installed: {m}")
+
+    def move(kind, name, parent, position):
+        """name moved in kind: the refusal, or None once the list after it has come."""
+        item = named(kind, name)["id"]
+        since = len(seen)
+        c.send({"t": "moveScriptItem", "kind": kind, "item": item, "parent": parent, "position": position})
+        listed(kind)
+        return next((m["message"] for m in seen[since:] if m["t"] == "error"), None)
+
+    def place(kind, *names):
+        """The position moveScriptItem counts for the first of names at the top level."""
+        return next(n for n, i in enumerate(i for i in listed(kind) if i["parent"] == 0) if i["name"] in names)
+
+    for kind in kinds:
+        c.ask({"t": "addScriptItem", "kind": kind, "parent": 0, "position": 9999, "folder": True, "name": "mine"},
+              answers=("scriptItem", "error"), collect=seen)
+    install()
+    c.send({"t": "runLua", "code": f"installModule([[{module}]])"})
+    wait_status(c, "luaResult", lambda v: True, seen)
+    ok, found = tree(["mine", "shared", "synced"], [])
+    check(ok, f"a package and a module each bring a folder of every kind: {found}")
+    pinned = {kind: [i["name"] for i in listed(kind) if i.get("pinned")] for kind in kinds}
+    check(pinned == {kind: ["synced"] for kind in kinds}, f"only the module's own folder is pinned, not what is in it nor a package's: {pinned}")
+
+    refusals = {kind: move(kind, "synced", 0, 0) for kind in kinds}
+    check(all(r and r.startswith("moveScriptItem: A module's own folder stays") for r in refusals.values()), f"and it is not moved: {refusals}")
+    refusals = {kind: move(kind, "shared", 0, place(kind, "mine")) for kind in kinds}
+    ok, found = tree(["shared", "mine", "synced"], [])
+    check(ok and not any(refusals.values()), f"a package's folder moves up a place in every kind: {found}, {refusals}")
+    refusals = {kind: move(kind, "shared", named(kind, "mine")["id"], 0) for kind in kinds}
+    ok, found = tree(["mine", "synced"], ["shared"])
+    check(ok and not any(refusals.values()), f"and into a folder: {found}, {refusals}")
+
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    ok, found = tree(["mine", "synced"], ["shared"])
+    check(ok, f"the save keeps where it was moved: {found}")
+    packages_of = {kind: (named(kind, "shared").get("package"), named(kind, "shared").get("pinned"), named(kind, "synced").get("pinned")) for kind in kinds}
+    check(packages_of == {kind: ("shared", False, True) for kind in kinds}, f"whose it is, and that the module's is pinned: {packages_of}")
+
+    def uninstall():
+        m = c.ask({"t": "uninstallPackage", "name": "shared"}, answers=("packages", "error"), collect=seen, timeout=20)
+        check(m["t"] == "packages" and "shared" not in [p["name"] for p in m["packages"]], f"the package is uninstalled: {m}")
+
+    uninstall()
+    ok, found = tree(["mine", "synced"], ["shared"])
+    check(ok, f"which leaves its folder in the one it was moved into, as on the desktop: {found}")
+    install()
+    ok, found = tree(["mine", "synced", "shared"], ["shared"])
+    check(ok, f"and installed again, it is there twice: {found}")
+    for kind in kinds:
+        top = next(i["id"] for i in listed(kind) if i["name"] == "shared" and i["parent"] == 0)
+        c.send({"t": "moveScriptItem", "kind": kind, "item": top, "parent": 0, "position": 0})
+    ok, found = tree(["shared", "mine", "synced"], ["shared"])
+    check(ok, f"the new one moves to the top of the list: {found}")
+    uninstall()
+    ok, found = tree(["mine", "synced"], ["shared"])
+    check(ok, f"from where an uninstall still takes it: {found}")
+
+    for kind in kinds:
+        move(kind, "shared", named(kind, "synced")["id"], 0)
+        move(kind, "mine", 0, 9999)
+        move(kind, "synced item", named(kind, "mine")["id"], 0)
+    ok, found = tree(["synced", "mine"], [])
+    check(ok and all(children(kind, named(kind, "synced")["id"]) == ["shared"] for kind in kinds), f"a folder moves into a module's, and past it: {found}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
+    proc, c = start_engine(profile)
+    seen = []
+    c.wait_for(lambda m: m["t"] == "synced", collect=seen)
+    c.send({"t": "openProfile", "name": profile, "connect": False})
+    wait_status(c, "profile", lambda v: v == f"{profile} loaded", seen)
+    ok, found = tree(["mine", "synced"], [])
+    check(ok and not any(named(kind, "shared") for kind in kinds), f"but of a module not synced neither is kept, as on the desktop: {found}")
+    copies = {kind: sorted(next((p["name"] for p in items if p["id"] == i["parent"]), "") for i in items if i["name"] == "synced item")
+              for kind, items in ((kind, listed(kind)) for kind in kinds)}
+    check(copies == {kind: ["mine", "synced folder"] for kind in kinds}, f"and what was moved out of it is there again beside the one moved: {copies}")
+    code = stop_engine(proc)
+    check(code == 0, f"the engine exits cleanly on SIGTERM: {code}")
 
 
 def script_items():

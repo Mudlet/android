@@ -174,10 +174,17 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == name || it.text.endsWith(string(R.string.scripts_path_separator) + name) }
     } and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(library)
 
+    // The list makes a row only as it comes near, so one far down is scrolled to and not waited for. One already there is
+    // left: a scroll checks the whole screen, and a snackbar down to the list's foot cuts list and row at one line,
+    // which UnderWhatFloats does not take for a cover
+    private fun reach(name: String) {
+        compose.waitForIdle()
+        if (compose.onAllNodes(rowOf(name)).fetchSemanticsNodes().isEmpty()) compose.onNode(library).performScrollToNode(rowOf(name))
+    }
+
     /** A long press on the trigger [name]'s row, by the action TalkBack has for it, which opens its menu and lists the triggers again. */
     fun openMenuOf(name: String) {
-        waitFor(rowOf(name))
-        compose.onNode(library).performScrollToNode(rowOf(name))
+        reach(name)
         compose.onNode(rowOf(name)).performSemanticsAction(SemanticsActions.OnLongClick)
         items("trigger", received("scriptItems"))
         compose.waitForIdle()
@@ -185,8 +192,7 @@ internal class ScriptDesignHarness(private val compose: AndroidComposeTestRule<*
 
     /** The actions of its own TalkBack has on [name]'s row. */
     fun actionsOf(name: String): List<CustomAccessibilityAction> {
-        waitFor(rowOf(name))
-        compose.onNode(library).performScrollToNode(rowOf(name))
+        reach(name)
         return compose.onNode(rowOf(name)).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
     }
 
